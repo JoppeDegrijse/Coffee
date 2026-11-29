@@ -83,20 +83,27 @@ export function nogTot(positie) {
 // ---------- Lay-out van de kaart (zoals de papieren kaart) ----------
 // Coördinaten in "breedte-eenheden": x van 0 tot 100, y van 0 tot HOOGTE.
 // 6 rijen van 8 vakjes met telkens een vakje in de bocht, dan een laatste rij van 5 en het zonnetje.
-export const HOOGTE = 118;
-export const DIAMETER = 9.2;
-export const START = { x: 5, y: 5 };
+export const HOOGTE = 116;
+export const DIAMETER = 8.4;
+export const START = { x: 9, y: 6.5 };
 export function layout() {
   const uit = [];
-  const rijY = (r) => 10 + r * 15.4;
-  const golf = (x, r) => 1.6 * Math.sin((x / 100) * Math.PI * 2 + r * 1.3);
-  const xs = (n) => Array.from({ length: n }, (_, i) => 15 + i * 10);
+  const rijY = (r) => 13 + r * 14.8;
+  const golf = (x, r) => 1.4 * Math.sin((x / 100) * Math.PI * 2 + r * 1.3);
+  const xs = (n) => Array.from({ length: n }, (_, i) => 18 + i * (64 / 7));
   for (let r = 0; r < 7; r++) {
     let rij = r < 6 ? xs(8) : xs(5);
     if (r % 2) rij = rij.reverse();
     for (const x of rij) uit.push({ x, y: rijY(r) + golf(x, r) });
-    if (r < 6) { const x = r % 2 ? 7 : 93; uit.push({ x, y: (rijY(r) + rijY(r + 1)) / 2 }); }
+    if (r < 6) { const x = r % 2 ? 10 : 90; uit.push({ x, y: (rijY(r) + rijY(r + 1)) / 2 }); }
   }
-  uit.push({ x: 79, y: rijY(6) - 1, groot: true });
+  uit.push({ x: 76, y: rijY(6), groot: true });
   return uit.map((p, i) => ({ ...p, vakje: i + 1, donker: isDonker(i + 1), einde: isEinde(i + 1) }));
+}
+
+// Willekeurige volgorde voor een ronde na de les (Fisher-Yates)
+export function schud(lijst, rnd = Math.random) {
+  const uit = [...lijst];
+  for (let i = uit.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [uit[i], uit[j]] = [uit[j], uit[i]]; }
+  return uit;
 }

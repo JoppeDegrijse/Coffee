@@ -1971,7 +1971,7 @@ function openExtraHuistaak() {
 }
 
 // ---------- Stempelkaart ----------
-const sk = { scherm: "overzicht", id: null, bezig: false, netGegeven: null };
+const sk = { scherm: "overzicht", id: null, bezig: false, netGegeven: null, ronde: null };   // ronde: leerling-id's in willekeurige volgorde
 const SNOEP_DEELTJES = ["🍬", "🍭", "⭐", "✨"];
 const DOOS_DEELTJES = ["🎁", "🎉", "⭐", "🍬", "🍭", "✨"];
 const SK_KLEUREN = ["#7f9db8", "#b9cde0", "#f39c32", "#2f9fd8", "#e8553d", "#f2c94c"];
@@ -2095,7 +2095,8 @@ function toonStempels(doel) {
     h("div", { class: "nu-kop" }, h("h2", {}, "Stempelkaart"),
       h("div", { class: "knoppen" },
         h("button", { class: "knop secundair", onclick: openWieDoetMee }, "👥 Wie doet mee?"),
-        h("button", { class: "knop", onclick: () => { const ll = skLeerlingen(); if (ll.length) { sk.netGegeven = null; skGaNaar("kaart", ll[0].id); } } }, "▶ Ronde na de les"))),
+        h("button", { class: "knop", title: "Overloopt alle kaarten, telkens in een andere volgorde",
+          onclick: () => { const ll = S.schud(skLeerlingen()); if (ll.length) { sk.netGegeven = null; sk.ronde = ll.map(l => l.id); skGaNaar("kaart", ll[0].id); } } }, "▶ Ronde na de les"))),
     h("p", { class: "klein sk-uitleg" }, "Tik op een leerling om de grote kaart te tonen (ook op het digibord), of geef meteen +1 of +2. Elk 5e vakje = een snoepje 🍬, een volle kaart = grabbelen in de verrassingsdoos 🎁."),
     levendVak(() => stempelRaster()),
     levendVak(() => stempelGeschiedenis(null)));
@@ -2128,7 +2129,7 @@ function stempelRaster() {
       } else toast(l.naam + ": +" + n + " " + (n === 1 ? "stempel" : "stempels"), null);
     };
     return h("div", { class: "sk-tegel" },
-      h("button", { class: "sk-tegel-hoofd", onclick: () => { sk.netGegeven = null; skGaNaar("kaart", l.id); }, title: "Grote kaart tonen" },
+      h("button", { class: "sk-tegel-hoofd", onclick: () => { sk.netGegeven = null; sk.ronde = null; skGaNaar("kaart", l.id); }, title: "Grote kaart tonen" },
         pionBol(kaart),
         h("span", { class: "sk-tegel-tekst" }, h("strong", {}, l.naam),
           h("span", { class: "klein" }, st.positie + "/" + S.VAKJES + (st.volle ? " · 🎁 " + st.volle + (st.volle === 1 ? " volle kaart" : " volle kaarten") : "")))),
@@ -2172,13 +2173,22 @@ function toonStempelkaart(doel, l) {
   const kaart = S.kaartVan(g, l.id);
   const st = S.stand(S.totaal(g, l.id));
   const nog = S.nogTot(st.positie);
-  const lijst = skLeerlingen();
+  // In een ronde: de geschudde volgorde, zonder rond te lopen. Anders: alfabetisch, rondlopend.
+  const deelnemers = skLeerlingen();
+  if (sk.ronde && !sk.ronde.includes(l.id)) sk.ronde = null;
+  const lijst = sk.ronde ? sk.ronde.map(id => deelnemers.find(x => x.id === id)).filter(Boolean) : deelnemers;
   const i = lijst.findIndex(x => x.id === l.id);
-  const vorige = lijst.length > 1 && i >= 0 ? lijst[(i - 1 + lijst.length) % lijst.length] : null;
-  const volgende = lijst.length > 1 && i >= 0 ? lijst[(i + 1) % lijst.length] : null;
   const isLaatste = i === lijst.length - 1;
+  const vorige = lijst.length > 1 && i >= 0 && !(sk.ronde && i === 0) ? lijst[(i - 1 + lijst.length) % lijst.length] : null;
+  const volgende = lijst.length > 1 && i >= 0 && !(sk.ronde && isLaatste) ? lijst[(i + 1) % lijst.length] : null;
   const bord = maakBord(kaart, st.positie);
-  const naarVolgende = () => { sk.netGegeven = null; if (volgende && !isLaatste) skGaNaar("kaart", volgende.id); else { skGaNaar("overzicht"); toast("Ronde klaar ✓", "Iedereen is aan de beurt geweest."); } };
+  const naarVolgende = () => {
+    sk.netGegeven = null;
+    if (volgende && !isLaatste) return skGaNaar("kaart", volgende.id);
+    const wasRonde = !!sk.ronde;
+    sk.ronde = null; skGaNaar("overzicht");
+    if (wasRonde) toast("Ronde klaar ✓", "Iedereen is aan de beurt geweest.");
+  };
 
   const geef = (n) => async () => {
     if (sk.bezig) return;
@@ -2195,7 +2205,8 @@ function toonStempelkaart(doel, l) {
 
   doel.replaceChildren(
     h("div", { class: "sk-kop" },
-      h("button", { class: "knop klein secundair terug", onclick: () => { sk.netGegeven = null; skGaNaar("overzicht"); } }, "← Alle kaarten"),
+      h("button", { class: "knop klein secundair terug", onclick: () => { sk.netGegeven = null; sk.ronde = null; skGaNaar("overzicht"); } }, "← Alle kaarten"),
+      sk.ronde ? h("span", { class: "sk-rondeteller" }, "Ronde: " + (i + 1) + " van " + lijst.length) : null,
       h("div", { class: "sk-wisselaar" },
         vorige ? h("button", { class: "knop klein secundair", onclick: () => { sk.netGegeven = null; skGaNaar("kaart", vorige.id); }, "aria-label": "Vorige leerling: " + vorige.naam }, "‹ " + vorige.naam) : null,
         volgende ? h("button", { class: "knop klein " + (netGegeven ? "" : "secundair"), onclick: () => { sk.netGegeven = null; skGaNaar("kaart", volgende.id); }, "aria-label": "Volgende leerling: " + volgende.naam }, volgende.naam + " ›") : null)),
@@ -2210,7 +2221,7 @@ function toonStempelkaart(doel, l) {
             : nog.snoep ? "Nog " + nog.snoep + (nog.snoep === 1 ? " stempel" : " stempels") + " tot een snoepje 🍬" : "Nog " + nog.doos + (nog.doos === 1 ? " stempel" : " stempels") + " tot de verrassingsdoos 🎁"),
           h("p", { class: "klein" }, "Kaart " + st.kaart + (st.volle ? " · " + st.volle + (st.volle === 1 ? " volle kaart" : " volle kaarten") + " 🎁" : ""))),
         acties,
-        netGegeven ? h("button", { class: "knop sk-volgende", onclick: naarVolgende }, volgende && !isLaatste ? "Volgende: " + volgende.naam + " →" : "Klaar ✓") : null,
+        netGegeven ? h("button", { class: "knop sk-volgende", onclick: naarVolgende }, volgende && !isLaatste ? "Volgende: " + volgende.naam + " →" : sk.ronde ? "Ronde klaar ✓" : "Klaar ✓") : null,
         h("button", { class: "knop klein secundair", onclick: () => openPionKiezer(l) }, pionBol(kaart, "mini"), " Pion kiezen"),
         stempelGeschiedenis(l.id, 8))));
 }

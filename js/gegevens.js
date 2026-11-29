@@ -4,7 +4,7 @@ import * as G from "./google.js";
 import * as T from "./todo.js";
 
 const LOKAAL = "coffee_gegevens";
-const t = { data: T.LEEG(), id: null, basisVersie: null, bezig: false, vuil: false, status: "", timer: null };
+const t = { data: T.LEEG(), id: null, basisVersie: null, bezig: false, vuil: false, status: "", timer: null, teller: 0 };
 const luisteraars = new Set();
 
 export const data = () => t.data;
@@ -43,6 +43,7 @@ export async function laad() {
 // Wijzig de gegevens: fn krijgt het gegevensobject en past het aan
 export function wijzig(fn) {
   fn(t.data);
+  t.teller++;
   t.vuil = true;
   bewaarLokaal();
   meld("gewijzigd");
@@ -67,9 +68,13 @@ async function bewaar() {
       if (b.id) { t.data = T.samenvoegen(await G.leesGegevens(b.id), t.data); t.id = b.id; }
     }
     const teBewaren = T.opruimen(t.data);
+    const teller = t.teller;
     t.vuil = false;
     const r = await G.schrijfGegevens(t.id, teBewaren);
-    t.id = r.id; t.basisVersie = r.versie; t.data = teBewaren;
+    t.id = r.id; t.basisVersie = r.versie;
+    // Werd er tijdens het schrijven iets gewijzigd (bv. snel na elkaar stempels), dan die wijzigingen houden;
+    // ze worden meteen daarna ook bewaard (vuil staat dan weer aan).
+    t.data = teller === t.teller ? teBewaren : T.samenvoegen(teBewaren, t.data);
     t.status = "ok";
   } catch (e) {
     t.vuil = true; t.status = "fout";

@@ -959,30 +959,30 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 .sk-keuze-kleuren button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--tekst); }
 
 /* Het bord zelf: altijd als een papieren kaart, ook in het donkere thema */
-.sk-bord { position: relative; container-type: inline-size; width: 100%; max-width: min(100%, calc((100vh - 190px) * 100 / 118)); aspect-ratio: 100 / 118;
+.sk-bord { position: relative; container-type: inline-size; width: 100%; max-width: min(100%, calc((100vh - 190px) * 100 / 116)); aspect-ratio: 100 / 116;
   background: #fdfdfb; border-radius: 18px; box-shadow: 0 1px 0 rgba(0, 0, 0, .04), 0 14px 34px -18px rgba(30, 50, 80, .45); }
-.sk-start { position: absolute; transform: translate(-50%, -50%) rotate(-28deg); color: #7f9db8; font-family: var(--titel); font-weight: 700; font-size: 2.6cqw; letter-spacing: .35em; }
-.sk-vakje { position: absolute; width: 9.2%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+.sk-start { position: absolute; transform: translate(-50%, -50%) rotate(-24deg); color: #7f9db8; font-family: var(--titel); font-weight: 800; font-size: 2.4cqw; letter-spacing: .3em; white-space: nowrap; }
+.sk-vakje { position: absolute; width: 8.4%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
   background: radial-gradient(circle at 38% 34%, #c8d9e9, #b4cadf 70%); box-shadow: 0 0 0 .25cqw #d9e5f0; }
 .sk-vakje::before { content: ""; position: absolute; inset: 6%; border-radius: 48% 52% 50% 49%; border: .3cqw solid rgba(255, 255, 255, .75); transform: rotate(var(--draai, 0deg)); }
 .sk-vakje.donker, .sk-vakje.einde { background: radial-gradient(circle at 38% 34%, #8fabc4, #7895b1 70%); box-shadow: 0 0 0 .25cqw #c9d7e4; }
-.sk-vakje.einde { width: 17%; z-index: 0; }
+.sk-vakje.einde { width: 13%; z-index: 0; }
 .sk-straal { position: absolute; left: 50%; top: 50%; width: 3.2%; height: 15%; border-radius: 99px;
   transform: translate(-50%, -50%) rotate(var(--hoek)) translateY(-430%); }
 .sk-stempel { position: absolute; inset: 13%; border-radius: 50%; display: grid; place-items: center; z-index: 1;
-  border: .35cqw solid rgba(178, 46, 99, .7); color: rgba(178, 46, 99, .8); font-size: 4.2cqw; line-height: 1;
+  border: .35cqw solid rgba(178, 46, 99, .7); color: rgba(178, 46, 99, .8); font-size: 3.8cqw; line-height: 1;
   transform: rotate(var(--draai, 0deg)); opacity: 0; background: rgba(255, 255, 255, .25); }
-.sk-vakje.donker .sk-stempel, .sk-vakje.einde .sk-stempel { font-size: 4.4cqw; }
-.sk-vakje.einde .sk-stempel { font-size: 8cqw; inset: 16%; }
+.sk-vakje.donker .sk-stempel { font-size: 4cqw; }
+.sk-vakje.einde .sk-stempel { font-size: 6cqw; inset: 16%; }
 .sk-vakje.gevuld .sk-stempel { opacity: 1; }
 .sk-vakje.nieuw .sk-stempel { animation: stempelpop .4s cubic-bezier(.3, 1.7, .5, 1); }
 @keyframes stempelpop { 0% { transform: rotate(var(--draai, 0deg)) scale(1.9); opacity: 0; } 60% { opacity: 1; } 100% { transform: rotate(var(--draai, 0deg)) scale(1); opacity: 1; } }
-.sk-pion { position: absolute; z-index: 3; width: 8.6%; aspect-ratio: 1; transform: translate(-50%, -72%); transition: left .32s ease-in-out, top .32s ease-in-out; pointer-events: none; }
+.sk-pion { position: absolute; z-index: 3; width: 8%; aspect-ratio: 1; transform: translate(-50%, -72%); transition: left .32s ease-in-out, top .32s ease-in-out; pointer-events: none; }
 .sk-pion::after { content: ""; position: absolute; left: 50%; bottom: -14%; width: 34%; height: 22%; transform: translateX(-50%); background: var(--kleur); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .sk-pion-kop { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #fff; border: .75cqw solid var(--kleur);
   font-size: 4.6cqw; line-height: 1; box-shadow: 0 .8cqw 1.6cqw -.4cqw rgba(0, 0, 0, .45); }
-.sk-pion.op-zon { width: 11%; }
-.sk-pion.op-zon .sk-pion-kop { font-size: 6cqw; }
+.sk-pion.op-zon { width: 9.5%; }
+.sk-pion.op-zon .sk-pion-kop { font-size: 5.2cqw; }
 .sk-banner { position: absolute; left: 50%; top: 46%; z-index: 5; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: .6cqw;
   background: #fff; color: #23384d; border: .6cqw solid #7f9db8; border-radius: 4cqw; padding: 3cqw 6cqw; text-align: center; width: max-content; max-width: 86%;
   box-shadow: 0 2cqw 6cqw -2cqw rgba(20, 40, 70, .55); animation: bannerIn .5s cubic-bezier(.3, 1.6, .5, 1); transition: opacity .3s, transform .3s; }
@@ -998,3 +998,4 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
   .sk-bord { max-width: 100%; }
   .sk-titel { align-self: flex-start; }
 }
+.sk-rondeteller { font-family: var(--titel); font-weight: 700; color: var(--tekst-zacht); margin-right: auto; }

@@ -1,0 +1,102 @@
+// Coffee! – stempelkaart: na elke les 0, 1 of 2 stempels per leerling.
+//
+// Een kaart heeft 60 vakjes. Elk 5e vakje is donker: daar mag je een snoepje nemen.
+// Het laatste vakje (het zonnetje) is de verrassingsdoos. Daarna begint automatisch een nieuwe kaart;
+// stempels die "over" zijn, komen meteen op de nieuwe kaart.
+//
+// stempel      = { id, leerlingId, aantal: 1 | 2, op: tijdstip (ms), datum: "YYYY-MM-DD", les?, gewijzigd, verwijderd? }
+// stempelkaart = { id: leerlingId, pion?, kleur?, meedoen?: true | false, gewijzigd }
+// De stand van een leerling wordt altijd berekend uit zijn stempels: zo kan je eender welke stempel terug wissen.
+
+export const VAKJES = 60;
+export const DONKER_ELKE = 5;
+
+export const PIONNEN = ["🐶", "🐱", "🦊", "🐼", "🐸", "🐵", "🦁", "🐯", "🐨", "🐰", "🐻", "🐷", "🦄", "🐙", "🦖", "🐢",
+  "🐝", "🦉", "🐧", "🐬", "🐞", "🦋", "🐳", "🐲", "🚀", "⚽", "🏎️", "🚜", "🌈", "⭐", "🍕", "🤖"];
+export const PION_KLEUREN = ["#e8553d", "#f39c32", "#f2c94c", "#4caf6a", "#2f9fd8", "#5b6ee1", "#a05ad6", "#e45d9b", "#8a6a4f", "#4a5560"];
+
+const nieuwId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const hash = (s) => { let x = 0; for (const c of String(s)) x = (x * 31 + c.charCodeAt(0)) | 0; return Math.abs(x); };
+
+export const isDonker = (vakje) => vakje % DONKER_ELKE === 0 && vakje < VAKJES;
+export const isEinde = (vakje) => vakje === VAKJES;
+
+// ---------- Kaart (pion, wie doet mee) ----------
+export function kaartVan(g, leerlingId) {
+  const k = (g.stempelkaarten || []).find(x => x.id === leerlingId && !x.verwijderd) || {};
+  const n = hash(leerlingId);
+  return { id: leerlingId, pion: k.pion || PIONNEN[n % PIONNEN.length], kleur: k.kleur || PION_KLEUREN[n % PION_KLEUREN.length], meedoen: k.meedoen };
+}
+export function zetKaart(g, leerlingId, velden) {
+  g.stempelkaarten = g.stempelkaarten || [];
+  let k = g.stempelkaarten.find(x => x.id === leerlingId);
+  if (!k) { k = { id: leerlingId }; g.stempelkaarten.push(k); }
+  delete k.verwijderd;
+  Object.assign(k, velden, { gewijzigd: Date.now() });
+}
+
+// Standaard doet de klasgroep mee; je kan dat per leerling aanpassen
+export const doetMee = (g, l) => { const k = kaartVan(g, l.id); return k.meedoen != null ? k.meedoen : (l.groepen || []).includes("klas"); };
+export const deelnemers = (g, leerlingen) => leerlingen.filter(l => doetMee(g, l));
+
+// ---------- Stempels ----------
+export const alleStempels = (g) => (g.stempels || []).filter(s => !s.verwijderd).sort((a, b) => a.op - b.op);
+export const stempelsVan = (g, leerlingId) => alleStempels(g).filter(s => s.leerlingId === leerlingId);
+export const totaal = (g, leerlingId) => stempelsVan(g, leerlingId).reduce((s, x) => s + (Number(x.aantal) || 0), 0);
+
+export function nieuweStempel(leerlingId, aantal, { datum, les = "", op = Date.now() } = {}) {
+  const x = { id: nieuwId(), leerlingId, aantal, op, datum, gewijzigd: Date.now() };
+  if (les) x.les = les;
+  return x;
+}
+export function verwijder(g, id) {
+  const x = (g.stempels || []).find(s => s.id === id);
+  if (x) { x.verwijderd = true; x.gewijzigd = Date.now(); }
+}
+
+// Stand bij een totaal aantal stempels.
+// positie = aantal gevulde vakjes op de huidige kaart (0 = pion op START). Een net volle kaart blijft
+// zichtbaar (positie 60) tot de volgende stempel; die komt op een nieuwe kaart.
+export function stand(t) {
+  if (t > 0 && t % VAKJES === 0) return { kaart: t / VAKJES, positie: VAKJES, volle: t / VAKJES };
+  const volle = Math.floor(t / VAKJES);
+  return { kaart: volle + 1, positie: t % VAKJES, volle };
+}
+
+// Alle stapjes van totaal 'van' naar 'tot', elk met het vakje waarop de pion landt
+export function stappen(van, tot) {
+  const uit = [];
+  for (let t = van + 1; t <= tot; t++) {
+    const vakje = ((t - 1) % VAKJES) + 1;
+    uit.push({ totaal: t, vakje, kaart: Math.ceil(t / VAKJES), beloning: isEinde(vakje) ? "doos" : isDonker(vakje) ? "snoep" : null });
+  }
+  return uit;
+}
+
+// Hoeveel stempels nog tot het volgende snoepje en tot de verrassingsdoos
+export function nogTot(positie) {
+  const p = positie >= VAKJES ? 0 : positie;
+  const volgendDonker = Math.floor(p / DONKER_ELKE) * DONKER_ELKE + DONKER_ELKE;
+  return { snoep: volgendDonker < VAKJES ? volgendDonker - p : null, doos: VAKJES - p };
+}
+
+// ---------- Lay-out van de kaart (zoals de papieren kaart) ----------
+// Coördinaten in "breedte-eenheden": x van 0 tot 100, y van 0 tot HOOGTE.
+// 6 rijen van 8 vakjes met telkens een vakje in de bocht, dan een laatste rij van 5 en het zonnetje.
+export const HOOGTE = 118;
+export const DIAMETER = 9.2;
+export const START = { x: 5, y: 5 };
+export function layout() {
+  const uit = [];
+  const rijY = (r) => 10 + r * 15.4;
+  const golf = (x, r) => 1.6 * Math.sin((x / 100) * Math.PI * 2 + r * 1.3);
+  const xs = (n) => Array.from({ length: n }, (_, i) => 15 + i * 10);
+  for (let r = 0; r < 7; r++) {
+    let rij = r < 6 ? xs(8) : xs(5);
+    if (r % 2) rij = rij.reverse();
+    for (const x of rij) uit.push({ x, y: rijY(r) + golf(x, r) });
+    if (r < 6) { const x = r % 2 ? 7 : 93; uit.push({ x, y: (rijY(r) + rijY(r + 1)) / 2 }); }
+  }
+  uit.push({ x: 79, y: rijY(6) - 1, groot: true });
+  return uit.map((p, i) => ({ ...p, vakje: i + 1, donker: isDonker(i + 1), einde: isEinde(i + 1) }));
+}

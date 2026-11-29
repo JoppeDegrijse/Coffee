@@ -8,6 +8,7 @@ import * as E from "./evaluatie.js";
 import * as N from "./notities.js";
 import * as H from "./huiswerk.js";
 import * as L from "./doelen.js";
+import * as S from "./stempels.js";
 
 // ---------- Instellingen (in deze browser) ----------
 const INST_SLEUTEL = "coffee_instellingen";
@@ -1001,34 +1002,40 @@ function vier(bron, niveau, aantalVandaag) {
   const x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
   if (!minderBeweging) {
     bron.classList.remove("pop"); void bron.offsetWidth; bron.classList.add("pop");
-    const aantal = [26, 44, 80][niveau];
-    const laag = h("div", { class: "feestlaag", "aria-hidden": "true" });
-    document.body.appendChild(laag);
-    for (let i = 0; i < aantal; i++) {
-      const emoji = Math.random() < 0.35;
-      const d = h("span", { class: "deeltje" + (emoji ? " emoji" : "") }, emoji ? DEELTJES[Math.floor(Math.random() * DEELTJES.length)] : "");
-      if (!emoji) {
-        d.style.background = KLEUREN[Math.floor(Math.random() * KLEUREN.length)];
-        if (Math.random() < 0.5) d.style.borderRadius = "2px";
-      }
-      d.style.left = x0 + "px"; d.style.top = y0 + "px";
-      laag.appendChild(d);
-      const hoek = Math.random() * Math.PI * 2;
-      const kracht = (60 + Math.random() * 120) * (1 + niveau * 0.6);
-      const dx = Math.cos(hoek) * kracht, dy = Math.sin(hoek) * kracht - 60 - niveau * 40;
-      const draai = (Math.random() - 0.5) * 720;
-      d.animate([
-        { transform: "translate(-50%, -50%) scale(.4)", opacity: 1 },
-        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${draai / 2}deg) scale(1)`, opacity: 1, offset: 0.45 },
-        { transform: `translate(calc(-50% + ${dx * 1.25}px), calc(-50% + ${dy + 160 + niveau * 60}px)) rotate(${draai}deg) scale(.8)`, opacity: 0 }
-      ], { duration: 900 + Math.random() * 500 + niveau * 250, easing: "cubic-bezier(.15,.7,.35,1)", fill: "forwards" });
-    }
-    setTimeout(() => laag.remove(), 2200);
+    strooi(x0, y0, niveau, DEELTJES, KLEUREN);
   }
   const tekst = niveau === 2 ? "Alles van vandaag is klaar! 🎉"
     : niveau === 1 ? "Dit blok is helemaal klaar! 🙌"
     : AANMOEDIGING[Math.floor(Math.random() * AANMOEDIGING.length)];
   toast(tekst, aantalVandaag > 1 ? aantalVandaag + " to-do's afgevinkt vandaag" + (aantalVandaag >= 5 ? " 🔥" : "") : null, niveau);
+}
+
+// Confetti vanuit één punt (niveau 0, 1 of 2 = steeds uitbundiger)
+function strooi(x0, y0, niveau, deeltjes, kleuren) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const aantal = [26, 44, 80][niveau];
+  const laag = h("div", { class: "feestlaag", "aria-hidden": "true" });
+  document.body.appendChild(laag);
+  for (let i = 0; i < aantal; i++) {
+    const emoji = Math.random() < 0.35;
+    const d = h("span", { class: "deeltje" + (emoji ? " emoji" : "") }, emoji ? deeltjes[Math.floor(Math.random() * deeltjes.length)] : "");
+    if (!emoji) {
+      d.style.background = kleuren[Math.floor(Math.random() * kleuren.length)];
+      if (Math.random() < 0.5) d.style.borderRadius = "2px";
+    }
+    d.style.left = x0 + "px"; d.style.top = y0 + "px";
+    laag.appendChild(d);
+    const hoek = Math.random() * Math.PI * 2;
+    const kracht = (60 + Math.random() * 120) * (1 + niveau * 0.6);
+    const dx = Math.cos(hoek) * kracht, dy = Math.sin(hoek) * kracht - 60 - niveau * 40;
+    const draai = (Math.random() - 0.5) * 720;
+    d.animate([
+      { transform: "translate(-50%, -50%) scale(.4)", opacity: 1 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${draai / 2}deg) scale(1)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(calc(-50% + ${dx * 1.25}px), calc(-50% + ${dy + 160 + niveau * 60}px)) rotate(${draai}deg) scale(.8)`, opacity: 0 }
+    ], { duration: 900 + Math.random() * 500 + niveau * 250, easing: "cubic-bezier(.15,.7,.35,1)", fill: "forwards" });
+  }
+  setTimeout(() => laag.remove(), 2200);
 }
 
 function toast(hoofd, sub, niveau = 0) {
@@ -1963,6 +1970,285 @@ function openExtraHuistaak() {
   setTimeout(() => titel.focus(), 0);
 }
 
+// ---------- Stempelkaart ----------
+const sk = { scherm: "overzicht", id: null, bezig: false, netGegeven: null };
+const SNOEP_DEELTJES = ["🍬", "🍭", "⭐", "✨"];
+const DOOS_DEELTJES = ["🎁", "🎉", "⭐", "🍬", "🍭", "✨"];
+const SK_KLEUREN = ["#7f9db8", "#b9cde0", "#f39c32", "#2f9fd8", "#e8553d", "#f2c94c"];
+const SK_LAYOUT = S.layout();
+const STRALEN = ["#f39c32", "#2f9fd8", "#b9c4cf"];
+const wacht = (ms) => new Promise(r => setTimeout(r, ms));
+const zonderBeweging = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const skLeerlingen = () => { const g = D.data(); return S.deelnemers(g, E.leerlingen(g)); };
+const skGaNaar = (scherm, id = null) => { sk.scherm = scherm; sk.id = id; toon(); window.scrollTo(0, 0); };
+
+function pionBol(kaart, klasse = "") {
+  return h("span", { class: "sk-pionbol " + klasse, style: "--kleur:" + kaart.kleur, "aria-hidden": "true" }, kaart.pion);
+}
+
+// De les die nu bezig is of net gedaan is, als korte tekst voor de geschiedenis
+async function zoekLes() {
+  try {
+    const n = nu(), week = W.weekVoorDatum(staat.weken, n);
+    if (!week) return "";
+    const dag = (await dagenVan(week)).find(d => d.weekdag === weekdagVan(n));
+    if (!dag) return "";
+    const nuMin = W.minutenVan(n);
+    const lessen = dag.rijen.filter(r => r.soort === "les" && r.start != null);
+    const rij = lessen.find(r => nuMin >= r.start && nuMin < r.eind) || [...lessen].reverse().find(r => r.eind <= nuMin);
+    if (!rij) return "";
+    return [rij.vak, weergaveRij(rij).onderwerp].filter(Boolean).join(" · ");
+  } catch (e) { return ""; }
+}
+
+// Stempels bewaren; geeft de stapjes van de pion terug
+async function geefStempels(l, aantal) {
+  const van = S.totaal(D.data(), l.id);
+  const les = await zoekLes();
+  const nieuw = S.nieuweStempel(l.id, aantal, { datum: W.isoDatum(nu()), les });
+  D.wijzig(g => { g.stempels = g.stempels || []; g.stempels.push(nieuw); });
+  return S.stappen(van, van + aantal);
+}
+
+const beloningTekst = (l, soort) => soort === "doos"
+  ? ["🎁 Kaart vol!", l.naam + " mag grabbelen in de verrassingsdoos!"]
+  : ["🍬 Snoepje!", l.naam + " mag een snoepje nemen."];
+
+// ----- Het bord (zoals de papieren kaart) -----
+function maakBord(kaart, positie) {
+  const el = h("div", { class: "sk-bord", role: "img", "aria-label": "Stempelkaart: " + positie + " van " + S.VAKJES + " vakjes gestempeld" });
+  const plek = (p) => ({ left: p.x + "%", top: (p.y / S.HOOGTE * 100) + "%" });
+  el.appendChild(h("span", { class: "sk-start", style: "left:" + plek(S.START).left + ";top:" + plek(S.START).top }, "START"));
+  const vakjes = SK_LAYOUT.map(p => {
+    const v = h("div", { class: "sk-vakje" + (p.donker ? " donker" : "") + (p.einde ? " einde" : ""),
+      style: "left:" + plek(p).left + ";top:" + plek(p).top + ";--draai:" + (((p.vakje * 47) % 50) - 25) + "deg" },
+      p.einde ? Array.from({ length: 24 }, (_, i) => h("i", { class: "sk-straal", style: "--hoek:" + (i * 15) + "deg;background:" + STRALEN[i % 3] })) : null,
+      h("span", { class: "sk-stempel" }, p.einde ? "🎁" : p.donker ? "🍬" : "★"));
+    el.appendChild(v);
+    return v;
+  });
+  const pion = h("div", { class: "sk-pion", style: "--kleur:" + kaart.kleur }, h("span", { class: "sk-pion-kop" }, kaart.pion));
+  el.appendChild(pion);
+  const bord = { el, vakjes, pion, plek };
+  vulTot(bord, positie);
+  zetPion(bord, positie, false);
+  return bord;
+}
+function vulTot(bord, positie) { bord.vakjes.forEach((v, i) => v.classList.toggle("gevuld", i < positie)); }
+function zetPion(bord, positie, springen) {
+  const p = positie ? SK_LAYOUT[positie - 1] : S.START;
+  const plek = bord.plek(p);
+  bord.pion.style.left = plek.left; bord.pion.style.top = plek.top;
+  bord.pion.classList.toggle("op-zon", positie === S.VAKJES);
+  if (springen && !zonderBeweging()) bord.pion.firstChild.animate(
+    [{ transform: "translateY(0) scale(1)" }, { transform: "translateY(-45%) scale(1.08)", offset: .45 }, { transform: "translateY(0) scale(1)" }],
+    { duration: 340, easing: "ease-out" });
+}
+function toonBanner(bord, hoofd, sub, groot) {
+  const b = h("div", { class: "sk-banner" + (groot ? " groot" : ""), role: "status" }, h("strong", {}, hoofd), h("span", {}, sub));
+  bord.el.appendChild(b);
+  return b;
+}
+async function vierOpBord(bord, l, stap) {
+  const v = bord.vakjes[stap.vakje - 1].getBoundingClientRect();
+  const doos = stap.beloning === "doos";
+  strooi(v.left + v.width / 2, v.top + v.height / 2, doos ? 2 : 1, doos ? DOOS_DEELTJES : SNOEP_DEELTJES, SK_KLEUREN);
+  const [hoofd, sub] = beloningTekst(l, stap.beloning);
+  const b = toonBanner(bord, hoofd, sub, doos);
+  await wacht(doos ? 3200 : 1800);
+  b.classList.add("weg");
+  await wacht(300);
+  b.remove();
+}
+async function animeer(bord, l, stappen) {
+  for (const s of stappen) {
+    if (s.vakje === 1 && s.totaal > 1) {           // vorige kaart was vol: nieuwe kaart
+      const b = toonBanner(bord, "✨ Nieuwe kaart!", "Kaart " + s.kaart, false);
+      await wacht(900); vulTot(bord, 0); zetPion(bord, 0, false); await wacht(500); b.remove();
+    }
+    zetPion(bord, s.vakje, true);
+    await wacht(zonderBeweging() ? 60 : 380);
+    const v = bord.vakjes[s.vakje - 1];
+    v.classList.add("gevuld", "nieuw");
+    await wacht(zonderBeweging() ? 60 : 260);
+    if (s.beloning) await vierOpBord(bord, l, s);
+  }
+}
+
+// ----- Schermen -----
+function toonStempels(doel) {
+  const g = D.data();
+  const alle = E.leerlingen(g);
+  if (sk.scherm === "kaart") {
+    const l = alle.find(x => x.id === sk.id);
+    if (l) return toonStempelkaart(doel, l);
+    sk.scherm = "overzicht";
+  }
+  if (!alle.length) {
+    doel.replaceChildren(h("div", { class: "nu-kop" }, h("h2", {}, "Stempelkaart")),
+      h("div", { class: "kaart leeg-staat" }, h("h3", {}, "Eerst je leerlingen"),
+        h("p", {}, "De stempelkaarten gebruiken de leerlingen uit Evaluatie. Voeg ze daar toe; de klasgroep doet automatisch mee."),
+        h("button", { class: "knop", onclick: () => { staat.weergave = "evaluatie"; gaNaar("leerlingen"); } }, "Leerlingen toevoegen")));
+    return;
+  }
+  doel.replaceChildren(
+    h("div", { class: "nu-kop" }, h("h2", {}, "Stempelkaart"),
+      h("div", { class: "knoppen" },
+        h("button", { class: "knop secundair", onclick: openWieDoetMee }, "👥 Wie doet mee?"),
+        h("button", { class: "knop", onclick: () => { const ll = skLeerlingen(); if (ll.length) { sk.netGegeven = null; skGaNaar("kaart", ll[0].id); } } }, "▶ Ronde na de les"))),
+    h("p", { class: "klein sk-uitleg" }, "Tik op een leerling om de grote kaart te tonen (ook op het digibord), of geef meteen +1 of +2. Elk 5e vakje = een snoepje 🍬, een volle kaart = grabbelen in de verrassingsdoos 🎁."),
+    levendVak(() => stempelRaster()),
+    levendVak(() => stempelGeschiedenis(null)));
+}
+
+function miniKaart(positie) {
+  return h("div", { class: "sk-mini", "aria-hidden": "true" }, Array.from({ length: S.VAKJES / S.DONKER_ELKE }, (_, i) => {
+    const vol = Math.max(0, Math.min(S.DONKER_ELKE, positie - i * S.DONKER_ELKE));
+    return h("span", { class: "sk-seg" + (i === S.VAKJES / S.DONKER_ELKE - 1 ? " laatste" : "") }, h("span", { style: "width:" + (vol / S.DONKER_ELKE * 100) + "%" }));
+  }));
+}
+
+function stempelRaster() {
+  const g = D.data();
+  const ll = skLeerlingen();
+  if (!ll.length) return h("p", { class: "klein" }, "Niemand doet mee. Kies bij 'Wie doet mee?' welke leerlingen een stempelkaart hebben.");
+  return h("div", { class: "sk-raster" }, ll.map(l => {
+    const kaart = S.kaartVan(g, l.id);
+    const st = S.stand(S.totaal(g, l.id));
+    const nog = S.nogTot(st.positie);
+    const snel = (n) => async (e) => {
+      const knop = e.currentTarget;
+      const stappen = await geefStempels(l, n);
+      const r = knop.getBoundingClientRect();
+      const beloning = stappen.find(s => s.beloning === "doos") || stappen.find(s => s.beloning);
+      if (beloning) {
+        const doos = beloning.beloning === "doos";
+        strooi(r.left + r.width / 2, r.top + r.height / 2, doos ? 2 : 1, doos ? DOOS_DEELTJES : SNOEP_DEELTJES, SK_KLEUREN);
+        toast(...beloningTekst(l, beloning.beloning), doos ? 2 : 1);
+      } else toast(l.naam + ": +" + n + " " + (n === 1 ? "stempel" : "stempels"), null);
+    };
+    return h("div", { class: "sk-tegel" },
+      h("button", { class: "sk-tegel-hoofd", onclick: () => { sk.netGegeven = null; skGaNaar("kaart", l.id); }, title: "Grote kaart tonen" },
+        pionBol(kaart),
+        h("span", { class: "sk-tegel-tekst" }, h("strong", {}, l.naam),
+          h("span", { class: "klein" }, st.positie + "/" + S.VAKJES + (st.volle ? " · 🎁 " + st.volle + (st.volle === 1 ? " volle kaart" : " volle kaarten") : "")))),
+      miniKaart(st.positie),
+      h("div", { class: "sk-tegel-voet" },
+        h("span", { class: "klein" }, nog.snoep ? "nog " + nog.snoep + " tot 🍬" : st.positie === S.VAKJES ? "kaart vol 🎉" : "nog " + nog.doos + " tot 🎁"),
+        h("span", { class: "sk-snel" },
+          h("button", { class: "knop klein secundair", onclick: snel(1), "aria-label": l.naam + ": 1 stempel" }, "+1"),
+          h("button", { class: "knop klein secundair", onclick: snel(2), "aria-label": l.naam + ": 2 stempels" }, "+2"))));
+  }));
+}
+
+function stempelDatum(s) {
+  const d = new Date(s.op);
+  return datumTekst(W.vanIso(s.datum), { weekday: "short", day: "numeric", month: "short" }) + " " + W.tijdTekst(d.getHours() * 60 + d.getMinutes());
+}
+
+// Geschiedenis: van één leerling of (leerlingId = null) van de hele klas
+function stempelGeschiedenis(leerlingId, max = 12) {
+  const g = D.data();
+  const namen = new Map(E.leerlingen(g).map(l => [l.id, l.naam]));
+  const alle = S.alleStempels(g).filter(s => leerlingId ? s.leerlingId === leerlingId : namen.has(s.leerlingId)).reverse();
+  if (!alle.length) return h("div", { class: "kaart sk-geschiedenis" }, h("h3", {}, "Geschiedenis"), h("p", { class: "klein" }, "Nog geen stempels gegeven."));
+  const laatste = alle[0];
+  return h("div", { class: "kaart sk-geschiedenis" },
+    h("header", {}, h("h3", {}, "Geschiedenis"),
+      h("button", { class: "knop klein secundair bewerk", disabled: sk.bezig || null,
+        onclick: () => { D.wijzig(g2 => S.verwijder(g2, laatste.id)); toast("Ongedaan gemaakt", (leerlingId ? "" : namen.get(laatste.leerlingId) + ": ") + "−" + laatste.aantal); if (sk.scherm === "kaart") toon(); } },
+        "↶ Laatste ongedaan maken")),
+    h("ul", { class: "sk-lijst" }, alle.slice(0, max).map(s => h("li", {},
+      h("span", { class: "sk-aantal" }, "+" + s.aantal),
+      h("span", { class: "sk-wat" }, leerlingId ? null : h("strong", {}, namen.get(s.leerlingId) + " "), s.les ? h("span", {}, s.les) : null),
+      h("span", { class: "klein" }, stempelDatum(s)),
+      h("button", { class: "minichip", title: "Deze stempel wissen", "aria-label": "Stempel van " + stempelDatum(s) + " wissen", disabled: sk.bezig || null,
+        onclick: () => { if (confirm("Deze " + (s.aantal === 1 ? "stempel" : s.aantal + " stempels") + " wissen?")) { D.wijzig(g2 => S.verwijder(g2, s.id)); if (sk.scherm === "kaart") toon(); } } }, "✕")))),
+    alle.length > max ? h("p", { class: "klein" }, "En nog " + (alle.length - max) + " eerdere.") : null);
+}
+
+function toonStempelkaart(doel, l) {
+  const g = D.data();
+  const kaart = S.kaartVan(g, l.id);
+  const st = S.stand(S.totaal(g, l.id));
+  const nog = S.nogTot(st.positie);
+  const lijst = skLeerlingen();
+  const i = lijst.findIndex(x => x.id === l.id);
+  const vorige = lijst.length > 1 && i >= 0 ? lijst[(i - 1 + lijst.length) % lijst.length] : null;
+  const volgende = lijst.length > 1 && i >= 0 ? lijst[(i + 1) % lijst.length] : null;
+  const isLaatste = i === lijst.length - 1;
+  const bord = maakBord(kaart, st.positie);
+  const naarVolgende = () => { sk.netGegeven = null; if (volgende && !isLaatste) skGaNaar("kaart", volgende.id); else { skGaNaar("overzicht"); toast("Ronde klaar ✓", "Iedereen is aan de beurt geweest."); } };
+
+  const geef = (n) => async () => {
+    if (sk.bezig) return;
+    sk.bezig = true;
+    acties.querySelectorAll("button").forEach(b => { b.disabled = true; });
+    try { await animeer(bord, l, await geefStempels(l, n)); }
+    finally { sk.bezig = false; sk.netGegeven = l.id; toon(); }
+  };
+  const netGegeven = sk.netGegeven === l.id;
+  const acties = h("div", { class: "sk-acties" },
+    h("button", { class: "knop secundair sk-geen", onclick: naarVolgende }, "Geen stempel"),
+    h("button", { class: "knop sk-plus", onclick: geef(1) }, "＋1 stempel"),
+    h("button", { class: "knop sk-plus", onclick: geef(2) }, "＋2 stempels"));
+
+  doel.replaceChildren(
+    h("div", { class: "sk-kop" },
+      h("button", { class: "knop klein secundair terug", onclick: () => { sk.netGegeven = null; skGaNaar("overzicht"); } }, "← Alle kaarten"),
+      h("div", { class: "sk-wisselaar" },
+        vorige ? h("button", { class: "knop klein secundair", onclick: () => { sk.netGegeven = null; skGaNaar("kaart", vorige.id); }, "aria-label": "Vorige leerling: " + vorige.naam }, "‹ " + vorige.naam) : null,
+        volgende ? h("button", { class: "knop klein " + (netGegeven ? "" : "secundair"), onclick: () => { sk.netGegeven = null; skGaNaar("kaart", volgende.id); }, "aria-label": "Volgende leerling: " + volgende.naam }, volgende.naam + " ›") : null)),
+    h("div", { class: "sk-scherm" },
+      h("div", { class: "sk-bordvak" },
+        h("h2", { class: "sk-titel" }, pionBol(kaart, "groot"), h("span", {}, l.naam)),
+        bord.el),
+      h("aside", { class: "sk-zij" },
+        h("div", { class: "kaart sk-stand" },
+          h("p", { class: "sk-groot-getal" }, h("strong", {}, String(st.positie)), " / " + S.VAKJES),
+          h("p", {}, st.positie === S.VAKJES ? "Kaart vol! De volgende stempel komt op een nieuwe kaart."
+            : nog.snoep ? "Nog " + nog.snoep + (nog.snoep === 1 ? " stempel" : " stempels") + " tot een snoepje 🍬" : "Nog " + nog.doos + (nog.doos === 1 ? " stempel" : " stempels") + " tot de verrassingsdoos 🎁"),
+          h("p", { class: "klein" }, "Kaart " + st.kaart + (st.volle ? " · " + st.volle + (st.volle === 1 ? " volle kaart" : " volle kaarten") + " 🎁" : ""))),
+        acties,
+        netGegeven ? h("button", { class: "knop sk-volgende", onclick: naarVolgende }, volgende && !isLaatste ? "Volgende: " + volgende.naam + " →" : "Klaar ✓") : null,
+        h("button", { class: "knop klein secundair", onclick: () => openPionKiezer(l) }, pionBol(kaart, "mini"), " Pion kiezen"),
+        stempelGeschiedenis(l.id, 8))));
+}
+
+function openPionKiezer(l) {
+  let { pion, kleur } = S.kaartVan(D.data(), l.id);
+  const voorbeeld = h("span", { class: "sk-pionbol groot" });
+  const toonVoorbeeld = () => { voorbeeld.textContent = pion; voorbeeld.style.setProperty("--kleur", kleur);
+    pionnen.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.pion === pion ? "true" : "false"));
+    kleuren.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kleur === kleur ? "true" : "false")); };
+  const pionnen = h("div", { class: "sk-keuze-pionnen" }, S.PIONNEN.map(p => h("button", { "data-pion": p, "aria-label": "Pion " + p, onclick: () => { pion = p; toonVoorbeeld(); } }, p)));
+  const kleuren = h("div", { class: "sk-keuze-kleuren" }, S.PION_KLEUREN.map(k => h("button", { "data-kleur": k, style: "background:" + k, "aria-label": "Kleur " + k, onclick: () => { kleur = k; toonVoorbeeld(); } })));
+  const venster = sluitbaarVenster([
+    h("h2", { class: "sk-titel" }, voorbeeld, "Pion van " + l.naam),
+    h("p", { class: "klein" }, "Laat de leerling zelf een figuurtje en een kleur kiezen."),
+    pionnen, kleuren,
+    h("div", { class: "knoppen" }, h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Annuleren"),
+      h("button", { class: "knop", onclick: () => { D.wijzig(g => S.zetKaart(g, l.id, { pion, kleur })); venster.sluit(); toon(); } }, "Bewaren"))
+  ], { klein: true });
+  toonVoorbeeld();
+}
+
+function openWieDoetMee() {
+  const g = D.data();
+  const ll = E.leerlingen(g);
+  const venster = sluitbaarVenster([
+    h("h2", {}, "Wie heeft een stempelkaart?"),
+    h("p", { class: "klein" }, "Standaard doet de klasgroep mee. Stempels van wie je uitzet, blijven bewaard."),
+    h("ul", { class: "sk-wie" }, ll.map(l => {
+      const vink = h("input", { type: "checkbox", checked: S.doetMee(g, l) || null });
+      vink.addEventListener("change", () => D.wijzig(g2 => S.zetKaart(g2, l.id, { meedoen: vink.checked })));
+      return h("li", {}, h("label", {}, vink, pionBol(S.kaartVan(g, l.id), "mini"), " " + l.naam,
+        h("span", { class: "klein" }, " " + l.groepen.map(x => E.GROEPEN[x] ? E.GROEPEN[x].toLowerCase() : x).join(", "))));
+    })),
+    h("div", { class: "knoppen" }, h("button", { class: "knop", onclick: () => venster.sluit() }, "Klaar"))
+  ], { klein: true });
+}
+
 // ---------- Doelen (leerlijn WO) ----------
 const LEERLIJN_NAAM = "Coffee! leerlijn WO.json";
 const LEERLIJN_LOKAAL = "coffee_leerlijn";
@@ -2694,7 +2980,7 @@ function kopbalk() {
     h("div", { class: "merk" }, "☕ Coffee!"),
     staat.testtijd ? h("button", { class: "testtijd", title: "Klik om terug te keren naar de echte tijd", onclick: () => { staat.testtijd = null; toon(); } },
       "Testtijd " + datumTekst(nu(), { weekday: "short", day: "numeric", month: "short" }) + " " + W.tijdTekst(W.minutenVan(nu())) + " ✕") : null,
-    h("nav", {}, knop("nu", "Nu"), knop("week", "Week"), todoTab(knop), knop("huiswerk", "Huiswerk"), knop("evaluatie", "Evaluatie"), knop("doelen", "Doelen"),
+    h("nav", {}, knop("nu", "Nu"), knop("week", "Week"), todoTab(knop), knop("huiswerk", "Huiswerk"), knop("stempels", "Stempels"), knop("evaluatie", "Evaluatie"), knop("doelen", "Doelen"),
       h("button", { class: "tab thema-knop", title: THEMA_INFO[staat.inst.thema || "auto"][1] + " (klik om te wisselen)",
         "aria-label": THEMA_INFO[staat.inst.thema || "auto"][1], onclick: volgendThema }, THEMA_INFO[staat.inst.thema || "auto"][0]),
       knop("instellingen", "⚙︎"))
@@ -2702,7 +2988,7 @@ function kopbalk() {
 }
 
 // Gsm: menu onderaan met Nu, Week, To-do en Meer (de rest)
-const MEER = [["huiswerk", "📋", "Huiswerk"], ["evaluatie", "📊", "Evaluatie"], ["doelen", "🎯", "Doelen"], ["instellingen", "⚙︎", "Instellingen"]];
+const MEER = [["huiswerk", "📋", "Huiswerk"], ["stempels", "🍬", "Stempelkaart"], ["evaluatie", "📊", "Evaluatie"], ["doelen", "🎯", "Doelen"], ["instellingen", "⚙︎", "Instellingen"]];
 function onderbalk() {
   const ga = (id) => { sluitMeer(); staat.weergave = id; toon(); window.scrollTo(0, 0); };
   const knop = (id, icoon, tekst, extra) => h("button", { class: "onder-tab" + (staat.weergave === id ? " actief" : ""), "aria-current": staat.weergave === id ? "page" : null, onclick: () => ga(id) },
@@ -2748,6 +3034,7 @@ async function toon() {
     else if (staat.weergave === "todo") await toonTodo(inhoud);
     else if (staat.weergave === "evaluatie") toonEvaluatie(inhoud);
     else if (staat.weergave === "huiswerk") toonHuiswerk(inhoud);
+    else if (staat.weergave === "stempels") toonStempels(inhoud);
     else if (staat.weergave === "doelen") toonDoelen(inhoud);
     else await toonNu(inhoud);
   } catch (e) {

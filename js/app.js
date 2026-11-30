@@ -164,7 +164,7 @@ function sluimerStart() {
 async function wakker() {
   if (!staat.slaapt) return;
   staat.slaapt = false;
-  staat.cache.clear();
+  staat.cache.clear(); staat.extraWeken = null;
   try { await D.laad(); if (staat.inst.map) await laadWeken(); } catch (e) { console.warn(e); }
   toon();
 }
@@ -356,12 +356,13 @@ function openLesVenster(rij, datum) {
   const sluit = () => { venster.sluit(); document.removeEventListener("keydown", opEscape); };
   const opEscape = (e) => { if (e.key === "Escape" && document.querySelectorAll(".venster").length === 1) sluit(); };
   document.addEventListener("keydown", opEscape);
-  const kanBewerken = rij.soort === "les" && rij.bron && rij.week && rij.week.bestand.mimeType === G.DOC_TYPE;
+  const kanBewerken = rij.soort === "les" && rij.bron && rij.week && !rij.week.extra && rij.week.bestand.mimeType === G.DOC_TYPE;
   const kaart = rijKaart(rij, datum, { groot: true, geenBewerkKnop: true });
+  if (rij.week && rij.week.extra) kaart.prepend(h("p", { class: "klein extra-bron" }, "📁 Uit " + rij.week.extra + " (enkel om te zoeken)"));
   const nt = lesNotities(rij, datum);
   const inhoud = kaart.querySelector(".lesinhoud");
   if (nt && inhoud) inhoud.before(nt);
-  const dagNaam = datumTekst(datum, { weekday: "long", day: "numeric", month: "long" });
+  const dagNaam = datumTekst(datum, { weekday: "long", day: "numeric", month: "long", year: ander(datum) ? "numeric" : undefined });
   const venster = sluitbaarVenster([
     h("header", { class: "venster-kop" },
       h("div", {}, h("h2", {}, rij.soort === "les" ? hoofdletter(vakVoluit(rij.vak)) || "Les" : rij.soort === "vrij" ? "Vrij" : rij.titel),
@@ -654,9 +655,56 @@ async function toonWeek(doel) {
 // ---------- Zoeken in alle lesvoorbereidingen van dit schooljaar ----------
 const lz = { zoek: "", toon: 30, aantalWeken: 0 };
 
+// ---------- Extra lessenmappen (enkel om te zoeken) ----------
+// Bv. de agendamap van vorig schooljaar. Bewaard in je gegevensbestand op Drive (niet in de code):
+// { id: "zoekmappen", mappen: [{ id, pad, schooljaar }] } – schooljaar = beginjaar (2025 = 2025–2026).
+// Deze weken verschijnen enkel in de zoekresultaten, nooit in Nu, Week of bij de to-do's.
+function zoekMappen() {
+  const x = (D.data().instellingen || []).find(i => i.id === "zoekmappen" && !i.verwijderd);
+  return x && Array.isArray(x.mappen) ? x.mappen : [];
+}
+function zetZoekMappen(mappen) {
+  D.wijzig(g => {
+    g.instellingen = g.instellingen || [];
+    const x = g.instellingen.find(i => i.id === "zoekmappen");
+    if (x) { x.mappen = mappen; x.gewijzigd = Date.now(); delete x.verwijderd; }
+    else g.instellingen.push({ id: "zoekmappen", mappen, gewijzigd: Date.now() });
+  });
+  staat.extraWeken = null;
+}
+const schooljaarTekst = (j) => j + "–" + (j + 1);
+// valt een datum in een ander schooljaar dan vandaag? (dan tonen we het jaartal)
+const ander = (d) => d && W.schooljaarVan(d) !== W.schooljaarVan(nu());
+
+// De weekdocumenten van de extra mappen (lijst enkel in het geheugen van dit tabblad)
+function extraWeken() {
+  const eigen = staat.inst.map && staat.inst.map.id;
+  const mappen = zoekMappen().filter(m => m.id && m.id !== eigen && m.schooljaar);
+  const sleutel = mappen.map(m => m.id + ":" + m.schooljaar).join("|");
+  if (staat.extraWeken && staat.extraWeken.sleutel === sleutel) return staat.extraWeken.p;
+  let fout = false;
+  const p = Promise.all(mappen.map(async (m) => {
+    try {
+      const bestanden = await G.agendaBestanden(m.id);
+      const weken = bestanden.map(b => ({ bestand: b, maandag: W.weekUitNaamInSchooljaar(b.name, m.schooljaar), extra: m.pad }))
+        .filter(w => w.maandag)
+        .sort((a, b) => a.maandag - b.maandag || (a.bestand.mimeType === G.DOC_TYPE ? 1 : -1));
+      return weken.filter((w, i, l) => !(l[i + 1] && l[i + 1].maandag.getTime() === w.maandag.getTime()));
+    } catch (e) { console.warn("Map niet geladen", m.pad, e); fout = true; return []; }
+  })).then(lijsten => {
+    const eigenIds = new Set(staat.weken.map(w => w.bestand.id));
+    const uit = lijsten.flat().filter(w => !eigenIds.has(w.bestand.id));
+    if (fout && staat.extraWeken && staat.extraWeken.p === p) staat.extraWeken = null;   // volgende keer opnieuw proberen
+    return uit;
+  });
+  staat.extraWeken = { sleutel, p };
+  return p;
+}
+
 // Alle weken laden (4 tegelijk, enkel wat nog niet in het geheugen zit), met voortgang
 async function alleLessen(voortgang) {
-  const weken = staat.weken.slice();
+  const extra = await extraWeken();
+  const weken = extra.concat(staat.weken);
   const nodig = weken.filter(w => !staat.cache.has(w.bestand.id));
   if (nodig.length) {
     let klaar = weken.length - nodig.length;
@@ -666,8 +714,22 @@ async function alleLessen(voortgang) {
   }
   const lessen = await lessenUit(weken);
   for (const l of lessen) if (l.rij.idem && !l.rij.idemVan) { const v = W.vorigeLes(lessen, l); if (v) l.rij.idemVan = v; }
-  lz.aantalWeken = weken.length;
+  lz.aantalWeken = staat.weken.length; lz.aantalExtra = extra.length;
   return lessen;
+}
+
+// Lessen waarin alle zoekwoorden voorkomen, nieuwste eerst
+async function zoekLessen(termen, voortgang) {
+  const lessen = await alleLessen(voortgang);
+  return lessen.filter(l => !(l.rij.idem && !l.rij.idemVan)).filter(l => {
+    const tekst = L.normaal(zoekTekstLes(l.rij));
+    return termen.every(w => L.bevat(tekst, w));
+  }).reverse();
+}
+const nogTeLaden = () => staat.weken.some(w => !staat.cache.has(w.bestand.id)) || (zoekMappen().length > 0 && !staat.extraWeken);
+function zoekBereik() {
+  const t = lz.aantalWeken + (lz.aantalWeken === 1 ? " week" : " weken") + " dit schooljaar";
+  return lz.aantalExtra ? t + " + " + lz.aantalExtra + " uit andere mappen" : t;
 }
 
 function zoekTekstLes(rij) {
@@ -676,7 +738,7 @@ function zoekTekstLes(rij) {
 }
 
 function lessenZoekbalk() {
-  const veld = h("input", { type: "search", class: "lessen-zoek", value: lz.zoek, placeholder: "Zoek in al je lesvoorbereidingen van dit schooljaar, bv. breuken, kern 7, Pater Damiaan…",
+  const veld = h("input", { type: "search", class: "lessen-zoek", value: lz.zoek, placeholder: zoekMappen().length ? "Zoek in al je lesvoorbereidingen (ook je extra mappen), bv. breuken, kern 7, Pater Damiaan…" : "Zoek in al je lesvoorbereidingen van dit schooljaar, bv. breuken, kern 7, Pater Damiaan…",
     "aria-label": "Zoek in alle lesvoorbereidingen" });
   const status = h("p", { class: "klein lessen-status", role: "status" });
   const lijst = h("div", { class: "lessen-resultaten" });
@@ -703,14 +765,10 @@ function lessenZoekbalk() {
     resultaten.hidden = !actief; zb.opZoeken(actief);
     if (!actief) { lijst.replaceChildren(); status.textContent = ""; return; }
     const mijn = ++teller;
-    if (staat.weken.some(w => !staat.cache.has(w.bestand.id))) status.textContent = "Weken laden…";
-    const lessen = await alleLessen((k, n) => { if (mijn === teller) status.textContent = "Weken laden… " + k + "/" + n; });
+    if (nogTeLaden()) status.textContent = "Weken laden…";
+    const treffers = await zoekLessen(termen, (k, n) => { if (mijn === teller) status.textContent = "Weken laden… " + k + "/" + n; });
     if (mijn !== teller) return;
-    const treffers = lessen.filter(l => !(l.rij.idem && !l.rij.idemVan)).filter(l => {
-      const tekst = L.normaal(zoekTekstLes(l.rij));
-      return termen.every(w => L.bevat(tekst, w));
-    }).reverse();
-    status.textContent = treffers.length ? treffers.length + (treffers.length === 1 ? " les gevonden" : " lessen gevonden") + " in " + lz.aantalWeken + " weken" : "Niets gevonden in " + lz.aantalWeken + " weken.";
+    status.textContent = treffers.length ? treffers.length + (treffers.length === 1 ? " les gevonden" : " lessen gevonden") + " in " + zoekBereik() : "Niets gevonden in " + zoekBereik() + ".";
     lijst.replaceChildren(...treffers.slice(0, lz.toon).map(l => zoekResultaat(l, termen)),
       treffers.length > lz.toon ? h("button", { class: "knop secundair", onclick: () => { lz.toon += 30; zoek(); } }, "Meer tonen (" + (treffers.length - lz.toon) + ")") : "");
   };
@@ -719,15 +777,15 @@ function lessenZoekbalk() {
   return zb;
 }
 
-function zoekResultaat(l, termen) {
+function zoekResultaat(l, termen, bijKlik) {
   const t = weergaveRij(l.rij);
   const n = nu();
   // de eerste regels waarin een zoekwoord voorkomt (behalve het onderwerp zelf)
   const regels = [...new Set([...(t.doelen || []), ...(t.regels || []).map(r => r.tekst), ...(t.materiaal || [])])]
     .filter(x => x && x !== t.onderwerp && termen.some(w => L.bevat(L.normaal(x), w))).slice(0, 2);
-  const dag = datumTekst(l.datum, { weekday: "short", day: "numeric", month: "short" });
+  const dag = datumTekst(l.datum, { weekday: "short", day: "numeric", month: "short", year: ander(l.datum) ? "numeric" : undefined });
   const toekomst = l.datum > W.middernacht(n);
-  return h("button", { class: "lesresultaat", onclick: () => openLesVenster(l.rij, l.datum) },
+  return h("button", { class: "lesresultaat" + (l.week && l.week.extra ? " extra" : ""), type: "button", onclick: () => bijKlik ? bijKlik(l) : openLesVenster(l.rij, l.datum) },
     h("span", { class: "lesresultaat-wanneer" }, h("span", { class: "lesresultaat-dag" }, dag), h("span", { class: "tijd" }, W.tijdTekst(l.rij.start)), toekomst ? h("span", { class: "klein" }, "gepland") : null),
     h("span", { class: "lesresultaat-inhoud" },
       h("span", { class: "lesresultaat-kop" }, vakLabel(l.rij.vak), h("span", { class: "lesresultaat-titel" }, ...markeer(t.onderwerp || "Nog in te vullen", termen), l.rij.idem ? " (idem)" : "")),
@@ -783,6 +841,7 @@ function toonInstellingen(doel) {
         } catch (e) { zeg("fout", e.message); }
       } }, "Zoek deze map")
     ),
+    zoekMappenKaart(zeg),
     h("section", { class: "kaart" },
       h("h3", {}, "Thema"),
       h("p", { class: "klein" }, "Kies licht (latte), donker (espresso) of laat Coffee! je toestel volgen."),
@@ -2930,17 +2989,84 @@ function openBewerker(rij) {
   // ----- Rechterkolom: vorige les van hetzelfde vak | voorbeeld -----
   const vorigePaneel = h("div", { class: "vorige-paneel" });
   const tabVorige = h("button", { type: "button", class: "paneel-tab actief" }, "Vorige les");
+  const tabZoeken = h("button", { type: "button", class: "paneel-tab", title: "Zoek in lessen die je al gaf om ze over te nemen" }, "🔍 Zoeken");
   const tabVoorbeeld = h("button", { type: "button", class: "paneel-tab" }, "Voorbeeld");
+  const zoekPaneel = h("div", { class: "vorige-paneel zoek-paneel" });
   const toonPaneel = (welk) => {
-    tabVorige.classList.toggle("actief", welk === "vorige"); tabVoorbeeld.classList.toggle("actief", welk === "voorbeeld");
-    vorigePaneel.classList.toggle("verborgen", welk !== "vorige"); voorbeeld.classList.toggle("verborgen", welk !== "voorbeeld");
+    tabVorige.classList.toggle("actief", welk === "vorige"); tabZoeken.classList.toggle("actief", welk === "zoeken"); tabVoorbeeld.classList.toggle("actief", welk === "voorbeeld");
+    vorigePaneel.classList.toggle("verborgen", welk !== "vorige"); zoekPaneel.classList.toggle("verborgen", welk !== "zoeken"); voorbeeld.classList.toggle("verborgen", welk !== "voorbeeld");
+    if (welk === "zoeken") setTimeout(() => zoekVeld.focus(), 0);
   };
   tabVorige.addEventListener("click", () => toonPaneel("vorige"));
+  tabZoeken.addEventListener("click", () => toonPaneel("zoeken"));
   tabVoorbeeld.addEventListener("click", () => toonPaneel("voorbeeld"));
-  const rechts = h("div", { class: "rechts" }, h("div", { class: "paneel-tabs", role: "tablist" }, tabVorige, tabVoorbeeld), vorigePaneel, voorbeeld);
-  toonPaneel("vorige");
+  const rechts = h("div", { class: "rechts" }, h("div", { class: "paneel-tabs", role: "tablist" }, tabVorige, tabZoeken, tabVoorbeeld), vorigePaneel, zoekPaneel, voorbeeld);
 
   const zetVeld = (naam, waarde, veld) => { v[naam] = waarde; veld.value = waarde; ververs(); };
+  // Knoppen om (delen van) een andere les over te nemen in deze les
+  const overneemKnoppen = (bv, extra = {}) => {
+    const alles = () => {
+      if (!v.vak.trim() && bv.vak) { v.vak = bv.vak; vakVeld.value = bv.vak; toonVorige(0); toonVorigeNotitie(); }
+      if (bv.onderwerp) zetVeld("onderwerp", bv.onderwerp, onderwerpVeld);
+      if (bv.doelen) { v.hadDoelen = true; zetVeld("doelen", bv.doelen, doelenVeld); }
+      if (bv.verloop) { v.hadVerloop = true; zetVeld("verloop", bv.verloop, verloopVeld); }
+      if (bv.materiaal) zetVeld("materiaal", bv.materiaal, materiaalVeld);
+      toast("Overgenomen", "Pas aan wat nodig is en klik op Opslaan");
+    };
+    return h("div", { class: "overnemen" },
+      extra.volgende ? h("button", { type: "button", class: "knop klein", title: "Als lesonderwerp invullen", onclick: () => zetVeld("onderwerp", extra.volgende, onderwerpVeld) }, "↪ " + extra.volgende) : null,
+      extra.alles ? h("button", { type: "button", class: "knop klein", onclick: alles }, "Alles overnemen") : null,
+      extra.alles && bv.onderwerp ? h("button", { type: "button", class: "knop klein secundair", onclick: () => zetVeld("onderwerp", bv.onderwerp, onderwerpVeld) }, "Onderwerp overnemen") : null,
+      bv.doelen ? h("button", { type: "button", class: "knop klein secundair", onclick: () => { v.hadDoelen = true; zetVeld("doelen", bv.doelen, doelenVeld); } }, "Doelen overnemen") : null,
+      bv.verloop ? h("button", { type: "button", class: "knop klein secundair", onclick: () => { v.hadVerloop = true; zetVeld("verloop", bv.verloop, verloopVeld); } }, "Verloop overnemen") : null,
+      bv.materiaal ? h("button", { type: "button", class: "knop klein secundair", onclick: () => zetVeld("materiaal", bv.materiaal, materiaalVeld) }, "Materiaal overnemen") : null);
+  };
+
+  // ----- Zoeken in alle lessen (ook de extra mappen) om over te nemen -----
+  const zoekVeld = h("input", { type: "search", class: "lessen-zoek", placeholder: "Zoek een les die je al gaf, bv. breuken, kern 7…", "aria-label": "Zoek in lessen die je al gaf" });
+  const zoekStatus = h("p", { class: "klein lessen-status", role: "status" });
+  const zoekLijst = h("div", { class: "lessen-resultaten" });
+  const zoekDetail = h("div", { class: "zoek-detail", hidden: true });
+  zoekPaneel.append(zoekVeld, zoekStatus, zoekLijst, zoekDetail);
+  let zoekTimer, zoekTeller = 0, zoekToon = 20;
+  const toonDetail = (l) => {
+    const t = weergaveRij(l.rij);
+    const bv = B.rijNaarVelden(t);
+    const wanneer = datumTekst(l.datum, { weekday: "long", day: "numeric", month: "long", year: ander(l.datum) ? "numeric" : undefined }) + ", " + W.tijdTekst(l.rij.start);
+    zoekDetail.replaceChildren(
+      h("div", { class: "vorige-nav" },
+        h("button", { type: "button", class: "knop klein secundair", onclick: () => { zoekDetail.hidden = true; zoekLijst.hidden = false; zoekStatus.hidden = false; zoekVeld.hidden = false; zoekVeld.focus(); } }, "← Resultaten"),
+        h("div", { class: "vorige-wanneer" }, h("strong", {}, hoofdletter(vakVoluit(l.rij.vak)) || "Les"), h("div", { class: "klein" }, wanneer),
+          l.week && l.week.extra ? h("div", { class: "klein" }, "📁 " + l.week.extra) : null)),
+      overneemKnoppen(bv, { alles: true }),
+      lesKaart(t, { voorbeeld: true }));
+    zoekLijst.hidden = true; zoekStatus.hidden = true; zoekVeld.hidden = true; zoekDetail.hidden = false;
+  };
+  const zoekHier = async () => {
+    const termen = L.zoektermen(zoekVeld.value);
+    if (!termen.length) {
+      zoekLijst.replaceChildren(); zoekStatus.textContent = zoekMappen().length
+        ? "Zoekt in al je lessen van dit schooljaar en in je extra mappen. Klik een les aan om ze over te nemen."
+        : "Zoekt in al je lessen van dit schooljaar. Lessen van vroeger? Voeg hun map toe bij Instellingen → Extra lessenmappen.";
+      return;
+    }
+    const mijn = ++zoekTeller;
+    if (nogTeLaden()) zoekStatus.textContent = "Weken laden…";
+    let treffers;
+    try { treffers = await zoekLessen(termen, (k, n) => { if (mijn === zoekTeller) zoekStatus.textContent = "Weken laden… " + k + "/" + n; }); }
+    catch (e) { if (mijn === zoekTeller) zoekStatus.textContent = "Zoeken lukte niet. Probeer het opnieuw."; return; }
+    if (mijn !== zoekTeller) return;
+    treffers = treffers.filter(l => l.rij !== rij && (weergaveRij(l.rij).onderwerp || "").trim());
+    zoekStatus.textContent = treffers.length ? treffers.length + (treffers.length === 1 ? " les" : " lessen") + " in " + zoekBereik() : "Niets gevonden in " + zoekBereik() + ".";
+    zoekLijst.replaceChildren(...treffers.slice(0, zoekToon).map(l => zoekResultaat(l, termen, toonDetail)), treffers.length > zoekToon ? h("button", { type: "button", class: "knop klein secundair", onclick: () => { zoekToon += 20; zoekHier(); } }, "Meer tonen (" + (treffers.length - zoekToon) + ")") : "");
+  };
+  zoekVeld.addEventListener("input", () => { clearTimeout(zoekTimer); zoekToon = 20; zoekTimer = setTimeout(zoekHier, 200); });
+  zoekVeld.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") e.preventDefault();
+    if (e.key === "Escape" && zoekVeld.value) { e.preventDefault(); e.stopPropagation(); zoekVeld.value = ""; zoekHier(); }
+  });
+  zoekHier();
+  toonPaneel("vorige");
   let eerdereLessen = null;
   async function toonVorige(index) {
     vorigePaneel.replaceChildren(h("p", { class: "laden" }, "Vorige lessen zoeken…"));
@@ -2967,11 +3093,7 @@ function openBewerker(rij) {
         h("button", { type: "button", class: "knop klein secundair", disabled: index >= lijst.length - 1, onclick: () => toonVorige(index + 1), "aria-label": "Eerdere les" }, "← Eerder"),
         h("div", { class: "vorige-wanneer" }, h("strong", {}, index === 0 ? "Vorige les " + vakVoluit(v.vak) : (index + 1) + " lessen terug"), h("div", { class: "klein" }, wanneer)),
         h("button", { type: "button", class: "knop klein secundair", disabled: index === 0, onclick: () => toonVorige(index - 1), "aria-label": "Latere les" }, "Later →")),
-      h("div", { class: "overnemen" },
-        volgende ? h("button", { type: "button", class: "knop klein", title: "Als lesonderwerp invullen", onclick: () => zetVeld("onderwerp", volgende, onderwerpVeld) }, "↪ " + volgende) : null,
-        bv.doelen ? h("button", { type: "button", class: "knop klein secundair", onclick: () => { v.hadDoelen = true; zetVeld("doelen", bv.doelen, doelenVeld); } }, "Doelen overnemen") : null,
-        bv.verloop ? h("button", { type: "button", class: "knop klein secundair", onclick: () => { v.hadVerloop = true; zetVeld("verloop", bv.verloop, verloopVeld); } }, "Verloop overnemen") : null,
-        bv.materiaal ? h("button", { type: "button", class: "knop klein secundair", onclick: () => zetVeld("materiaal", bv.materiaal, materiaalVeld) }, "Materiaal overnemen") : null),
+      overneemKnoppen(bv, { volgende }),
       lesKaart(toon, { voorbeeld: true }));
   }
   toonVorige(0);
@@ -3000,6 +3122,51 @@ function openBewerker(rij) {
   ]);
   ververs();
   setTimeout(() => onderwerpVeld.focus(), 0);
+}
+
+// ---------- Instellingen: extra lessenmappen ----------
+function zoekMappenKaart(zeg) {
+  const kaart = h("section", { class: "kaart" });
+  const huidigJaar = W.schooljaarVan(nu());
+  const teken = () => {
+    const mappen = zoekMappen();
+    const padVeld = h("input", { type: "text", placeholder: "bv. Klimop / SCHOOLJAAR 25 - 26 / AGENDA / JOPPE", "aria-label": "Pad van de extra map" });
+    const jaren = [];
+    for (let j = huidigJaar; j >= huidigJaar - 10; j--) jaren.push(j);
+    const jaarVeld = h("select", { "aria-label": "Schooljaar van deze map" }, jaren.map(j => h("option", { value: String(j) }, schooljaarTekst(j))));
+    jaarVeld.value = String(huidigJaar - 1);
+    let zelfGekozen = false;
+    jaarVeld.addEventListener("change", () => { zelfGekozen = true; });
+    padVeld.addEventListener("input", () => { const j = W.schooljaarUitPad(padVeld.value); if (j && !zelfGekozen && jaren.includes(j)) jaarVeld.value = String(j); });
+    const voegToe = async () => {
+      if (!padVeld.value.trim()) return zeg("fout", "Typ het pad van de map.");
+      zeg("info", "Bezig met zoeken…");
+      try {
+        const map = await G.zoekPad(padVeld.value);
+        if (staat.inst.map && map.id === staat.inst.map.id) return zeg("fout", "Dat is je agendamap van dit jaar; die wordt al doorzocht.");
+        if (zoekMappen().some(m => m.id === map.id)) return zeg("fout", "Deze map staat al in de lijst.");
+        const jaar = Number(jaarVeld.value);
+        const weken = (await G.agendaBestanden(map.id)).filter(b => W.weekUitNaamInSchooljaar(b.name, jaar));
+        zetZoekMappen(zoekMappen().concat([{ id: map.id, pad: map.pad, schooljaar: jaar }]));
+        zeg("ok", "Toegevoegd: " + map.pad + " (" + weken.length + (weken.length === 1 ? " weekdocument" : " weekdocumenten") + ", schooljaar " + schooljaarTekst(jaar) + ")." +
+          (weken.length ? "" : " Er staat geen document “Week …” in deze map of de maandmappen eronder."));
+        teken();
+      } catch (e) { zeg("fout", e.message); }
+    };
+    padVeld.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); voegToe(); } });
+    kaart.replaceChildren(
+      h("h3", {}, "Extra lessenmappen (zoeken)"),
+      h("p", { class: "klein" }, "Mappen met lesvoorbereidingen van vroeger, bv. je agendamap van vorig schooljaar. Coffee! zoekt er ook in (🔍 in Week en bij het voorbereiden van een les), maar gebruikt ze niet voor Nu, je weekoverzicht of de to-do's. Je kunt er niets in wijzigen. Bewaard in je gegevensbestand op Drive."),
+      mappen.length ? h("ul", { class: "zoekmappen" }, mappen.map(m => h("li", {},
+        h("span", {}, h("strong", {}, m.pad), h("span", { class: "klein" }, " · schooljaar " + schooljaarTekst(m.schooljaar))),
+        h("button", { class: "linkknop", "aria-label": "Verwijder " + m.pad, onclick: () => { zetZoekMappen(zoekMappen().filter(x => x.id !== m.id)); zeg("ok", "Map verwijderd uit het zoeken (de map zelf blijft op Drive)."); teken(); } }, "Verwijderen"))))
+        : h("p", { class: "klein" }, "Nog geen extra mappen."),
+      h("label", {}, "Map toevoegen (zelfde schrijfwijze als je agendamap)"), padVeld,
+      h("div", { class: "rij-tijden" }, h("label", {}, "Schooljaar", jaarVeld), h("button", { class: "knop", onclick: voegToe }, "Toevoegen")),
+      h("p", { class: "klein" }, "Het schooljaar is nodig om “Week 17 november” de juiste datum te geven. Coffee! leest het uit het pad als het erin staat (bv. 25 - 26)."));
+  };
+  teken();
+  return kaart;
 }
 
 // ---------- Nieuwe week ----------

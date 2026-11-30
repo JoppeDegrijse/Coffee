@@ -38,6 +38,31 @@ export function weekUitNaam(naam, nu = new Date()) {
   return maandagVan(beste);
 }
 
+// Voor mappen van een ander schooljaar: "Week 17 november" in schooljaar 2025–2026 → maandag 17/11/2025.
+// augustus–december horen bij het beginjaar, januari–juli bij het jaar erna.
+export function weekUitNaamInSchooljaar(naam, beginjaar) {
+  const m = naam.toLowerCase().match(/week\s+(\d{1,2})\s+([a-z]+)/);
+  if (!m || !(m[2] in MAANDEN)) return null;
+  const dag = parseInt(m[1], 10), maand = MAANDEN[m[2]];
+  const d = new Date(maand >= 7 ? beginjaar : beginjaar + 1, maand, dag);
+  if (d.getMonth() !== maand) return null;
+  if (d.getDay() === 0) return plusDagen(d, 1);
+  if (d.getDay() === 6) return plusDagen(d, 2);
+  return maandagVan(d);
+}
+
+// Beginjaar van het schooljaar uit een mappad, bv. "Klimop / SCHOOLJAAR 25 - 26 / AGENDA" → 2025 (null als er geen staat)
+export function schooljaarUitPad(pad) {
+  const m = (pad || "").match(/(?:^|\D)(\d{2}|\d{4})\s*[-–\/]\s*(\d{2}|\d{4})(?:\D|$)/);
+  if (!m) return null;
+  const a = parseInt(m[1], 10), b = parseInt(m[2], 10);
+  const begin = a < 100 ? 2000 + a : a, eind = b < 100 ? 2000 + b : b;
+  return eind === begin + 1 && begin > 2000 && begin < 2100 ? begin : null;
+}
+
+// Beginjaar van het schooljaar waarin een datum valt
+export function schooljaarVan(d) { return d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; }
+
 export function weekVoorDatum(weken, datum) {
   const ma = maandagVan(datum).getTime();
   return weken.find(w => w.maandag.getTime() === ma) || null;

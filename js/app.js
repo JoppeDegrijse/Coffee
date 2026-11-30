@@ -9,6 +9,7 @@ import * as N from "./notities.js";
 import * as H from "./huiswerk.js";
 import * as L from "./doelen.js";
 import * as S from "./stempels.js";
+import * as GW from "./gwp.js";
 
 // ---------- Instellingen (in deze browser) ----------
 const INST_SLEUTEL = "coffee_instellingen";
@@ -3229,6 +3230,141 @@ function nieuweWeekKnop() {
   return vak;
 }
 
+// ---------- GWP (groepswerkplan) ----------
+// Per periode van 2 maanden een samenvatting per vak van de lessen die je al gaf, om over te nemen in je GWP.
+// Niets wordt bewaard: Coffee! bouwt de samenvatting telkens opnieuw op uit je weekagenda.
+const gw = { periode: null, aan: new Set(), uit: new Set() };
+const GWP_OPTIES = [["nummers", "Methode + lesnummers"], ["onderwerpen", "Lesonderwerpen"], ["doelen", "Doelen"], ["codes", "Leerlijncodes (WO)"]];
+function gwpOpties() {
+  const o = staat.inst.gwp || {};
+  return Object.fromEntries(GWP_OPTIES.map(([k]) => [k, o[k] !== false]));
+}
+
+async function kopieerOpmaak(tekst, html, sub) {
+  try {
+    if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([tekst], { type: "text/plain" }), "text/html": new Blob([html], { type: "text/html" }) })]);
+    else await navigator.clipboard.writeText(tekst);
+    toast("Gekopieerd", sub);
+  } catch (e) {
+    const vak = h("textarea", { rows: 14, readonly: true }, tekst);
+    sluitbaarVenster([h("h2", {}, "Kopiëren"), h("p", { class: "klein" }, "Kopiëren lukte niet automatisch. Selecteer de tekst en kopieer met Ctrl+C."), vak,
+      h("div", { class: "knoppen" }, h("button", { class: "knop", onclick: (ev) => ev.target.closest(".venster").remove() }, "Sluiten"))], { klein: true });
+    setTimeout(() => vak.select(), 0);
+  }
+}
+
+// Alle weken (eigen map + extra lessenmappen) waarvan een dag in [van, tot) valt
+async function gwpWeken() {
+  let extra = [];
+  try { extra = await extraWeken(); } catch (e) { console.warn(e); }
+  return extra.concat(staat.weken);
+}
+const weekDatum = (w) => w.dag != null ? W.plusDagen(w.maandag, w.dag) : w.maandag;
+
+// Lessen van een periode, IDEM-lessen ingevuld met hun bronles
+async function gwpLessen(weken, p, voortgang) {
+  const van = W.plusDagen(p.start, -21);   // ook wat weken ervoor, voor IDEM-lessen aan het begin
+  const nodig = weken.filter(w => { const d = weekDatum(w); return W.plusDagen(d, 6) >= van && d < p.eind; });
+  const rij = nodig.filter(w => !staat.cache.has(w.bestand.id));
+  let klaar = nodig.length - rij.length;
+  const werker = async () => { while (rij.length) { const w = rij.shift(); try { await dagenVan(w); } catch (e) { console.warn("Week niet geladen", w.bestand.name, e); } klaar++; voortgang(klaar, nodig.length); } };
+  if (rij.length) { voortgang(klaar, nodig.length); await Promise.all([werker(), werker(), werker(), werker()]); }
+  const lessen = await lessenUit(nodig);
+  for (const l of lessen) if (l.rij.idem && !l.rij.idemVan) { const v = W.vorigeLes(lessen, l); if (v) l.rij.idemVan = v; }
+  const n = nu();
+  return lessen.filter(l => l.datum >= p.start && l.datum < p.eind).map(l => {
+    const t = weergaveRij(l.rij);
+    const gekleurd = (l.rij.groen || []).concat(l.rij.rood || []).filter(Boolean);
+    const zonderKleur = (x) => !gekleurd.some(g => x.includes(g));
+    return { datum: l.datum, start: l.rij.start, eind: l.rij.eind, vak: l.rij.vak, onderwerp: t.onderwerp || "",
+             doelen: (t.doelen || []).filter(zonderKleur), regels: (t.regels || []).filter(r => !r.kleur).map(r => r.tekst).filter(zonderKleur) };
+  }).filter(l => GW.gegeven(l, n));
+}
+
+function gwpBlokken(v, opties, themas) {
+  const uit = [];
+  let lijst = null;
+  for (const b of GW.blokken(v, opties, themas)) {
+    if (b.soort === "punt") {
+      if (!lijst) { lijst = h("ul", { class: "gwp-lijst" }); uit.push(lijst); }
+      lijst.appendChild(h("li", { class: b.niveau ? "dieper" : null }, b.tekst));
+      continue;
+    }
+    lijst = null;
+    if (b.soort === "kop") uit.push(h("h4", { class: "gwp-reeks" }, b.tekst));
+    else if (b.soort === "label") uit.push(h("p", { class: "gwp-label" }, b.tekst));
+    else uit.push(h("p", { class: "gwp-codes" }, b.tekst));
+  }
+  return uit.length ? uit : [h("p", { class: "klein" }, "Niets te tonen met deze keuzes.")];
+}
+
+async function toonGwp(doel) {
+  const kop = h("div", { class: "nu-kop" }, h("h2", {}, "GWP"));
+  const status = h("p", { class: "laden", role: "status" }, "Weken zoeken…");
+  doel.replaceChildren(kop, status);
+  const weken = await gwpWeken();
+  const n = nu();
+  const periodes = GW.periodesUit(weken.map(weekDatum)).filter(p => p.start <= n);
+  if (!periodes.length) { status.replaceWith(h("div", { class: "kaart leeg-staat" }, h("h3", {}, "Nog geen lessen"), h("p", {}, "Er staan nog geen weekagenda's in een periode die al begonnen is."))); return; }
+  const huidig = GW.periodeVan(n);
+  let p = GW.vanSleutel(gw.periode);
+  if (!p || !periodes.some(x => x.sleutel === p.sleutel)) p = periodes.find(x => huidig && x.sleutel === huidig.sleutel) || periodes[0];
+  gw.periode = p.sleutel;
+
+  const kies = h("select", { "aria-label": "Periode", class: "gwp-periode" },
+    periodes.map(x => h("option", { value: x.sleutel, selected: x.sleutel === p.sleutel || null }, x.naam + " " + x.schooljaar)));
+  kies.addEventListener("change", () => { gw.periode = kies.value; gw.aan.clear(); gw.uit.clear(); toon(); });
+  const opties = gwpOpties();
+  const vinkjes = h("div", { class: "gwp-opties", role: "group", "aria-label": "Wat tonen" },
+    GWP_OPTIES.map(([k, tekst]) => {
+      const vak = h("input", { type: "checkbox", checked: opties[k] || null });
+      vak.addEventListener("change", () => { staat.inst.gwp = { ...gwpOpties(), [k]: vak.checked }; bewaarInstellingen(); teken(); });
+      return h("label", { class: "gwp-optie" }, vak, " ", tekst);
+    }));
+  const alles = h("button", { class: "knop", disabled: true }, "📋 Alles kopiëren");
+  kop.appendChild(h("div", { class: "knoppen" }, alles));
+  const lijst = h("div", { class: "gwp-vakken" });
+  doel.replaceChildren(kop,
+    h("p", { class: "klein gwp-uitleg" }, "Een samenvatting per vak van de lessen die je al gaf, om over te nemen in je groepswerkplan. Coffee! bouwt ze telkens opnieuw op uit je weekagenda; aanpassen doe je na het plakken."),
+    h("div", { class: "gwp-balk" }, kies, vinkjes), status, lijst);
+
+  const lessen = await gwpLessen(weken, p, (k, t) => { status.textContent = "Weken laden… " + k + "/" + t; });
+  if (gw.periode !== p.sleutel || !doel.isConnected) return;
+  const vakken = GW.samenvatting(lessen);
+  const laatste = lessen.length ? lessen[lessen.length - 1].datum : null;
+  status.className = "klein gwp-status";
+  status.textContent = lessen.length
+    ? lessen.length + (lessen.length === 1 ? " gegeven les" : " gegeven lessen") + " in " + vakken.length + (vakken.length === 1 ? " vak" : " vakken") +
+      ", van " + datumTekst(lessen[0].datum, { day: "numeric", month: "long" }) + " tot " + datumTekst(laatste, { day: "numeric", month: "long", year: "numeric" }) + "."
+    : "Nog geen gegeven lessen in " + p.naam + " " + p.schooljaar + ".";
+
+  // WO: thema's uit Doelen van dit schooljaar; automatisch aan als de themanaam in een WO-les staat
+  const alleThemas = L.themas(D.data()).filter(t => !t.schooljaar || String(t.schooljaar).startsWith(String(p.beginjaar)));
+  const auto = new Set(GW.themasInLessen(alleThemas, lessen.filter(l => GW.vakId(l.vak) === "wo")).map(t => t.id));
+  const themaAan = (t) => gw.aan.has(t.id) || (auto.has(t.id) && !gw.uit.has(t.id));
+  const themasVoor = (v) => v.id === "wo" ? alleThemas.filter(themaAan).map(t => ({ naam: t.naam, codes: (t.doelen || []).map(GW.codeVanDoelId).filter(Boolean) })) : [];
+  const titel = "GWP " + p.naam + " " + p.schooljaar;
+
+  function teken() {
+    const o = gwpOpties();
+    alles.disabled = !vakken.length;
+    alles.onclick = () => { const r = GW.alsTekst(vakken, o, themasVoor, { titel }); kopieerOpmaak(r.tekst, r.html, "Alle vakken – plak in je groepswerkplan"); };
+    lijst.replaceChildren(...vakken.map(v => {
+      const kopieer = h("button", { class: "knop klein secundair", "aria-label": "Kopieer " + v.naam,
+        onclick: () => { const r = GW.alsTekst([v], o, themasVoor); kopieerOpmaak(r.tekst, r.html, v.naam + " – plak in je groepswerkplan"); } }, "📋 Kopiëren");
+      const themaKeuze = v.id === "wo" && o.codes && alleThemas.length ? h("div", { class: "gwp-themas" },
+        h("span", { class: "klein" }, "Thema's uit Doelen in deze periode:"),
+        alleThemas.map(t => h("button", { class: "filterknop" + (themaAan(t) ? " actief" : ""), "aria-pressed": themaAan(t) ? "true" : "false",
+          title: auto.has(t.id) ? "Staat in een WO-les van deze periode" : "Klik om toe te voegen",
+          onclick: () => { if (themaAan(t)) { gw.aan.delete(t.id); gw.uit.add(t.id); } else { gw.uit.delete(t.id); gw.aan.add(t.id); } teken(); } }, t.naam))) : null;
+      return h("section", { class: "kaart gwp-vak" },
+        h("header", {}, h("h3", {}, v.naam), h("span", { class: "klein" }, v.aantal + (v.aantal === 1 ? " les" : " lessen")), h("div", { class: "bewerk" }, kopieer)),
+        themaKeuze, ...gwpBlokken(v, o, themasVoor(v)));
+    }));
+  }
+  teken();
+}
+
 // ---------- Opbouw van de pagina ----------
 function kopbalk() {
   const knop = (id, tekst) => h("button", { class: "tab" + (staat.weergave === id ? " actief" : ""), onclick: () => { staat.weergave = id; toon(); } }, tekst);
@@ -3236,7 +3372,7 @@ function kopbalk() {
     h("div", { class: "merk" }, "☕ Coffee!"),
     staat.testtijd ? h("button", { class: "testtijd", title: "Klik om terug te keren naar de echte tijd", onclick: () => { staat.testtijd = null; toon(); } },
       "Testtijd " + datumTekst(nu(), { weekday: "short", day: "numeric", month: "short" }) + " " + W.tijdTekst(W.minutenVan(nu())) + " ✕") : null,
-    h("nav", {}, knop("nu", "Nu"), knop("week", "Week"), todoTab(knop), knop("huiswerk", "Huiswerk"), knop("stempels", "Stempels"), knop("evaluatie", "Evaluatie"), knop("doelen", "Doelen"),
+    h("nav", {}, knop("nu", "Nu"), knop("week", "Week"), todoTab(knop), knop("huiswerk", "Huiswerk"), knop("stempels", "Stempels"), knop("evaluatie", "Evaluatie"), knop("doelen", "Doelen"), knop("gwp", "GWP"),
       h("button", { class: "tab thema-knop", title: THEMA_INFO[staat.inst.thema || "auto"][1] + " (klik om te wisselen)",
         "aria-label": THEMA_INFO[staat.inst.thema || "auto"][1], onclick: volgendThema }, THEMA_INFO[staat.inst.thema || "auto"][0]),
       knop("instellingen", "⚙︎"))
@@ -3244,7 +3380,7 @@ function kopbalk() {
 }
 
 // Gsm: menu onderaan met Nu, Week, To-do en Meer (de rest)
-const MEER = [["huiswerk", "📋", "Huiswerk"], ["stempels", "🍬", "Stempelkaart"], ["evaluatie", "📊", "Evaluatie"], ["doelen", "🎯", "Doelen"], ["instellingen", "⚙︎", "Instellingen"]];
+const MEER = [["huiswerk", "📋", "Huiswerk"], ["stempels", "🍬", "Stempelkaart"], ["evaluatie", "📊", "Evaluatie"], ["doelen", "🎯", "Doelen"], ["gwp", "🗂️", "GWP"], ["instellingen", "⚙︎", "Instellingen"]];
 function onderbalk() {
   const ga = (id) => { sluitMeer(); staat.weergave = id; toon(); window.scrollTo(0, 0); };
   const knop = (id, icoon, tekst, extra) => h("button", { class: "onder-tab" + (staat.weergave === id ? " actief" : ""), "aria-current": staat.weergave === id ? "page" : null, onclick: () => ga(id) },
@@ -3292,6 +3428,7 @@ async function toon() {
     else if (staat.weergave === "huiswerk") toonHuiswerk(inhoud);
     else if (staat.weergave === "stempels") toonStempels(inhoud);
     else if (staat.weergave === "doelen") toonDoelen(inhoud);
+    else if (staat.weergave === "gwp") await toonGwp(inhoud);
     else await toonNu(inhoud);
   } catch (e) {
     if (mijnBeurt !== bezigMetTonen) return;

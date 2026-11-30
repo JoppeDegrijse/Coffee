@@ -1024,3 +1024,22 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 .zoek-paneel .lesresultaat-wanneer { flex-direction: row; gap: 8px; }
 .zoek-paneel [hidden] { display: none !important; }
 .zoekmappen .knoppen { display: flex; gap: 12px; flex-shrink: 0; }
+
+/* ---------- GWP ---------- */
+.gwp-uitleg { margin: -8px 0 12px; max-width: 70ch; }
+.gwp-balk { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 10px; }
+.gwp-balk .gwp-periode { width: auto; min-width: 250px; }
+.gwp-opties { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.gwp-optie { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 400; color: var(--tekst); cursor: pointer; }
+.gwp-status { margin: 0 0 12px; }
+.gwp-vakken { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 12px; align-items: start; }
+.gwp-vak { margin: 0; }
+.gwp-vak header .knop { margin: 0; }
+.gwp-reeks { margin: 12px 0 2px; font-size: .98rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--karamel); }
+.gwp-vak header + .gwp-reeks, .gwp-themas + .gwp-reeks { margin-top: 4px; }
+.gwp-lijst { margin: 2px 0 4px; padding-left: 20px; }
+.gwp-lijst li { margin: 1px 0; }
+.gwp-lijst li.dieper { margin-left: 18px; list-style-type: circle; }
+.gwp-label { margin: 6px 0 0; font-style: italic; color: var(--tekst-zacht); font-size: .9rem; }
+.gwp-codes { margin: 6px 0 0; font-size: .88rem; color: var(--accent); font-weight: 700; }
+.gwp-themas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }

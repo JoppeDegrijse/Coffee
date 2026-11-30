@@ -179,6 +179,12 @@ function dagenVan(week) {
   if (!staat.cache.has(week.bestand.id)) {
     const p = G.leesWeekBestand(week.bestand)
       .then(dagen => {
+        // dagdocument van een extra map: alles in dit document hoort bij die ene dag
+        if (week.dag != null) {
+          const titel = W.plusDagen(week.maandag, week.dag).toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
+          if (dagen.length > 1) dagen = [{ ...dagen[0], rijen: dagen.flatMap(d => d.rijen) }];
+          for (const d of dagen) { d.weekdag = week.dag; if (d.titel.startsWith("(")) d.titel = titel; }
+        }
         try { sluimerBewaren(week, dagen); } catch (e) { /* niet erg */ }
         dagen.forEach((d, i) => d.rijen.forEach((r, j) => { r.plaats = { dagIndex: i, rijIndex: j }; r.week = week; r.dagTitel = d.titel;
           r.datum = d.weekdag >= 0 ? W.plusDagen(week.maandag, d.weekdag) : null; }));
@@ -686,10 +692,16 @@ function extraWeken() {
   const p = Promise.all(mappen.map(async (m) => {
     try {
       const bestanden = await G.agendaBestanden(m.id);
-      const weken = bestanden.map(b => ({ bestand: b, maandag: W.weekUitNaamInSchooljaar(b.name, m.schooljaar), extra: m.pad }))
-        .filter(w => w.maandag)
-        .sort((a, b) => a.maandag - b.maandag || (a.bestand.mimeType === G.DOC_TYPE ? 1 : -1));
-      return weken.filter((w, i, l) => !(l[i + 1] && l[i + 1].maandag.getTime() === w.maandag.getTime()));
+      // weekdocumenten ("Week 17 november") én dagdocumenten ("1 september", "Maandag 1 september")
+      const weken = bestanden.map(b => {
+        const ma = W.weekUitNaamInSchooljaar(b.name, m.schooljaar);
+        if (ma) return { bestand: b, maandag: ma, extra: m.pad, sleutel: ma.getTime() };
+        const d = W.dagUitNaamInSchooljaar(b.name, m.schooljaar);
+        return d ? { bestand: b, maandag: W.maandagVan(d), dag: weekdagVan(d), extra: m.pad, sleutel: d.getTime() + 1 } : null;
+      }).filter(Boolean)
+        .sort((a, b) => a.sleutel - b.sleutel || (a.bestand.mimeType === G.DOC_TYPE ? 1 : -1));
+      // bij dubbele documenten (Word + Google Docs) de Google Docs-versie houden
+      return weken.filter((w, i, l) => !(l[i + 1] && l[i + 1].sleutel === w.sleutel));
     } catch (e) { console.warn("Map niet geladen", m.pad, e); fout = true; return []; }
   })).then(lijsten => {
     const eigenIds = new Set(staat.weken.map(w => w.bestand.id));
@@ -729,7 +741,7 @@ async function zoekLessen(termen, voortgang) {
 const nogTeLaden = () => staat.weken.some(w => !staat.cache.has(w.bestand.id)) || (zoekMappen().length > 0 && !staat.extraWeken);
 function zoekBereik() {
   const t = lz.aantalWeken + (lz.aantalWeken === 1 ? " week" : " weken") + " dit schooljaar";
-  return lz.aantalExtra ? t + " + " + lz.aantalExtra + " uit andere mappen" : t;
+  return lz.aantalExtra ? t + " + " + lz.aantalExtra + (lz.aantalExtra === 1 ? " document" : " documenten") + " uit andere mappen" : t;
 }
 
 function zoekTekstLes(rij) {
@@ -3146,10 +3158,10 @@ function zoekMappenKaart(zeg) {
         if (staat.inst.map && map.id === staat.inst.map.id) return zeg("fout", "Dat is je agendamap van dit jaar; die wordt al doorzocht.");
         if (zoekMappen().some(m => m.id === map.id)) return zeg("fout", "Deze map staat al in de lijst.");
         const jaar = Number(jaarVeld.value);
-        const weken = (await G.agendaBestanden(map.id)).filter(b => W.weekUitNaamInSchooljaar(b.name, jaar));
+        const weken = (await G.agendaBestanden(map.id)).filter(b => W.weekUitNaamInSchooljaar(b.name, jaar) || W.dagUitNaamInSchooljaar(b.name, jaar));
         zetZoekMappen(zoekMappen().concat([{ id: map.id, pad: map.pad, schooljaar: jaar }]));
-        zeg("ok", "Toegevoegd: " + map.pad + " (" + weken.length + (weken.length === 1 ? " weekdocument" : " weekdocumenten") + ", schooljaar " + schooljaarTekst(jaar) + ")." +
-          (weken.length ? "" : " Er staat geen document “Week …” in deze map of de maandmappen eronder."));
+        zeg("ok", "Toegevoegd: " + map.pad + " (" + weken.length + (weken.length === 1 ? " agendadocument" : " agendadocumenten") + ", schooljaar " + schooljaarTekst(jaar) + ")." +
+          (weken.length ? "" : " Er staat geen document “Week 17 november” of “1 september” in deze map of de maandmappen eronder."));
         teken();
       } catch (e) { zeg("fout", e.message); }
     };
@@ -3163,7 +3175,7 @@ function zoekMappenKaart(zeg) {
         : h("p", { class: "klein" }, "Nog geen extra mappen."),
       h("label", {}, "Map toevoegen (zelfde schrijfwijze als je agendamap)"), padVeld,
       h("div", { class: "rij-tijden" }, h("label", {}, "Schooljaar", jaarVeld), h("button", { class: "knop", onclick: voegToe }, "Toevoegen")),
-      h("p", { class: "klein" }, "Het schooljaar is nodig om “Week 17 november” de juiste datum te geven. Coffee! leest het uit het pad als het erin staat (bv. 25 - 26)."));
+      h("p", { class: "klein" }, "Werkt met een document per week (“Week 17 november”) of per dag (“1 september”). Het schooljaar is nodig om die de juiste datum te geven. Coffee! leest het uit het pad als het erin staat (bv. 25 - 26)."));
   };
   teken();
   return kaart;

@@ -51,6 +51,17 @@ export function weekUitNaamInSchooljaar(naam, beginjaar) {
   return maandagVan(d);
 }
 
+// Dagdocumenten (agenda met één document per dag): "1 september" of "Maandag 1 september" → die datum
+// in schooljaar beginjaar–beginjaar+1 (null als het geen dagdocument is of in het weekend valt)
+export function dagUitNaamInSchooljaar(naam, beginjaar) {
+  const m = naam.toLowerCase().trim().match(/^(?:(?:maan|dins|woens|donder|vrij|zater|zon)dag\s+)?(\d{1,2})\s+([a-z]+)\b/);
+  if (!m || !(m[2] in MAANDEN)) return null;
+  const dag = parseInt(m[1], 10), maand = MAANDEN[m[2]];
+  const d = new Date(maand >= 7 ? beginjaar : beginjaar + 1, maand, dag);
+  if (d.getMonth() !== maand || d.getDay() === 0 || d.getDay() === 6) return null;
+  return d;
+}
+
 // Beginjaar van het schooljaar uit een mappad, bv. "Klimop / SCHOOLJAAR 25 - 26 / AGENDA" → 2025 (null als er geen staat)
 export function schooljaarUitPad(pad) {
   const m = (pad || "").match(/(?:^|\D)(\d{2}|\d{4})\s*[-–\/]\s*(\d{2}|\d{4})(?:\D|$)/);

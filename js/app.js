@@ -691,7 +691,7 @@ function extraWeken() {
   let fout = false;
   const p = Promise.all(mappen.map(async (m) => {
     try {
-      const bestanden = await G.agendaBestanden(m.id);
+      const bestanden = await G.agendaBestandenDiep(m.id);
       // weekdocumenten ("Week 17 november") én dagdocumenten ("1 september", "Maandag 1 september")
       const weken = bestanden.map(b => {
         const ma = W.weekUitNaamInSchooljaar(b.name, m.schooljaar);
@@ -3158,10 +3158,10 @@ function zoekMappenKaart(zeg) {
         if (staat.inst.map && map.id === staat.inst.map.id) return zeg("fout", "Dat is je agendamap van dit jaar; die wordt al doorzocht.");
         if (zoekMappen().some(m => m.id === map.id)) return zeg("fout", "Deze map staat al in de lijst.");
         const jaar = Number(jaarVeld.value);
-        const weken = (await G.agendaBestanden(map.id)).filter(b => W.weekUitNaamInSchooljaar(b.name, jaar) || W.dagUitNaamInSchooljaar(b.name, jaar));
+        const weken = (await G.agendaBestandenDiep(map.id)).filter(b => W.weekUitNaamInSchooljaar(b.name, jaar) || W.dagUitNaamInSchooljaar(b.name, jaar));
         zetZoekMappen(zoekMappen().concat([{ id: map.id, pad: map.pad, schooljaar: jaar }]));
         zeg("ok", "Toegevoegd: " + map.pad + " (" + weken.length + (weken.length === 1 ? " agendadocument" : " agendadocumenten") + ", schooljaar " + schooljaarTekst(jaar) + ")." +
-          (weken.length ? "" : " Er staat geen document “Week 17 november” of “1 september” in deze map of de maandmappen eronder."));
+          (weken.length ? "" : " Er staat geen document “Week 17 november” of “1 september” in deze map of de mappen eronder."));
         teken();
       } catch (e) { zeg("fout", e.message); }
     };
@@ -3171,7 +3171,15 @@ function zoekMappenKaart(zeg) {
       h("p", { class: "klein" }, "Mappen met lesvoorbereidingen van vroeger, bv. je agendamap van vorig schooljaar. Coffee! zoekt er ook in (🔍 in Week en bij het voorbereiden van een les), maar gebruikt ze niet voor Nu, je weekoverzicht of de to-do's. Je kunt er niets in wijzigen. Bewaard in je gegevensbestand op Drive."),
       mappen.length ? h("ul", { class: "zoekmappen" }, mappen.map(m => h("li", {},
         h("span", {}, h("strong", {}, m.pad), h("span", { class: "klein" }, " · schooljaar " + schooljaarTekst(m.schooljaar))),
-        h("button", { class: "linkknop", "aria-label": "Verwijder " + m.pad, onclick: () => { zetZoekMappen(zoekMappen().filter(x => x.id !== m.id)); zeg("ok", "Map verwijderd uit het zoeken (de map zelf blijft op Drive)."); teken(); } }, "Verwijderen"))))
+        h("span", { class: "knoppen" },
+        h("button", { class: "linkknop", "aria-label": "Controleer " + m.pad, onclick: async () => {
+          zeg("info", "Bezig met tellen…");
+          try {
+            const n = (await G.agendaBestandenDiep(m.id)).filter(b => W.weekUitNaamInSchooljaar(b.name, m.schooljaar) || W.dagUitNaamInSchooljaar(b.name, m.schooljaar)).length;
+            zeg(n ? "ok" : "fout", m.pad + ": " + n + (n === 1 ? " agendadocument" : " agendadocumenten") + " gevonden" + (n ? "." : ". Heten je documenten \u201cWeek 17 november\u201d of \u201c1 september\u201d?"));
+          } catch (e) { zeg("fout", e.message); }
+        } }, "Controleren"),
+        h("button", { class: "linkknop", "aria-label": "Verwijder " + m.pad, onclick: () => { zetZoekMappen(zoekMappen().filter(x => x.id !== m.id)); zeg("ok", "Map verwijderd uit het zoeken (de map zelf blijft op Drive)."); teken(); } }, "Verwijderen")))))
         : h("p", { class: "klein" }, "Nog geen extra mappen."),
       h("label", {}, "Map toevoegen (zelfde schrijfwijze als je agendamap)"), padVeld,
       h("div", { class: "rij-tijden" }, h("label", {}, "Schooljaar", jaarVeld), h("button", { class: "knop", onclick: voegToe }, "Toevoegen")),

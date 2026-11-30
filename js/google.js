@@ -168,6 +168,24 @@ export async function agendaBestanden(mapId) {
   return perMap.flat();
 }
 
+// Alle documenten in een map en al haar submappen (tot 'diepte' niveaus diep), bv. jaar → maand → week → dag.
+// Voor de extra lessenmappen, die soms anders opgebouwd zijn dan de agendamap van dit jaar.
+export async function agendaBestandenDiep(mapId, diepte = 5) {
+  const uit = [];
+  let laag = [{ id: mapId, name: "" }];
+  for (let niveau = 0; niveau <= diepte && laag.length; niveau++) {
+    const perMap = await Promise.all(laag.map(async (m) => {
+      const [docs, mappen] = await Promise.all([
+        lijstAlles("'" + m.id + "' in parents and (mimeType = '" + DOC_TYPE + "' or mimeType = '" + DOCX_TYPE + "') and trashed = false", "id,name,modifiedTime,mimeType,webViewLink"),
+        niveau < diepte ? submappen(m.id) : Promise.resolve([])]);
+      for (const d of docs) uit.push(Object.assign(d, { map: m.name, mapId: m.id }));
+      return mappen;
+    }));
+    laag = perMap.flat();
+  }
+  return uit;
+}
+
 // Een week uitlezen (Google Docs of Word)
 export async function leesWeekBestand(bestand) {
   if (bestand.mimeType === DOCX_TYPE) {

@@ -1023,3 +1023,4 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 .zoek-paneel .lesresultaat { grid-template-columns: 1fr; padding: 8px 12px; }
 .zoek-paneel .lesresultaat-wanneer { flex-direction: row; gap: 8px; }
 .zoek-paneel [hidden] { display: none !important; }
+.zoekmappen .knoppen { display: flex; gap: 12px; flex-shrink: 0; }

@@ -999,3 +999,15 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
   .sk-titel { align-self: flex-start; }
 }
 .sk-rondeteller { font-family: var(--titel); font-weight: 700; color: var(--tekst-zacht); margin-right: auto; }
+.sk-startmelding { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; border-color: #b9cde0; background: color-mix(in srgb, #b9cde0 22%, var(--oppervlak)); }
+.sk-startmelding p { margin: 2px 0 0; }
+.sk-startmelding .knop { margin: 0; }
+.sk-startlijst { list-style: none; padding: 0; margin: 10px 0 14px; display: grid; gap: 6px; }
+.sk-startlijst li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--lijn); }
+.sk-startlijst li:first-child { border-top: 0; }
+.sk-startlijst label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.sk-start-naam { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-startlijst input { width: 76px; font: inherit; font-weight: 700; text-align: center; padding: 6px; border-radius: 10px; border: 1px solid var(--lijn); background: var(--oppervlak); color: var(--tekst); }
+.sk-start-uitleg { width: 150px; text-align: right; }
+@media (max-width: 520px) { .sk-startlijst li { flex-wrap: wrap; } .sk-start-uitleg { width: 100%; text-align: left; padding-left: 34px; } }
+.sk-wis-test { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; cursor: pointer; }

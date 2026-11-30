@@ -5,7 +5,7 @@
 // stempels die "over" zijn, komen meteen op de nieuwe kaart.
 //
 // stempel      = { id, leerlingId, aantal: 1 | 2, op: tijdstip (ms), datum: "YYYY-MM-DD", les?, gewijzigd, verwijderd? }
-// stempelkaart = { id: leerlingId, pion?, kleur?, meedoen?: true | false, gewijzigd }
+// stempelkaart = { id: leerlingId, pion?, kleur?, meedoen?: true | false, start?: aantal stempels bij de opstart, gewijzigd }
 // De stand van een leerling wordt altijd berekend uit zijn stempels: zo kan je eender welke stempel terug wissen.
 
 export const VAKJES = 60;
@@ -25,7 +25,7 @@ export const isEinde = (vakje) => vakje === VAKJES;
 export function kaartVan(g, leerlingId) {
   const k = (g.stempelkaarten || []).find(x => x.id === leerlingId && !x.verwijderd) || {};
   const n = hash(leerlingId);
-  return { id: leerlingId, pion: k.pion || PIONNEN[n % PIONNEN.length], kleur: k.kleur || PION_KLEUREN[n % PION_KLEUREN.length], meedoen: k.meedoen };
+  return { id: leerlingId, pion: k.pion || PIONNEN[n % PIONNEN.length], kleur: k.kleur || PION_KLEUREN[n % PION_KLEUREN.length], meedoen: k.meedoen, start: Math.max(0, Number(k.start) || 0) };
 }
 export function zetKaart(g, leerlingId, velden) {
   g.stempelkaarten = g.stempelkaarten || [];
@@ -42,7 +42,9 @@ export const deelnemers = (g, leerlingen) => leerlingen.filter(l => doetMee(g, l
 // ---------- Stempels ----------
 export const alleStempels = (g) => (g.stempels || []).filter(s => !s.verwijderd).sort((a, b) => a.op - b.op);
 export const stempelsVan = (g, leerlingId) => alleStempels(g).filter(s => s.leerlingId === leerlingId);
-export const totaal = (g, leerlingId) => stempelsVan(g, leerlingId).reduce((s, x) => s + (Number(x.aantal) || 0), 0);
+// Totaal = startwaarde (stempels van de papieren kaart) + alle gegeven stempels
+export const totaal = (g, leerlingId) => kaartVan(g, leerlingId).start + stempelsVan(g, leerlingId).reduce((s, x) => s + (Number(x.aantal) || 0), 0);
+export const heeftStartwaarden = (g) => (g.stempelkaarten || []).some(k => !k.verwijderd && k.start != null);
 
 export function nieuweStempel(leerlingId, aantal, { datum, les = "", op = Date.now() } = {}) {
   const x = { id: nieuwId(), leerlingId, aantal, op, datum, gewijzigd: Date.now() };

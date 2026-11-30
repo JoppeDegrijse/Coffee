@@ -2098,8 +2098,59 @@ function toonStempels(doel) {
         h("button", { class: "knop", title: "Overloopt alle kaarten, telkens in een andere volgorde",
           onclick: () => { const ll = S.schud(skLeerlingen()); if (ll.length) { sk.netGegeven = null; sk.ronde = ll.map(l => l.id); skGaNaar("kaart", ll[0].id); } } }, "▶ Ronde na de les"))),
     h("p", { class: "klein sk-uitleg" }, "Tik op een leerling om de grote kaart te tonen (ook op het digibord), of geef meteen +1 of +2. Elk 5e vakje = een snoepje 🍬, een volle kaart = grabbelen in de verrassingsdoos 🎁."),
+    levendVak(() => startwaardenMelding()),
     levendVak(() => stempelRaster()),
     levendVak(() => stempelGeschiedenis(null)));
+}
+
+// Eenmalig bij de opstart: zolang er nog geen startwaarden zijn, vragen we ze op
+function startwaardenMelding() {
+  const g = D.data();
+  if (S.heeftStartwaarden(g) || !skLeerlingen().length) return null;
+  return h("div", { class: "kaart sk-startmelding" },
+    h("div", {}, h("strong", {}, "Hebben je leerlingen al stempels op hun papieren kaart?"),
+      h("p", { class: "klein" }, "Vul eenmalig in hoeveel stempels elke leerling al heeft, dan start de pion op de juiste plaats.")),
+    h("button", { class: "knop", onclick: openStartwaarden }, "🔢 Startwaarden invullen"));
+}
+
+function openStartwaarden() {
+  const g = D.data();
+  const ll = skLeerlingen();
+  const velden = ll.map(l => {
+    const k = S.kaartVan(g, l.id);
+    const invoer = h("input", { type: "number", min: "0", max: "999", step: "1", inputmode: "numeric", value: String(k.start), "aria-label": "Startwaarde " + l.naam });
+    const uitleg = h("span", { class: "klein sk-start-uitleg" });
+    const toonUitleg = () => {
+      const n = Math.max(0, Math.floor(Number(invoer.value) || 0));
+      const st = S.stand(n);
+      uitleg.textContent = n === 0 ? "begint op START" : (st.volle ? st.volle + (st.volle === 1 ? " volle kaart, " : " volle kaarten, ") : "") +
+        (st.positie === S.VAKJES ? "kaart vol" : "vakje " + st.positie);
+    };
+    invoer.addEventListener("input", toonUitleg);
+    invoer.addEventListener("focus", () => invoer.select());
+    toonUitleg();
+    return { l, invoer, rij: h("li", {}, h("label", {}, pionBol(k, "mini"), h("span", { class: "sk-start-naam" }, l.naam), invoer), uitleg) };
+  });
+  const aantalGegeven = S.alleStempels(g).length;
+  const wisVink = h("input", { type: "checkbox" });
+  const venster = sluitbaarVenster([
+    h("h2", {}, "Startwaarden"),
+    h("p", { class: "klein" }, "Hoeveel stempels heeft elke leerling al? Een volle kaart telt voor " + S.VAKJES +
+      " (bv. 1 volle kaart en 12 stempels = " + (S.VAKJES + 12) + "). Er komen geen snoepjes of feestjes voor deze stempels."),
+    h("ul", { class: "sk-startlijst" }, velden.map(v => v.rij)),
+    aantalGegeven ? h("label", { class: "sk-wis-test" }, wisVink,
+      " Wis ook alle stempels die al gegeven zijn (" + aantalGegeven + " keer, bv. om te testen)") : null,
+    h("div", { class: "knoppen" },
+      h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Annuleren"),
+      h("button", { class: "knop", onclick: () => {
+        if (wisVink.checked && !confirm("Alle gegeven stempels wissen? De kaarten beginnen dan bij de startwaarden.")) return;
+        D.wijzig(g2 => {
+          velden.forEach(({ l, invoer }) => S.zetKaart(g2, l.id, { start: Math.max(0, Math.floor(Number(invoer.value) || 0)) }));
+          if (wisVink.checked) S.alleStempels(g2).forEach(x => S.verwijder(g2, x.id));
+        });
+        venster.sluit(); toast("Startwaarden bewaard ✓", null); toon();
+      } }, "Bewaren"))
+  ], { klein: true });
 }
 
 function miniKaart(positie) {
@@ -2219,7 +2270,8 @@ function toonStempelkaart(doel, l) {
           h("p", { class: "sk-groot-getal" }, h("strong", {}, String(st.positie)), " / " + S.VAKJES),
           h("p", {}, st.positie === S.VAKJES ? "Kaart vol! De volgende stempel komt op een nieuwe kaart."
             : nog.snoep ? "Nog " + nog.snoep + (nog.snoep === 1 ? " stempel" : " stempels") + " tot een snoepje 🍬" : "Nog " + nog.doos + (nog.doos === 1 ? " stempel" : " stempels") + " tot de verrassingsdoos 🎁"),
-          h("p", { class: "klein" }, "Kaart " + st.kaart + (st.volle ? " · " + st.volle + (st.volle === 1 ? " volle kaart" : " volle kaarten") + " 🎁" : ""))),
+          h("p", { class: "klein" }, "Kaart " + st.kaart + (st.volle ? " · " + st.volle + (st.volle === 1 ? " volle kaart" : " volle kaarten") + " 🎁" : "") +
+            (kaart.start ? " · startwaarde " + kaart.start : ""))),
         acties,
         netGegeven ? h("button", { class: "knop sk-volgende", onclick: naarVolgende }, volgende && !isLaatste ? "Volgende: " + volgende.naam + " →" : sk.ronde ? "Ronde klaar ✓" : "Klaar ✓") : null,
         h("button", { class: "knop klein secundair", onclick: () => openPionKiezer(l) }, pionBol(kaart, "mini"), " Pion kiezen"),
@@ -2256,7 +2308,9 @@ function openWieDoetMee() {
       return h("li", {}, h("label", {}, vink, pionBol(S.kaartVan(g, l.id), "mini"), " " + l.naam,
         h("span", { class: "klein" }, " " + l.groepen.map(x => E.GROEPEN[x] ? E.GROEPEN[x].toLowerCase() : x).join(", "))));
     })),
-    h("div", { class: "knoppen" }, h("button", { class: "knop", onclick: () => venster.sluit() }, "Klaar"))
+    h("div", { class: "knoppen" },
+      h("button", { class: "knop secundair", onclick: () => { venster.sluit(); openStartwaarden(); } }, "🔢 Startwaarden aanpassen"),
+      h("button", { class: "knop", onclick: () => venster.sluit() }, "Klaar"))
   ], { klein: true });
 }
 

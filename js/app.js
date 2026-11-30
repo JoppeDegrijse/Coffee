@@ -853,7 +853,7 @@ function toonInstellingen(doel) {
         } catch (e) { zeg("fout", e.message); }
       } }, "Zoek deze map")
     ),
-    zoekMappenKaart(zeg),
+    zoekMappenKaart(),
     h("section", { class: "kaart" },
       h("h3", {}, "Thema"),
       h("p", { class: "klein" }, "Kies licht (latte), donker (espresso) of laat Coffee! je toestel volgen."),
@@ -3137,8 +3137,11 @@ function openBewerker(rij) {
 }
 
 // ---------- Instellingen: extra lessenmappen ----------
-function zoekMappenKaart(zeg) {
+function zoekMappenKaart() {
   const kaart = h("section", { class: "kaart" });
+  // meldingen in de kaart zelf (de melding bovenaan de pagina valt buiten beeld als je naar beneden gescrold bent)
+  const melding = h("div", { class: "melding", role: "status", "aria-live": "polite" });
+  const zeg = (soort, tekst) => { melding.className = "melding " + soort; melding.textContent = tekst; };
   const huidigJaar = W.schooljaarVan(nu());
   const teken = () => {
     const mappen = zoekMappen();
@@ -3168,6 +3171,7 @@ function zoekMappenKaart(zeg) {
     padVeld.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); voegToe(); } });
     kaart.replaceChildren(
       h("h3", {}, "Extra lessenmappen (zoeken)"),
+      melding,
       h("p", { class: "klein" }, "Mappen met lesvoorbereidingen van vroeger, bv. je agendamap van vorig schooljaar. Coffee! zoekt er ook in (🔍 in Week en bij het voorbereiden van een les), maar gebruikt ze niet voor Nu, je weekoverzicht of de to-do's. Je kunt er niets in wijzigen. Bewaard in je gegevensbestand op Drive."),
       mappen.length ? h("ul", { class: "zoekmappen" }, mappen.map(m => h("li", {},
         h("span", {}, h("strong", {}, m.pad), h("span", { class: "klein" }, " · schooljaar " + schooljaarTekst(m.schooljaar))),

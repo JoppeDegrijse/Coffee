@@ -24,6 +24,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;           // Google & co: niet aankomen
   if (url.pathname.endsWith("/test.html")) return;
+  if (url.pathname.includes("/tools/")) return;              // proefpagina's en hulpmiddelen: gewoon van internet
   if (req.mode === "navigate") {
     e.respondWith(caches.match("./index.html").then(r => r || fetch(req)));
     return;

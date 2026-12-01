@@ -104,6 +104,14 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   accent #D9A46C). Standaard volgt het thema het toestel.
 - Lettertypes: Bricolage Grotesque (titels, klok, tijden), Atkinson Hyperlegible (tekst).
 - Vakken in koffietinten; kleur betekent in de evaluatie enkel "resultaatniveau".
+  Elk vak heeft een vaste tint (`VAKTINTEN` in `js/app.js`, tokens `--t1`…`--t6`), enkel via `vakLabel` in de
+  agenda (Nu, Week, zoeken); nooit in evaluatie of huiswerk.
+- Pauzes (zachte landing, speeltijd, middagpauze) zijn smalle, stille rijen met een stippellijn; lessen vallen op.
+- Stipjes in de daglijst: ● groen = therapie/afwezig, ! in rood rondje = herinnering (vorm + kleur).
+- Instellingen staan in groepen met snelkoppelingen bovenaan (`INSTEL_GROEPEN`); een nieuwe instelkaart
+  daar ook toevoegen. "Opgeslagen" verschijnt als melding onderaan.
+- Hover-effecten enkel binnen `@media (hover: hover)` (geen blijvende hover op gsm); velden op gsm 16 px
+  (anders zoomt de iPhone in).
 - **Nooit kleur alleen:** altijd kleur + icoon/letter + getal (ook in het donkere thema).
 - Respecteer "minder beweging" (prefers-reduced-motion).
 - Gsm (≤ 700 px): menu onderaan (☕ Nu, 🗓️ Week, ✅ To-do, ☰ Meer). Pc (≥ 1100 px): Nu in twee

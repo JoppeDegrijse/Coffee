@@ -218,7 +218,19 @@ function wekenRond(week, terug) {
 }
 
 // ---------- Weergave: onderdelen ----------
-function vakLabel(vak) { return vak ? h("span", { class: "vak" }, vak) : h("span", { class: "vak open" }, "+"); }
+// Elk vak krijgt een eigen koffietint (enkel in de agenda), zodat je de week sneller scant. De letters blijven altijd staan.
+const VAKTINTEN = { t: 1, funct: 1, w: 2, funcw: 2, wo: 3, sova: 4, go: 5, proj: 5, crea: 6, lo: 0, p: 0 };
+function vakTint(vak) {
+  const s = W.vakSleutel(vak);
+  if (s in VAKTINTEN) return VAKTINTEN[s];
+  let x = 0; for (const c of s) x = (x * 31 + c.charCodeAt(0)) | 0;
+  return 1 + Math.abs(x) % 6;
+}
+function vakLabel(vak) {
+  if (!vak) return h("span", { class: "vak open" }, "+");
+  const tint = vakTint(vak);
+  return h("span", { class: "vak" + (tint ? " tint-" + tint : "") }, vak);
+}
 
 // Afkortingen voluit in zinnen (WO, SOVA, CREA en LO blijven afgekort)
 const VAKNAMEN = { t: "taal", funct: "functionele taal", funcw: "functionele wiskunde", go: "godsdienst",
@@ -398,8 +410,8 @@ function dagLijst(dag, datum, nuMin, opties = {}) {
         h("span", { class: "tijd" }, W.tijdTekst(rij.start)),
         rijLabel(rij),
         h("span", { class: "titel" + (rij.soort === "les" && !weergaveRij(rij).onderwerp ? " open" : "") }, titel),
-        rij.groen.length ? h("span", { class: "stip groen", title: rij.groen.join(", ") }, "●") : null,
-        rij.rood.length ? h("span", { class: "stip rood", title: rij.rood.join(", ") }, "●") : null));
+        rij.groen.length ? h("span", { class: "stip groen", title: rij.groen.join(", "), "aria-label": "Therapie of afwezig: " + rij.groen.join(", ") }, "●") : null,
+        rij.rood.length ? h("span", { class: "stip rood", title: rij.rood.join(", "), "aria-label": "Herinnering: " + rij.rood.join(", ") }, "!") : null));
       continue;
     }
     const det = h("details", { class: "rij " + rijKlasse(rij) + (bezig ? " bezig" : "") + (voorbij ? " voorbij" : "") },
@@ -407,8 +419,8 @@ function dagLijst(dag, datum, nuMin, opties = {}) {
         h("span", { class: "tijd" }, W.tijdTekst(rij.start)),
         rijLabel(rij),
         h("span", { class: "titel" }, titel),
-        rij.groen.length ? h("span", { class: "stip groen", title: rij.groen.join(", ") }, "●") : null,
-        rij.rood.length ? h("span", { class: "stip rood", title: rij.rood.join(", ") }, "●") : null
+        rij.groen.length ? h("span", { class: "stip groen", title: rij.groen.join(", "), "aria-label": "Therapie of afwezig: " + rij.groen.join(", ") }, "●") : null,
+        rij.rood.length ? h("span", { class: "stip rood", title: rij.rood.join(", "), "aria-label": "Herinnering: " + rij.rood.join(", ") }, "!") : null
       ),
       rijKaart(rij, datum)
     );
@@ -571,8 +583,8 @@ function dagTijdlijn(dag, datum, nuMin) {
         h("span", { class: "tijd" }, W.tijdTekst(rij.start)),
         rijLabel(rij),
         h("span", { class: "titel" + (rij.soort === "les" && !weergaveRij(rij).onderwerp ? " open" : "") }, titel),
-        rij.groen.length ? h("span", { class: "stip groen", title: rij.groen.join(", ") }, "●") : null,
-        rij.rood.length ? h("span", { class: "stip rood", title: rij.rood.join(", ") }, "●") : null),
+        rij.groen.length ? h("span", { class: "stip groen", title: rij.groen.join(", "), "aria-label": "Therapie of afwezig: " + rij.groen.join(", ") }, "●") : null,
+        rij.rood.length ? h("span", { class: "stip rood", title: rij.rood.join(", "), "aria-label": "Herinnering: " + rij.rood.join(", ") }, "!") : null),
       bezig ? h("span", { class: "tijdlijn-voortgang", "aria-hidden": "true" }, h("span", { style: "width:" + procent + "%" })) : null));
     if (bezig) streepGezet = true;
   }
@@ -630,14 +642,14 @@ async function toonWeek(doel) {
   const huidigeWeek = W.weekVoorDatum(staat.weken, n);
   const zoekbalk = lessenZoekbalk();
   const navigatie = h("div", { class: "weeknav" },
-    h("button", { class: "knop secundair", disabled: staat.weekIndex === 0, onclick: () => { staat.weekIndex--; toon(); } }, "←"),
+    h("button", { class: "knop secundair pijl", disabled: staat.weekIndex === 0, "aria-label": "Vorige week", title: "Vorige week", onclick: () => { staat.weekIndex--; toon(); } }, "←"),
     h("div", {}, h("h2", {}, "Week van " + datumTekst(week.maandag, { day: "numeric", month: "long" })),
       h("a", { class: "klein", href: week.bestand.webViewLink || "#", target: "_blank", rel: "noopener" }, week.bestand.name + " ↗")),
-    h("button", { class: "knop secundair", disabled: staat.weekIndex === staat.weken.length - 1, onclick: () => { staat.weekIndex++; toon(); } }, "→")
+    h("button", { class: "knop secundair pijl", disabled: staat.weekIndex === staat.weken.length - 1, "aria-label": "Volgende week", title: "Volgende week", onclick: () => { staat.weekIndex++; toon(); } }, "→")
   );
   const naarNu = huidigeWeek && huidigeWeek !== week
     ? h("div", { class: "naar-vandaag" }, h("button", { class: "knop klein secundair", onclick: () => { staat.weekIndex = staat.weken.indexOf(huidigeWeek); toon(); } }, "↩ Naar deze week")) : null;
-  const weekdeel = h("div", { class: "weekdeel" }, navigatie, naarNu, nieuweWeekKnop(), h("p", { class: "laden" }, "Week wordt geladen…"));
+  const weekdeel = h("div", { class: "weekdeel" }, navigatie, naarNu, h("p", { class: "laden" }, "Week wordt geladen…"));
   doel.replaceChildren(zoekbalk.element, zoekbalk.resultaten, weekdeel);
   doel.classList.add("met-zoekknop");
   zoekbalk.opZoeken = (actief) => { weekdeel.hidden = actief; };
@@ -657,6 +669,8 @@ async function toonWeek(doel) {
         return lijst; })()));
   }
   weekdeel.appendChild(raster);
+  // een nieuwe week maak je onderaan, na de laatste dag
+  weekdeel.appendChild(nieuweWeekKnop());
 }
 
 // ---------- Zoeken in alle lesvoorbereidingen van dit schooljaar ----------
@@ -809,7 +823,12 @@ function zoekResultaat(l, termen, bijKlik) {
 function toonInstellingen(doel) {
   const inst = staat.inst;
   const melding = h("div", { class: "melding" });
-  const zeg = (soort, tekst) => { melding.className = "melding " + soort; melding.textContent = tekst; };
+  // bevestiging verschijnt als melding onderaan het scherm (je bent vaak ver naar beneden gescrold); fouten ook bovenaan
+  const zeg = (soort, tekst) => {
+    melding.className = "melding " + soort; melding.textContent = soort === "ok" ? "" : tekst;
+    if (soort === "ok") toast("✓ " + tekst);
+    else melding.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
 
   const clientVeld = h("input", { type: "text", value: inst.clientId || "", placeholder: "…apps.googleusercontent.com" });
   const padVeld = h("input", { type: "text", value: (inst.map && inst.map.pad) || STANDAARD_PAD });
@@ -943,6 +962,37 @@ function toonInstellingen(doel) {
     ),
     h("p", { class: "klein" }, h("a", { href: "test.html" }, "Verbindingstest openen"))
   );
+  groepeerInstellingen(doel);
+}
+
+// Instellingen in groepen, met bovenaan snelkoppelingen. Kaarten die niet in de lijst staan, komen bij "Andere".
+const INSTEL_GROEPEN = [
+  ["agenda", "🗓️", "Agenda", ["Agendamap", "Extra lessenmappen (zoeken)", "Zwemmen (½ P)", "Zachte landing"]],
+  ["planning", "✅", "To-do's plannen", ["Avondblok"]],
+  ["klas", "📊", "Evaluatie en huiswerk", ["Evaluatie: grenzen", "Woordleestoets: grenzen", "Huiswerk"]],
+  ["uitzicht", "🎨", "Uitzicht", ["Thema"]],
+  ["google", "🔒", "Google en privacy", ["Google-koppeling", "Coffee! als app", "Privacy"]],
+  ["andere", "🧪", "Uitproberen", ["Testtijd"]]
+];
+function groepeerInstellingen(doel) {
+  const kaarten = [...doel.querySelectorAll(":scope > section.kaart")];
+  const titel = (k) => (k.querySelector("h3") || {}).textContent || "";
+  const voet = [...doel.children].filter(c => !kaarten.includes(c) && c.tagName !== "H2" && !c.classList.contains("melding"));
+  const groepen = INSTEL_GROEPEN.map(([id, icoon, naam, titels]) => ({ id, icoon, naam,
+    kaarten: titels.map(t => kaarten.find(k => titel(k) === t)).filter(Boolean) }));
+  const rest = kaarten.filter(k => !groepen.some(g => g.kaarten.includes(k)));
+  if (rest.length) groepen[groepen.length - 1].kaarten.unshift(...rest);
+  // nog niet gekoppeld met Google: dan staat dat bovenaan
+  if (!staat.inst.clientId) groepen.unshift(...groepen.splice(groepen.findIndex(g => g.id === "google"), 1));
+  const zichtbaar = groepen.filter(g => g.kaarten.length);
+  const index = h("nav", { class: "instel-index", "aria-label": "Onderdelen van de instellingen" },
+    zichtbaar.map(g => h("a", { href: "#instel-" + g.id, onclick: (e) => { e.preventDefault(); document.getElementById("instel-" + g.id).scrollIntoView({ block: "start" }); } },
+      h("span", { "aria-hidden": "true" }, g.icoon), g.naam)));
+  const kop = doel.querySelector(":scope > h2"), melding = doel.querySelector(":scope > .melding");
+  doel.replaceChildren(kop, index, melding,
+    ...zichtbaar.map(g => h("section", { class: "instel-groep", id: "instel-" + g.id, "aria-labelledby": "instel-kop-" + g.id },
+      h("h2", { class: "instel-groepkop", id: "instel-kop-" + g.id }, h("span", { "aria-hidden": "true" }, g.icoon), " ", g.naam), ...g.kaarten)),
+    ...voet);
 }
 
 // Afmelden: sleutel intrekken én alle Coffee!-gegevens op dit toestel wissen (je Drive blijft ongemoeid)
@@ -3455,10 +3505,19 @@ function laadScherm() {
   else $("app").replaceChildren(h("div", { class: "startscherm" }, h("div", { class: "beker" }, "☕"), h("p", {}, "Koffie wordt gezet…")));
 }
 
+// Het kopje van het laadscherm, maar vol en stil (met wat stoom)
+function stilKopje() {
+  const svg = laadSjabloon && laadSjabloon.querySelector("svg");
+  if (!svg) return h("div", { class: "beker" }, "☕");
+  const k = svg.cloneNode(true);
+  k.classList.add("stil"); k.setAttribute("width", "132"); k.setAttribute("height", "132");
+  return k;
+}
+
 function startScherm(boodschap) {
   $("app").replaceChildren(
     h("div", { class: "startscherm" },
-      h("div", { class: "beker" }, "☕"),
+      stilKopje(),
       h("h1", {}, "Coffee!"),
       h("p", {}, "Je lesdag in één oogopslag."),
       boodschap ? h("div", { class: "melding fout" }, boodschap) : null,

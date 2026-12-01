@@ -1,0 +1,204 @@
+/* Coffee! – nieuwe stijl "Regenboog" (proef)
+   Werkt enkel als in Instellingen "Regenboog (proef)" gekozen is: <html data-stijl="regenboog">.
+   Strakke bento op wit: lichtgrijze tegels, kleur komt enkel van de vakken (zachte pastels).
+   Geen schaduwen, geen kaders als versiering. Titels in Gabarito, tekst in Atkinson Hyperlegible. */
+
+@font-face { font-family: "Gabarito"; font-weight: 600; font-display: swap; src: url(../fonts/gabarito-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Gabarito"; font-weight: 800; font-display: swap; src: url(../fonts/gabarito-latin-800-normal.woff2) format("woff2"); }
+
+/* ---------- Kleuren: licht ---------- */
+:root[data-stijl="regenboog"] {
+  color-scheme: light;
+  --titel: "Gabarito", "Trebuchet MS", system-ui, sans-serif;
+  --r-groot: 18px; --r: 12px; --r-klein: 8px;
+  --achtergrond: #ffffff;      /* pagina */
+  --oppervlak: #f4f5f7;        /* tegel */
+  --oppervlak-2: #eceef1;
+  --lijn: #e3e5e9;
+  --tekst: #262a33;            /* inkt */
+  --tekst-zacht: #5d6372;
+  --accent: #262a33; --accent-zacht: #eceef1;
+  --karamel: #262a33;          /* "nu" en voortgang: in inkt, niet in een kleur */
+  --kopbalk: #ffffff; --kopbalk-tekst: #262a33;
+  --link: #33476e;
+  --perm: #ffffff; --perm-tekst: #4a5060; --perm-lijn: #d5d8de;
+  --vrij: #f4f5f7; --vrij-tekst: #5d6372;
+  --pauze: transparent;
+  --rood: #a8243b; --rood-zacht: #f6dfe4; --rood-lijn: #ecc3cc;
+  --groen: #2c6e46; --groen-zacht: #dcefe3;
+  --info: #eceef1;
+  --schaduw: none;
+  --focus: #262a33;
+  --veld: #ffffff; --zweef: rgba(38, 42, 51, .05);
+  /* vakken: zachte regenboog (de letters staan er altijd bij) */
+  --t1-bg: #d9e9f6; --t1: #262a33;   /* taal: hemelblauw */
+  --t2-bg: #f3ebcb; --t2: #262a33;   /* wiskunde: boter */
+  --t3-bg: #d7ede0; --t3: #262a33;   /* WO: mint */
+  --t4-bg: #e5def3; --t4: #262a33;   /* SOVA: lila */
+  --t5-bg: #f5e2d2; --t5: #262a33;   /* GO, project: perzik */
+  --t6-bg: #f4dde3; --t6: #262a33;   /* CREA: roze */
+  /* band bovenaan het huidige lesuur: iets voller dan het vlak */
+  --t1-band: #a9cdec; --t2-band: #e6d38a; --t3-band: #a8d6ba; --t4-band: #c6b8e6; --t5-band: #ebc3a1; --t6-band: #e8b4c2;
+  /* evaluatieniveaus (altijd met icoon en woord) */
+  --sterk-bg: #cfe9d9; --sterk-tekst: #1b5233; --sterk-lijn: #a8d6ba; --sterk-vul: #5aa77a;
+  --goed-bg: #e9f3ec;  --goed-tekst: #355c42;  --goed-lijn: #cfe3d5;  --goed-vul: #9ccbaa;
+  --aandacht-bg: #f5e7bd; --aandacht-tekst: #5f4708; --aandacht-lijn: #e6d38a; --aandacht-vul: #d7b54a;
+  --zorg-bg: #f3d6dd;  --zorg-tekst: #7f2338;  --zorg-lijn: #e8b4c2;  --zorg-vul: #c9607a;
+  --geen-bg: #eceef1;  --geen-tekst: #5d6372;
+}
+
+/* ---------- Kleuren: donker ---------- */
+:root[data-stijl="regenboog"][data-thema="donker"] {
+  color-scheme: dark;
+  --achtergrond: #111318; --oppervlak: #1a1d24; --oppervlak-2: #23262e; --lijn: #2b2f39;
+  --tekst: #eceef3; --tekst-zacht: #a5abb8;
+  --accent: #eceef3; --accent-zacht: #23262e; --karamel: #eceef3;
+  --kopbalk: #111318; --kopbalk-tekst: #eceef3; --link: #b8c8ec;
+  --perm: #111318; --perm-tekst: #c3c8d3; --perm-lijn: #3a3f4b;
+  --vrij: #1a1d24; --vrij-tekst: #a5abb8;
+  --rood: #f4a3b3; --rood-zacht: #3e252c; --rood-lijn: #5c3540;
+  --groen: #a9dcbd; --groen-zacht: #22392b; --info: #23262e; --focus: #eceef3;
+  --veld: #111318; --zweef: rgba(236, 238, 243, .05);
+  --t1-bg: #233140; --t1: #eceef3; --t2-bg: #35321f; --t2: #eceef3; --t3-bg: #22332a; --t3: #eceef3;
+  --t4-bg: #2d2a3f; --t4: #eceef3; --t5-bg: #3a2e25; --t5: #eceef3; --t6-bg: #3a282e; --t6: #eceef3;
+  --t1-band: #4f6f92; --t2-band: #847a4a; --t3-band: #4f7d62; --t4-band: #6e6396; --t5-band: #8c6a52; --t6-band: #8a5a68;
+  --sterk-bg: #22392b; --sterk-tekst: #a9dcbd; --sterk-lijn: #3d6a4f; --sterk-vul: #6fbf8f;
+  --goed-bg: #1f2a23;  --goed-tekst: #b9d6c2;  --goed-lijn: #34473a;  --goed-vul: #4f8a63;
+  --aandacht-bg: #3a3320; --aandacht-tekst: #ecd38e; --aandacht-lijn: #665a32; --aandacht-vul: #c9a443;
+  --zorg-bg: #3e252c;  --zorg-tekst: #f4b3c1;  --zorg-lijn: #6a3a47;  --zorg-vul: #c7647d;
+  --geen-bg: #23262e;  --geen-tekst: #a5abb8;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) {
+    color-scheme: dark;
+    --achtergrond: #111318; --oppervlak: #1a1d24; --oppervlak-2: #23262e; --lijn: #2b2f39;
+    --tekst: #eceef3; --tekst-zacht: #a5abb8;
+    --accent: #eceef3; --accent-zacht: #23262e; --karamel: #eceef3;
+    --kopbalk: #111318; --kopbalk-tekst: #eceef3; --link: #b8c8ec;
+    --perm: #111318; --perm-tekst: #c3c8d3; --perm-lijn: #3a3f4b;
+    --vrij: #1a1d24; --vrij-tekst: #a5abb8;
+    --rood: #f4a3b3; --rood-zacht: #3e252c; --rood-lijn: #5c3540;
+    --groen: #a9dcbd; --groen-zacht: #22392b; --info: #23262e; --focus: #eceef3;
+    --veld: #111318; --zweef: rgba(236, 238, 243, .05);
+    --t1-bg: #233140; --t1: #eceef3; --t2-bg: #35321f; --t2: #eceef3; --t3-bg: #22332a; --t3: #eceef3;
+    --t4-bg: #2d2a3f; --t4: #eceef3; --t5-bg: #3a2e25; --t5: #eceef3; --t6-bg: #3a282e; --t6: #eceef3;
+    --t1-band: #4f6f92; --t2-band: #847a4a; --t3-band: #4f7d62; --t4-band: #6e6396; --t5-band: #8c6a52; --t6-band: #8a5a68;
+    --sterk-bg: #22392b; --sterk-tekst: #a9dcbd; --sterk-lijn: #3d6a4f; --sterk-vul: #6fbf8f;
+    --goed-bg: #1f2a23;  --goed-tekst: #b9d6c2;  --goed-lijn: #34473a;  --goed-vul: #4f8a63;
+    --aandacht-bg: #3a3320; --aandacht-tekst: #ecd38e; --aandacht-lijn: #665a32; --aandacht-vul: #c9a443;
+    --zorg-bg: #3e252c;  --zorg-tekst: #f4b3c1;  --zorg-lijn: #6a3a47;  --zorg-vul: #c7647d;
+    --geen-bg: #23262e;  --geen-tekst: #a5abb8;
+  }
+}
+
+/* ---------- Basis ---------- */
+:root[data-stijl="regenboog"] h1, :root[data-stijl="regenboog"] h2, :root[data-stijl="regenboog"] h3 { font-weight: 800; letter-spacing: -.02em; }
+:root[data-stijl="regenboog"] .kaart { border: 0; background: var(--oppervlak); }
+:root[data-stijl="regenboog"] .kaart h3 { font-weight: 800; }
+:root[data-stijl="regenboog"] .knop { border-radius: var(--r-klein); }
+:root[data-stijl="regenboog"] .knop.secundair { background: var(--achtergrond); border-color: var(--lijn); color: var(--tekst); }
+:root[data-stijl="regenboog"] .vak { color: var(--tekst); border-radius: var(--r-klein); font-weight: 800; }
+:root[data-stijl="regenboog"] .vak.perm { background: transparent; box-shadow: inset 0 0 0 1.5px var(--perm-lijn); color: var(--perm-tekst); }
+:root[data-stijl="regenboog"] .chip.rood { background: var(--rood-zacht); color: var(--rood); }
+:root[data-stijl="regenboog"] .linkchip { background: var(--achtergrond); border-color: var(--lijn); }
+
+/* ---------- Kopbalk: wit met inkt, eigen logo (bento-blokje met kopje) ---------- */
+:root[data-stijl="regenboog"] .balk { background: var(--kopbalk); color: var(--kopbalk-tekst); border-bottom: 1px solid var(--lijn); }
+:root[data-stijl="regenboog"] .merk { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; }
+:root[data-stijl="regenboog"] .merk-icoon { font-size: 0; width: 28px; height: 28px; flex: none; background: no-repeat center / contain
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect x='6' y='6' width='40' height='52' rx='12' fill='%23f3ebcb'/%3E%3Crect x='50' y='6' width='40' height='28' rx='12' fill='%23f4dde3'/%3E%3Crect x='50' y='38' width='40' height='52' rx='12' fill='%23d9e9f6'/%3E%3Crect x='6' y='62' width='40' height='28' rx='12' fill='%23d7ede0'/%3E%3Cpath d='M14 26 H36 V36 C36 44 31 48 25 48 C19 48 14 44 14 36 Z' fill='%23262a33'/%3E%3Cpath d='M36 30 C43 30 43 40 36 40' stroke='%23262a33' stroke-width='3.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E"); }
+:root[data-stijl="regenboog"] .merk { gap: 0; }
+:root[data-stijl="regenboog"] .merk-icoon { margin-right: 8px; }
+:root[data-stijl="regenboog"] .tab { opacity: 1; color: var(--tekst-zacht); font-weight: 700; }
+@media (hover: hover) { :root[data-stijl="regenboog"] .tab:hover { color: var(--tekst); background: var(--oppervlak); } }
+:root[data-stijl="regenboog"] .tab.actief { background: var(--tekst); color: var(--achtergrond); }
+:root[data-stijl="regenboog"] .thema-knop::before { background: var(--lijn); }
+:root[data-stijl="regenboog"] .testtijd { background: var(--t2-bg); color: var(--tekst); }
+:root[data-stijl="regenboog"] .tab-teller { background: var(--tekst); color: var(--achtergrond); }
+:root[data-stijl="regenboog"] .tab.actief .tab-teller { background: var(--achtergrond); color: var(--tekst); }
+:root[data-stijl="regenboog"] .verbindbalk, :root[data-stijl="regenboog"] .updatebalk, :root[data-stijl="regenboog"] .toast { background: var(--tekst); color: var(--achtergrond); box-shadow: none; }
+:root[data-stijl="regenboog"] .toast.groot { background: var(--t2-bg); color: var(--tekst); }
+
+/* Gsm: menu onderaan wit met een lijntje, actief = inktpil */
+@media (max-width: 700px) {
+  :root[data-stijl="regenboog"] .onderbalk { background: var(--achtergrond); color: var(--tekst); box-shadow: none; border-top: 1px solid var(--lijn); }
+  :root[data-stijl="regenboog"] .onder-tab { opacity: 1; color: var(--tekst-zacht); }
+  :root[data-stijl="regenboog"] .onder-tab.actief { background: var(--tekst); color: var(--achtergrond); }
+  :root[data-stijl="regenboog"] .meer-blad { background: var(--achtergrond); box-shadow: 0 0 0 1px var(--lijn); }
+}
+
+/* ---------- Nu: bento ---------- */
+/* datum en klok als twee tegels */
+:root[data-stijl="regenboog"] .nu-kop { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: stretch; margin: 4px 0 12px; }
+:root[data-stijl="regenboog"] .nu-kop > * { background: var(--oppervlak); border-radius: var(--r-groot); padding: 18px 20px; margin: 0; display: block; align-content: center; }
+:root[data-stijl="regenboog"] .nu-kop h2 { font-size: 1.75rem; font-weight: 800; }
+:root[data-stijl="regenboog"] .klok { color: var(--tekst); font-size: 2.6rem; text-align: center; min-width: 150px; }
+@media (min-width: 1100px) { :root[data-stijl="regenboog"] .klok { min-width: 380px; text-align: left; } }
+@media (max-width: 700px) {
+  :root[data-stijl="regenboog"] .nu-kop h2 { font-size: 1.3rem; }
+  :root[data-stijl="regenboog"] .klok { font-size: 2rem; min-width: 0; padding: 14px 16px; }
+}
+:root[data-stijl="regenboog"] .nu-raster { gap: 12px; }
+@media (min-width: 1100px) { :root[data-stijl="regenboog"] .nu-raster { gap: 12px; } :root[data-stijl="regenboog"] .nu-rechts { gap: 12px; top: 70px; } }
+:root[data-stijl="regenboog"] .nu-links > .kaart, :root[data-stijl="regenboog"] .nu-rechts > .kaart { margin-bottom: 12px; }
+@media (min-width: 1100px) { :root[data-stijl="regenboog"] .nu-rechts > .kaart { margin-bottom: 0; } }
+
+/* label boven een blok: gewone letters, geen hoofdletters */
+:root[data-stijl="regenboog"] .label-boven { text-transform: none; letter-spacing: 0; font-size: 1rem; font-weight: 600; color: var(--tekst-zacht); margin: 18px 2px 8px; }
+
+/* herinneringen: grijze tegel, de ! doet het werk */
+:root[data-stijl="regenboog"] .herinneringen { background: var(--oppervlak); border: 0; }
+:root[data-stijl="regenboog"] .herinneringen h4 { color: var(--tekst); font-family: var(--titel); font-weight: 800; font-size: 1.1rem; }
+
+/* het huidige lesuur: een witte tegel met een smalle band in de kleur van het vak */
+:root[data-stijl="regenboog"] .kaart.groot { --vaknu: var(--lijn);
+  background: linear-gradient(var(--vaknu) 0 10px, var(--achtergrond) 10px); box-shadow: inset 0 0 0 1.5px var(--lijn); padding-top: 26px; }
+:root[data-stijl="regenboog"] .kaart.groot.tint-1 { --vaknu: var(--t1-band); } :root[data-stijl="regenboog"] .kaart.groot.tint-2 { --vaknu: var(--t2-band); }
+:root[data-stijl="regenboog"] .kaart.groot.tint-3 { --vaknu: var(--t3-band); } :root[data-stijl="regenboog"] .kaart.groot.tint-4 { --vaknu: var(--t4-band); }
+:root[data-stijl="regenboog"] .kaart.groot.tint-5 { --vaknu: var(--t5-band); } :root[data-stijl="regenboog"] .kaart.groot.tint-6 { --vaknu: var(--t6-band); }
+:root[data-stijl="regenboog"] .kaart.groot.perm, :root[data-stijl="regenboog"] .kaart.groot.blok, :root[data-stijl="regenboog"] .kaart.groot.vrij { background: var(--oppervlak); box-shadow: none; padding-top: 20px; }
+:root[data-stijl="regenboog"] .kaart.groot.bewaking { background: var(--rood-zacht); }
+:root[data-stijl="regenboog"] .kaart.groot h3 { font-size: 2.1rem; letter-spacing: -.025em; }
+@media (max-width: 700px) { :root[data-stijl="regenboog"] .kaart.groot h3 { font-size: 1.6rem; } }
+:root[data-stijl="regenboog"] .voortgang { background: var(--oppervlak-2); height: 8px; }
+:root[data-stijl="regenboog"] .voortgang span { background: var(--tekst); }
+:root[data-stijl="regenboog"] .regels .fase { color: var(--tekst); text-decoration-color: var(--vaknu, var(--lijn)); text-decoration-thickness: 3px; }
+:root[data-stijl="regenboog"] .materiaal { background: var(--oppervlak); }
+:root[data-stijl="regenboog"] .kaart.groot .notitie-invoer input { background: var(--oppervlak); border-color: transparent; }
+:root[data-stijl="regenboog"] .notitie { background: var(--t2-bg); border-left: 0; border-radius: var(--r); }
+:root[data-stijl="regenboog"] .notitie-kop { color: var(--tekst); }
+:root[data-stijl="regenboog"] .vorige { background: var(--oppervlak); border: 0; }
+
+/* "Daarna om …": een rij als tegel */
+:root[data-stijl="regenboog"] .hoofd > details.rij { background: var(--oppervlak); border: 0; border-radius: var(--r-groot); }
+:root[data-stijl="regenboog"] .hoofd > details.rij.bewaking { background: var(--rood-zacht); }
+
+/* ---------- De dag (tijdlijn): zachte blokjes in de kleur van het vak, even hoog als ze lang duren ---------- */
+:root[data-stijl="regenboog"] .tijdlijn { border-left: 0; padding-left: 0; gap: 4px; }
+:root[data-stijl="regenboog"] .tijdlijn-item::before { display: none; }
+:root[data-stijl="regenboog"] .tijdlijn .rij.compact { border: 0; border-radius: 10px; background: var(--achtergrond); min-height: calc(var(--duur, 40) * .85px); align-items: flex-start; }
+:root[data-stijl="regenboog"] .rij.compact.tint-1 { background: var(--t1-bg); } :root[data-stijl="regenboog"] .rij.compact.tint-2 { background: var(--t2-bg); }
+:root[data-stijl="regenboog"] .rij.compact.tint-3 { background: var(--t3-bg); } :root[data-stijl="regenboog"] .rij.compact.tint-4 { background: var(--t4-bg); }
+:root[data-stijl="regenboog"] .rij.compact.tint-5 { background: var(--t5-bg); } :root[data-stijl="regenboog"] .rij.compact.tint-6 { background: var(--t6-bg); }
+:root[data-stijl="regenboog"] .rij.compact .vak { background: color-mix(in srgb, var(--achtergrond) 72%, transparent); }
+:root[data-stijl="regenboog"] .tijdlijn .rij.compact.perm { background: var(--achtergrond); box-shadow: inset 0 0 0 1.5px var(--perm-lijn); }
+:root[data-stijl="regenboog"] .tijdlijn .rij.compact.vrij { background: var(--achtergrond); }
+:root[data-stijl="regenboog"] .tijdlijn .rij.compact.blok { background: transparent; border: 0; min-height: 0; padding: 2px 10px; }
+:root[data-stijl="regenboog"] .tijdlijn .rij.compact.blok.bewaking { background: var(--rood-zacht); padding: 5px 10px; }
+:root[data-stijl="regenboog"] .tijdlijn .rij.compact.landing-rij { background: var(--achtergrond); }
+:root[data-stijl="regenboog"] .tijdlijn-item.bezig > .rij { outline: 0; box-shadow: inset 0 0 0 2.5px var(--tekst); }
+:root[data-stijl="regenboog"] .tijdlijn-item.voorbij > .rij { opacity: .55; }
+:root[data-stijl="regenboog"] .tijdlijn-voortgang { background: var(--oppervlak-2); height: 4px; margin: 4px 4px 2px; }
+:root[data-stijl="regenboog"] .tijdlijn-voortgang > span { background: var(--tekst); }
+:root[data-stijl="regenboog"] .nu-streep { border-top-color: var(--tekst); margin: 6px 0; }
+:root[data-stijl="regenboog"] .nu-streep::before { left: -4px; width: 10px; height: 10px; top: -6px; background: var(--tekst); }
+:root[data-stijl="regenboog"] .nu-streep > span { background: var(--oppervlak); color: var(--tekst); }
+:root[data-stijl="regenboog"] .stip.rood { background: var(--rood); color: var(--achtergrond); }
+:root[data-stijl="regenboog"] .nu-tijdlijn h3, :root[data-stijl="regenboog"] .todo-vandaag h4 { font-size: 1.15rem; font-weight: 800; }
+
+/* to-do's vandaag */
+:root[data-stijl="regenboog"] .todo { border-bottom-color: var(--lijn); }
+:root[data-stijl="regenboog"] .todo input[type=checkbox] { accent-color: var(--tekst); }
+:root[data-stijl="regenboog"] .todo-vandaag .tijd.nu { color: var(--tekst); }
+:root[data-stijl="regenboog"] .minichip { background: var(--achtergrond); }
+:root[data-stijl="regenboog"] .kaart.landing { background: var(--oppervlak); }

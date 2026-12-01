@@ -308,6 +308,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 :root[data-richting="c"] .wrij.c4 { background: var(--v4); } :root[data-richting="c"] .wrij.c5 { background: var(--v5); }
 :root[data-richting="c"] .wrij.pauze { background: transparent; }
 :root[data-richting="c"] .wrij .vak { background: color-mix(in srgb, var(--pagina) 70%, transparent); }
+:root[data-richting="c"] .hand { font-family: var(--kop); font-weight: 600; }
+:root[data-richting="c"] .nu-label .hand { font-size: 1rem; color: var(--zacht); }
+:root[data-richting="c"] .letterproef .hand { display: none; }
 :root[data-richting="c"] .app-kop { background: transparent; padding-left: 0; padding-right: 0; }
 </style>
 </head>
@@ -491,7 +494,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 const UITLEG = {
   a: ["Schrift", "Je planner op papier. Koel, wit papier met een fijn stippenraster, inktblauwe tekst en zachte pastelvlakken. Eén streep markeerstift onder het lesuur van nu, een handgeschreven klok en een stukje washi-tape. Titels in Fraunces, tekst in Atkinson Hyperlegible (zoals nu, heel goed leesbaar)."],
   b: ["Speelplaats", "Zacht, rond en vrolijk, als stickers op de klaskast. Elke tegel heeft zijn eigen pastel (lavendel, mint, citroen, perzik) en een net-niet-ronde vorm. Knoppen met een stevige inktrand. Titels in Fredoka, tekst in Nunito."],
-  c: ["Regenboog", "Strakke bento op wit. De tegels zijn lichtgrijs; kleur komt enkel van de vakken. Het lesuur van nu is een witte tegel met een smalle band in de kleur van zijn vak, en de dag staat als zachte gekleurde blokjes die even hoog zijn als ze lang duren. Titels in Gabarito, tekst in Atkinson Hyperlegible."]
+  c: ["Regenboog", "Strakke bento op wit. De tegels zijn lichtgrijs; kleur komt enkel van de vakken. Het lesuur van nu is een witte tegel met een smalle band in de kleur van zijn vak, en de dag staat als zachte gekleurde blokjes die even hoog zijn als ze lang duren. Titels in Gabarito, tekst in Atkinson Hyperlegible. Geen handgeschreven letters."]
 };
 const html = document.documentElement;
 const lees = (k, s) => { try { return localStorage.getItem(k) || s; } catch (e) { return s; } };

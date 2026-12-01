@@ -30,11 +30,14 @@ const THEMA_VOLGORDE = ["auto", "licht", "donker"];
 const THEMA_INFO = { auto: ["🌓", "Thema volgt je toestel"], licht: ["☀️", "Licht thema (latte)"], donker: ["🌙", "Donker thema (espresso)"] };
 function pasThemaToe() {
   const t = staat.inst.thema || "auto";
+  // nieuwe stijl (proef): enkel het uitzicht verandert
+  if (staat.inst.stijl === "regenboog") document.documentElement.setAttribute("data-stijl", "regenboog");
+  else document.documentElement.removeAttribute("data-stijl");
   if (t === "auto") document.documentElement.removeAttribute("data-thema");
   else document.documentElement.setAttribute("data-thema", t);
   const donker = t === "donker" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", donker ? "#120d0a" : "#2b1d14");
+  if (meta) meta.setAttribute("content", staat.inst.stijl === "regenboog" ? (donker ? "#111318" : "#ffffff") : (donker ? "#120d0a" : "#2b1d14"));
 }
 function volgendThema() {
   const i = THEMA_VOLGORDE.indexOf(staat.inst.thema || "auto");
@@ -244,7 +247,10 @@ function rijLabel(rij) {
   if (rij.soort === "vrij") return vakLabel("LO");
   return h("span", { class: "vak leeg" }, "");
 }
-const rijKlasse = (rij) => rij.soort + (rij.bewaking ? " bewaking" : "");
+const rijKlasse = (rij) => rij.soort + (rij.bewaking ? " bewaking" : "") + rijTint(rij);
+// koffietint / regenboogkleur van het vak (enkel lessen); gebruikt door de opmaak
+function rijTint(rij) { if (rij.soort !== "les" || !rij.vak) return ""; const t = vakTint(rij.vak); return t ? " tint-" + t : ""; }
+const duurStijl = (rij) => rij.start != null && rij.eind != null ? "--duur:" + Math.max(10, rij.eind - rij.start) : null;
 
 function chips(rij) {
   return h("div", { class: "chips" },
@@ -319,7 +325,7 @@ function lesKaart(rij, opties = {}) {
         ? "↺ IDEM, zoals " + datumTekst(rij.idemVan.datum, { weekday: "short", day: "numeric", month: "short" })
         : "↺ IDEM, vorige les niet gevonden")
     : null;
-  return h("article", { class: "kaart les" + (opties.groot ? " groot" : "") },
+  return h("article", { class: "kaart les" + (opties.groot ? " groot" : "") + rijTint(rij) },
     h("header", {},
       h("div", { class: "tijd" }, rij.uur),
       vakLabel(rij.vak),
@@ -579,7 +585,7 @@ function dagTijdlijn(dag, datum, nuMin) {
     const procent = bezig ? Math.round((nuMin - rij.start) / Math.max(1, rij.eind - rij.start) * 100) : 0;
     lijst.appendChild(h("li", { class: "tijdlijn-item" + (bezig ? " bezig" : "") + (voorbij ? " voorbij" : "") },
       h("button", { type: "button", class: "rij compact " + rijKlasse(rij) + (bezig ? " bezig" : "") + (voorbij ? " voorbij" : ""),
-        "aria-current": bezig ? "time" : null, onclick: () => openLesVenster(rij, datum) },
+        style: duurStijl(rij), "aria-current": bezig ? "time" : null, onclick: () => openLesVenster(rij, datum) },
         h("span", { class: "tijd" }, W.tijdTekst(rij.start)),
         rijLabel(rij),
         h("span", { class: "titel" + (rij.soort === "les" && !weergaveRij(rij).onderwerp ? " open" : "") }, titel),
@@ -880,7 +886,13 @@ function toonInstellingen(doel) {
       h("div", { class: "knoppen" }, THEMA_VOLGORDE.map(t => h("button", {
         class: "knop" + ((inst.thema || "auto") === t ? "" : " secundair"),
         onclick: () => { inst.thema = t; bewaarInstellingen(); pasThemaToe(); toon(); } },
-        THEMA_INFO[t][0] + " " + { auto: "Zoals mijn toestel", licht: "Licht", donker: "Donker" }[t])))
+        THEMA_INFO[t][0] + " " + { auto: "Zoals mijn toestel", licht: "Licht", donker: "Donker" }[t]))),
+      h("h3", { style: "margin-top:16px" }, "Nieuwe stijl (proef)"),
+      h("p", { class: "klein" }, "Probeer de nieuwe stijl \u201cRegenboog\u201d. Enkel het uitzicht verandert; je kan altijd terug. Nog niet elk scherm is af."),
+      h("div", { class: "knoppen" },
+        [["", "Huidige stijl"], ["regenboog", "🌈 Regenboog (proef)"]].map(([id, naam]) => h("button", {
+          class: "knop" + ((inst.stijl || "") === id ? "" : " secundair"), "aria-pressed": (inst.stijl || "") === id ? "true" : "false",
+          onclick: () => { if (id) inst.stijl = id; else delete inst.stijl; bewaarInstellingen(); pasThemaToe(); toon(); } }, naam)))
     ),
     h("section", { class: "kaart" },
       h("h3", {}, "Zwemmen (½ P)"),
@@ -3419,7 +3431,7 @@ async function toonGwp(doel) {
 function kopbalk() {
   const knop = (id, tekst) => h("button", { class: "tab" + (staat.weergave === id ? " actief" : ""), onclick: () => { staat.weergave = id; toon(); } }, tekst);
   return h("header", { class: "balk" },
-    h("div", { class: "merk" }, "☕ Coffee!"),
+    h("div", { class: "merk" }, h("span", { class: "merk-icoon", "aria-hidden": "true" }, "☕"), " Coffee!"),
     staat.testtijd ? h("button", { class: "testtijd", title: "Klik om terug te keren naar de echte tijd", onclick: () => { staat.testtijd = null; toon(); } },
       "Testtijd " + datumTekst(nu(), { weekday: "short", day: "numeric", month: "short" }) + " " + W.tijdTekst(W.minutenVan(nu())) + " ✕") : null,
     h("nav", {}, knop("nu", "Nu"), knop("week", "Week"), todoTab(knop), knop("huiswerk", "Huiswerk"), knop("stempels", "Stempels"), knop("evaluatie", "Evaluatie"), knop("doelen", "Doelen"), knop("gwp", "GWP"),

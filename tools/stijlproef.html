@@ -79,20 +79,20 @@
   --kop: "Gabarito", system-ui, sans-serif; --lees: "Atkinson Hyperlegible", system-ui, sans-serif; --hand: "Caveat", cursive;
   --kop-gewicht: 800; --kop-spatie: -.025em;
   --r: 18px; --r-klein: 10px;
-  --pagina: #ffffff; --tegel: #f3f4f6; --inkt: #20242e; --zacht: #5a6070; --lijn: #e4e6ea;
+  --pagina: #ffffff; --tegel: #f4f5f7; --inkt: #262a33; --zacht: #5d6372; --lijn: #e3e5e9;
   --accent: #20242e; --op-accent: #ffffff;
-  --v1: #bfe3ff; --v2: #bfefd2; --v3: #ffe8a3; --v4: #ffc9d6; --v5: #dccbff; --v6: #ffd3b0;
+  --v1: #d9e9f6; --v2: #d7ede0; --v3: #f3ebcb; --v4: #f4dde3; --v5: #e5def3; --v6: #f5e2d2;
   --p1: var(--v1); --p2: var(--v2); --p3: var(--v3); --p4: var(--v4);
-  --markeer: #ffe8a3; --stip: transparent;
-  --sterk: #bfefd2; --sterk-i: #12552f; --goed: #e3f6e9; --goed-i: #2f5f3e; --aandacht: #ffe8a3; --aandacht-i: #634700; --zorg: #ffc9d6; --zorg-i: #86172f;
+  --markeer: #f3ebcb; --stip: transparent;
+  --sterk: #cfe9d9; --sterk-i: #1b5233; --goed: #e9f3ec; --goed-i: #355c42; --aandacht: #f5e7bd; --aandacht-i: #5f4708; --zorg: #f3d6dd; --zorg-i: #7f2338;
   --hw-rood: #d93b55; --hw-groen: #23925a; --hw-oranje: #e5831a;
 }
 :root[data-richting="c"][data-thema="donker"] {
   --pagina: #111318; --tegel: #1a1d24; --inkt: #eceef3; --zacht: #a5abb8; --lijn: #2b2f39;
   --accent: #eceef3; --op-accent: #111318;
-  --v1: #1e3550; --v2: #1d3b2b; --v3: #3d3417; --v4: #46232e; --v5: #33284d; --v6: #45301f;
-  --markeer: #3d3417;
-  --sterk: #1d3b2b; --sterk-i: #9fe3b9; --goed: #1d2a22; --goed-i: #b4d9bf; --aandacht: #3d3417; --aandacht-i: #f7d77c; --zorg: #46232e; --zorg-i: #ffadbf;
+  --v1: #233140; --v2: #22332a; --v3: #35321f; --v4: #3a282e; --v5: #2d2a3f; --v6: #3a2e25;
+  --markeer: #35321f;
+  --sterk: #22392b; --sterk-i: #a9dcbd; --goed: #1f2a23; --goed-i: #b9d6c2; --aandacht: #3a3320; --aandacht-i: #ecd38e; --zorg: #3e252c; --zorg-i: #f4b3c1;
   --hw-rood: #ef6178; --hw-groen: #45b77a; --hw-oranje: #f19a3c;
 }
 
@@ -289,16 +289,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* C: strakke grijze tegels; enkel de vakken hebben kleur. Het huidige lesuur krijgt de kleur van zijn vak.
       De dag als gekleurde blokjes, even hoog als ze lang duren. Handgetekend cirkeltje rond de klok. */
-:root[data-richting="c"] .t-nu { background: var(--v3); }
-:root[data-richting="c"] .t-nu .materiaal { background: color-mix(in srgb, var(--tegel) 75%, transparent); }
-:root[data-richting="c"] .t-nu .veld { background: color-mix(in srgb, var(--pagina) 80%, transparent); border-color: transparent; }
-:root[data-richting="c"] .t-nu .vak { background: var(--tegel); }
-:root[data-richting="c"] .t-nu .voortgang { background: color-mix(in srgb, var(--inkt) 14%, transparent); }
+:root[data-richting="c"] .t-nu { --vaknu: var(--v3); background: linear-gradient(var(--vaknu) 0 10px, var(--pagina) 10px); box-shadow: inset 0 0 0 1.5px var(--lijn); padding-top: 24px; }
+:root[data-richting="c"] .t-nu .materiaal { background: var(--tegel); }
+:root[data-richting="c"][data-thema="donker"] .t-nu { --vaknu: #6b6240; }
+:root[data-richting="c"] .t-nu .fase { color: var(--inkt); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--vaknu); }
 :root[data-richting="c"] .t-nu .voortgang span { background: var(--inkt); }
-:root[data-richting="c"] .t-nu .fase { color: var(--inkt); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 :root[data-richting="c"] .lestitel { font-size: 2.6rem; }
-:root[data-richting="c"] .klok { position: relative; margin-bottom: 12px; }
-:root[data-richting="c"] .t-klok .klok::after { content: ""; position: absolute; inset: -12px -18px -10px; background: no-repeat center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 90' fill='none' stroke='%23e5831a' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M30 20 C70 4 150 6 182 30 C200 52 160 82 96 84 C40 86 6 66 14 44 C20 28 44 16 70 12'/%3E%3C/svg%3E"); pointer-events: none; }
 :root[data-richting="c"] .lijn { gap: 3px; }
 :root[data-richting="c"] .lijn li { background: var(--v1); border-radius: 8px; min-height: calc(var(--min, 50) * .9px); align-items: start; }
 :root[data-richting="c"] .lijn li.c2 { background: var(--v2); } :root[data-richting="c"] .lijn li.c3 { background: var(--v3); }
@@ -322,7 +318,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   <div class="groep" id="richtingen">
     <button data-r="a" aria-pressed="true">A · Schrift</button>
     <button data-r="b" aria-pressed="false">B · Speelplaats</button>
-    <button data-r="c" aria-pressed="false">C · Regenboog</button>
+    <button data-r="c" aria-pressed="false">C · Regenboog (aangepast)</button>
   </div>
   <div class="groep" id="themas">
     <button data-t="licht" aria-pressed="true">☀️ Licht</button>
@@ -495,7 +491,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 const UITLEG = {
   a: ["Schrift", "Je planner op papier. Koel, wit papier met een fijn stippenraster, inktblauwe tekst en zachte pastelvlakken. Eén streep markeerstift onder het lesuur van nu, een handgeschreven klok en een stukje washi-tape. Titels in Fraunces, tekst in Atkinson Hyperlegible (zoals nu, heel goed leesbaar)."],
   b: ["Speelplaats", "Zacht, rond en vrolijk, als stickers op de klaskast. Elke tegel heeft zijn eigen pastel (lavendel, mint, citroen, perzik) en een net-niet-ronde vorm. Knoppen met een stevige inktrand. Titels in Fredoka, tekst in Nunito."],
-  c: ["Regenboog", "Strakke bento op wit. De tegels zijn lichtgrijs; kleur komt enkel van de vakken. Het lesuur van nu kleurt in de kleur van zijn vak, en de dag staat als gekleurde blokjes die even hoog zijn als ze lang duren. Eén handgetekend cirkeltje rond de klok. Titels in Gabarito, tekst in Atkinson Hyperlegible."]
+  c: ["Regenboog", "Strakke bento op wit. De tegels zijn lichtgrijs; kleur komt enkel van de vakken. Het lesuur van nu is een witte tegel met een smalle band in de kleur van zijn vak, en de dag staat als zachte gekleurde blokjes die even hoog zijn als ze lang duren. Titels in Gabarito, tekst in Atkinson Hyperlegible."]
 };
 const html = document.documentElement;
 const lees = (k, s) => { try { return localStorage.getItem(k) || s; } catch (e) { return s; } };

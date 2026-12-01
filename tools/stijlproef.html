@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="nl" data-richting="a" data-thema="licht">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Coffee! stijlproef</title>
+<!-- Proefpagina voor een nieuwe stijl. Enkel verzonnen inhoud. Alles staat in Coffee! zelf (geen internet nodig). -->
+<style>
+/* ---------- Lettertypes (OFL, zelf gehost) ---------- */
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 400; src: url(../fonts/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Atkinson Hyperlegible"; font-weight: 700; src: url(../fonts/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fraunces"; font-weight: 600; src: url(stijlproef/fonts/fraunces-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fraunces"; font-weight: 700; src: url(stijlproef/fonts/fraunces-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Caveat"; font-weight: 500; src: url(stijlproef/fonts/caveat-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Caveat"; font-weight: 700; src: url(stijlproef/fonts/caveat-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fredoka"; font-weight: 500; src: url(stijlproef/fonts/fredoka-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fredoka"; font-weight: 600; src: url(stijlproef/fonts/fredoka-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 400; src: url(stijlproef/fonts/nunito-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 700; src: url(stijlproef/fonts/nunito-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Nunito"; font-weight: 800; src: url(stijlproef/fonts/nunito-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Gabarito"; font-weight: 600; src: url(stijlproef/fonts/gabarito-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Gabarito"; font-weight: 800; src: url(stijlproef/fonts/gabarito-latin-800-normal.woff2) format("woff2"); }
+
+/* =====================================================================
+   RICHTING A: "Schrift" – je planner op papier: ruitjes, inkt, markeerstift
+   ===================================================================== */
+:root[data-richting="a"] {
+  --kop: "Fraunces", Georgia, serif; --lees: "Atkinson Hyperlegible", system-ui, sans-serif; --hand: "Caveat", cursive;
+  --kop-gewicht: 700; --kop-spatie: -.015em;
+  --r: 12px; --r-klein: 8px;
+  --pagina: #f6f7f2; --tegel: #ffffff; --inkt: #1e2a45; --zacht: #56607a; --lijn: #dde1e6;
+  --accent: #2d4ba0; --op-accent: #ffffff;
+  --p1: #dce7f6; --p2: #ddeedf; --p3: #fbf0c4; --p4: #f8dde3;
+  --v1: #d3e2f7; --v2: #d5ebd7; --v3: #f7eab5; --v4: #f5d3dc; --v5: #e3dcf3; --v6: #f8dec9;
+  --markeer: #f5df6b; --stip: #d3d8d0;
+  --sterk: #cfe8d3; --sterk-i: #1d5a2c; --goed: #e6f2dd; --goed-i: #3c6330; --aandacht: #fbeab3; --aandacht-i: #6a4d00; --zorg: #f7d3d6; --zorg-i: #8c2331;
+  --hw-rood: #c93c4a; --hw-groen: #2f8a4f; --hw-oranje: #d9801c;
+}
+:root[data-richting="a"][data-thema="donker"] {
+  --pagina: #10151f; --tegel: #19202e; --inkt: #e6eaf3; --zacht: #a3acbf; --lijn: #2a3346;
+  --accent: #9db5f5; --op-accent: #10151f;
+  --p1: #1d2a44; --p2: #1c2e26; --p3: #302a16; --p4: #36212b;
+  --v1: #243557; --v2: #21382c; --v3: #3a331a; --v4: #432630; --v5: #2f2a4a; --v6: #42301f;
+  --markeer: rgba(245, 223, 107, .32); --stip: #1f2737;
+  --sterk: #1f3d27; --sterk-i: #a6e0b1; --goed: #22311f; --goed-i: #bcd9a8; --aandacht: #3d3314; --aandacht-i: #f3d77a; --zorg: #43202a; --zorg-i: #ffaeb8;
+  --hw-rood: #e0606c; --hw-groen: #4fb071; --hw-oranje: #eb9a3a;
+}
+
+/* =====================================================================
+   RICHTING B: "Speelplaats" – zacht, rond en vrolijk, als stickers op een kast
+   ===================================================================== */
+:root[data-richting="b"] {
+  --kop: "Fredoka", system-ui, sans-serif; --lees: "Nunito", system-ui, sans-serif; --hand: "Fredoka", sans-serif;
+  --kop-gewicht: 600; --kop-spatie: 0;
+  --r: 22px; --r-klein: 12px;
+  --pagina: #f3f1fa; --tegel: #ffffff; --inkt: #2a2440; --zacht: #625a7a; --lijn: #e2ddf0;
+  --accent: #6a4fc4; --op-accent: #ffffff;
+  --p1: #e7e1fa; --p2: #d3f1e4; --p3: #fff2b8; --p4: #ffe2d2;
+  --v1: #e2dafb; --v2: #cdeedf; --v3: #fff0ac; --v4: #ffd9c7; --v5: #d6e9ff; --v6: #ffd6e7;
+  --markeer: #fff2b8; --stip: transparent;
+  --sterk: #c9efd9; --sterk-i: #165c38; --goed: #e2f5e6; --goed-i: #36643f; --aandacht: #fff0b0; --aandacht-i: #6b4e00; --zorg: #ffd5d5; --zorg-i: #8f2424;
+  --hw-rood: #e0475a; --hw-groen: #2c9a5c; --hw-oranje: #ef8a1f;
+}
+:root[data-richting="b"][data-thema="donker"] {
+  --pagina: #15121d; --tegel: #201b2b; --inkt: #eeeaf8; --zacht: #aba3c2; --lijn: #322a44;
+  --accent: #b9a6f5; --op-accent: #15121d;
+  --p1: #2c2445; --p2: #1c3329; --p3: #353016; --p4: #3a2620;
+  --v1: #342a55; --v2: #1f3a2f; --v3: #3d3618; --v4: #432b20; --v5: #22314a; --v6: #44233a;
+  --markeer: #353016;
+  --sterk: #1d3d2b; --sterk-i: #a5e6c0; --goed: #1f2e23; --goed-i: #b8dcbe; --aandacht: #3d3416; --aandacht-i: #f5d978; --zorg: #452222; --zorg-i: #ffb1b1;
+  --hw-rood: #f06a7b; --hw-groen: #4fbf80; --hw-oranje: #f5a04a;
+}
+
+/* =====================================================================
+   RICHTING C: "Regenboog" – strakke bento, elk vak zijn eigen pastelkleur
+   ===================================================================== */
+:root[data-richting="c"] {
+  --kop: "Gabarito", system-ui, sans-serif; --lees: "Atkinson Hyperlegible", system-ui, sans-serif; --hand: "Caveat", cursive;
+  --kop-gewicht: 800; --kop-spatie: -.025em;
+  --r: 18px; --r-klein: 10px;
+  --pagina: #ffffff; --tegel: #f3f4f6; --inkt: #20242e; --zacht: #5a6070; --lijn: #e4e6ea;
+  --accent: #20242e; --op-accent: #ffffff;
+  --v1: #bfe3ff; --v2: #bfefd2; --v3: #ffe8a3; --v4: #ffc9d6; --v5: #dccbff; --v6: #ffd3b0;
+  --p1: var(--v1); --p2: var(--v2); --p3: var(--v3); --p4: var(--v4);
+  --markeer: #ffe8a3; --stip: transparent;
+  --sterk: #bfefd2; --sterk-i: #12552f; --goed: #e3f6e9; --goed-i: #2f5f3e; --aandacht: #ffe8a3; --aandacht-i: #634700; --zorg: #ffc9d6; --zorg-i: #86172f;
+  --hw-rood: #d93b55; --hw-groen: #23925a; --hw-oranje: #e5831a;
+}
+:root[data-richting="c"][data-thema="donker"] {
+  --pagina: #111318; --tegel: #1a1d24; --inkt: #eceef3; --zacht: #a5abb8; --lijn: #2b2f39;
+  --accent: #eceef3; --op-accent: #111318;
+  --v1: #1e3550; --v2: #1d3b2b; --v3: #3d3417; --v4: #46232e; --v5: #33284d; --v6: #45301f;
+  --markeer: #3d3417;
+  --sterk: #1d3b2b; --sterk-i: #9fe3b9; --goed: #1d2a22; --goed-i: #b4d9bf; --aandacht: #3d3417; --aandacht-i: #f7d77c; --zorg: #46232e; --zorg-i: #ffadbf;
+  --hw-rood: #ef6178; --hw-groen: #45b77a; --hw-oranje: #f19a3c;
+}
+
+/* ---------- Gemeenschappelijk ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--pagina); color: var(--inkt); font-family: var(--lees); font-size: 16px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased; transition: background-color .25s, color .25s; }
+h1, h2, h3, h4 { font-family: var(--kop); font-weight: var(--kop-gewicht); letter-spacing: var(--kop-spatie); line-height: 1.15; margin: 0; text-wrap: balance; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* Bediening van de proefpagina zelf (bewust neutraal) */
+.proefbalk { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 10px 16px;
+  background: #fff; color: #222; border-bottom: 1px solid #ddd; font: 14px/1.3 system-ui, sans-serif; }
+.proefbalk strong { font-size: 15px; margin-right: 4px; }
+.proefbalk .groep { display: flex; gap: 4px; flex-wrap: wrap; }
+.proefbalk button { border: 1px solid #ccc; background: #f7f7f7; border-radius: 8px; padding: 7px 12px; min-height: 36px; font-size: 14px; }
+.proefbalk button[aria-pressed="true"] { background: #222; color: #fff; border-color: #222; }
+.proefbalk .uitleg { color: #666; flex-basis: 100%; font-size: 13px; }
+@media (min-width: 900px) { .proefbalk .uitleg { flex-basis: auto; margin-left: auto; } }
+
+.kader { max-width: 1320px; margin: 0 auto; padding: 22px 18px 60px; }
+:root.gsm .kader { max-width: 400px; }
+.richtingkop { display: flex; gap: 18px; align-items: center; margin: 4px 0 18px; flex-wrap: wrap; }
+.richtingkop p { margin: 4px 0 0; color: var(--zacht); max-width: 62ch; }
+.richtingkop h1 { font-size: 2rem; }
+
+/* Pagina-achtergrond per richting */
+:root[data-richting="a"] body { background-image: radial-gradient(var(--stip) 1.2px, transparent 1.3px); background-size: 22px 22px; }
+
+/* ---------- Logo ---------- */
+.logo { display: inline-flex; align-items: center; gap: 10px; font-family: var(--kop); font-weight: var(--kop-gewicht); font-size: 1.35rem; letter-spacing: var(--kop-spatie); }
+.logo svg { flex: none; }
+.logo-groot svg { width: 96px; height: 96px; }
+.logo-a, .logo-b, .logo-c { display: none; }
+:root[data-richting="a"] .logo-a, :root[data-richting="b"] .logo-b, :root[data-richting="c"] .logo-c { display: inline; }
+
+/* ---------- App-kop ---------- */
+.app-kop { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 14px; border-radius: var(--r); background: var(--tegel); }
+.app-nav { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+.app-nav a { padding: 7px 13px; border-radius: 999px; color: var(--zacht); text-decoration: none; font-weight: 700; font-size: .95rem; }
+.app-nav a[aria-current] { background: var(--inkt); color: var(--pagina); }
+:root[data-richting="b"] .app-nav a[aria-current] { background: var(--p1); color: var(--inkt); box-shadow: inset 0 0 0 2px var(--inkt); }
+:root.gsm .app-nav { display: none; }
+
+/* ---------- Bento: het scherm Nu ---------- */
+.bento { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: dense; }
+.tegel { background: var(--tegel); border-radius: var(--r); padding: 16px 18px; min-width: 0; position: relative; }
+.t-dag { grid-column: span 3; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.t-klok { grid-column: span 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.t-nu { grid-column: span 3; grid-row: span 3; }
+.t-lijn { grid-column: span 1; grid-row: span 4; }
+.t-vergeet { grid-column: span 1; }
+.t-todo { grid-column: span 1; }
+.t-straks { grid-column: span 1; }
+@media (max-width: 1050px) {
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .t-dag { grid-column: span 2; } .t-klok { grid-column: span 2; } .t-nu { grid-column: span 2; grid-row: auto; } .t-lijn { grid-column: span 2; grid-row: auto; }
+}
+@media (max-width: 640px) { .bento { grid-template-columns: 1fr; } .bento > * { grid-column: auto !important; } }
+:root.gsm .bento { grid-template-columns: 1fr; } :root.gsm .bento > * { grid-column: auto !important; grid-row: auto !important; }
+
+.dagnaam { font-size: 1.9rem; }
+.dagsub { color: var(--zacht); margin-top: 4px; }
+.klok { font-family: var(--kop); font-weight: var(--kop-gewicht); font-size: 3rem; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.klein { color: var(--zacht); font-size: .9rem; }
+.hand { font-family: var(--hand); font-weight: 700; }
+
+/* het huidige lesuur */
+.nu-label { display: flex; align-items: center; gap: 8px; color: var(--zacht); font-weight: 700; margin-bottom: 10px; }
+.nu-label .hand { font-size: 1.35rem; color: var(--accent); }
+.lestitel { font-size: 2.1rem; margin: 6px 0 12px; position: relative; display: inline-block; }
+.tijdrij { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.tijd { font-family: var(--kop); font-weight: var(--kop-gewicht); font-variant-numeric: tabular-nums; color: var(--zacht); }
+.vak { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; padding: 2px 9px; border-radius: var(--r-klein); font-weight: 800; font-size: .85rem; color: var(--inkt); background: var(--v1); white-space: nowrap; }
+.vak.v1 { background: var(--v1); } .vak.v2 { background: var(--v2); } .vak.v3 { background: var(--v3); }
+.vak.v4 { background: var(--v4); } .vak.v5 { background: var(--v5); } .vak.v6 { background: var(--v6); }
+.vak.perm { background: transparent; box-shadow: inset 0 0 0 1.5px var(--zacht); }
+.voortgang { height: 8px; border-radius: 99px; background: var(--lijn); overflow: hidden; margin: 4px 0 14px; }
+.voortgang span { display: block; height: 100%; width: 70%; background: var(--accent); border-radius: 99px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; font-weight: 700; font-size: .88rem; }
+.chip.rood { background: var(--zorg); color: var(--zorg-i); }
+.chip.groen { background: var(--sterk); color: var(--sterk-i); }
+.lesraster { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 20px; margin-top: 12px; }
+@media (max-width: 760px) { .lesraster { grid-template-columns: 1fr; } }
+:root.gsm .lesraster { grid-template-columns: 1fr; }
+.regels h4 { font-size: 1.05rem; margin: 12px 0 4px; }
+.regels ul { margin: 0; padding-left: 20px; }
+.fase { font-weight: 700; margin: 8px 0 2px; color: var(--accent); }
+.materiaal { background: var(--p3); border-radius: var(--r-klein); padding: 12px 14px; align-self: start; }
+.materiaal h4 { margin: 0 0 6px; font-size: 1rem; }
+.materiaal ul { margin: 0; padding-left: 18px; }
+.linkchip { display: inline-flex; gap: 6px; align-items: center; padding: 2px 10px; border-radius: 999px; background: var(--tegel); color: var(--inkt); text-decoration: none; font-size: .9rem; font-weight: 700; }
+.notitie { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.veld { width: 100%; min-height: 42px; padding: 9px 12px; border-radius: var(--r-klein); border: 1.5px solid var(--lijn); background: var(--pagina); color: var(--inkt); font: inherit; }
+.veld::placeholder { color: var(--zacht); }
+
+/* tijdlijn van de dag */
+.t-lijn h3, .t-todo h3, .t-vergeet h3, .t-straks h3, .t-stempel h3 { font-size: 1.15rem; margin-bottom: 10px; }
+.lijn { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lijn li { display: grid; grid-template-columns: 46px auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 10px; border-radius: var(--r-klein); background: var(--pagina); font-size: .93rem; }
+.lijn li .titel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lijn li.pauze { background: transparent; padding: 2px 10px; color: var(--zacht); font-size: .85rem; grid-template-columns: 46px minmax(0, 1fr); }
+.lijn li.voorbij { opacity: .5; }
+.lijn li.bezig { background: var(--markeer); font-weight: 700; }
+.lijn li.perm { background: transparent; box-shadow: inset 0 0 0 1.5px var(--lijn); }
+.stip-rood { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--hw-rood); color: #fff; font-weight: 800; font-size: .72rem; }
+.stip-groen { color: var(--hw-groen); font-size: .8rem; }
+
+/* to-do's en herinneringen */
+.todo { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; }
+.todo input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+.todo.klaar span { text-decoration: line-through; color: var(--zacht); }
+.vergeet ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.vergeet li { display: flex; gap: 8px; align-items: baseline; }
+
+/* knoppen */
+.knop { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 8px 16px; border-radius: var(--r-klein); border: 0; background: var(--accent); color: var(--op-accent); font-weight: 800; font-size: .95rem; transition: transform .12s cubic-bezier(.23, 1, .32, 1); }
+.knop:active { transform: scale(.97); }
+.knop.tweede { background: transparent; color: var(--inkt); box-shadow: inset 0 0 0 1.5px var(--lijn); }
+:root[data-richting="b"] .knop { border-radius: 999px; box-shadow: inset 0 0 0 2px var(--inkt); }
+:root[data-richting="b"] .knop.tweede { background: var(--tegel); }
+
+/* ---------- Week ---------- */
+.sectiekop { font-size: 1.4rem; margin: 34px 0 12px; }
+.week { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .week { grid-template-columns: 1fr; } }
+:root.gsm .week { grid-template-columns: 1fr; }
+.wdag h3 { font-size: 1.1rem; margin: 0 0 8px; }
+.wdag.vandaag { outline: 2.5px solid var(--accent); }
+.wrij { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: var(--r-klein); background: var(--pagina); margin-bottom: 5px; font-size: .93rem; }
+.wrij .titel { flex: 1; min-width: 0; }
+.wrij.pauze { background: transparent; padding: 1px 10px; color: var(--zacht); font-size: .85rem; }
+
+/* ---------- Onderdelen ---------- */
+.onderdelen { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.niveaus { display: flex; flex-wrap: wrap; gap: 6px; }
+.niveau { display: inline-flex; align-items: center; gap: 5px; padding: 3px 11px; border-radius: 999px; font-weight: 800; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.n-sterk { background: var(--sterk); color: var(--sterk-i); } .n-goed { background: var(--goed); color: var(--goed-i); }
+.n-aandacht { background: var(--aandacht); color: var(--aandacht-i); } .n-zorg { background: var(--zorg); color: var(--zorg-i); }
+.n-geen { background: var(--pagina); color: var(--zacht); }
+.hw { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; }
+.hw-i { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
+.bol { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #fff; font-weight: 800; }
+.bol.r { background: var(--hw-rood); } .bol.g { background: var(--hw-groen); } .bol.o { background: var(--hw-oranje); }
+.stempelrij { display: flex; gap: 4px; flex-wrap: wrap; }
+.stempelrij i { width: 22px; height: 22px; border-radius: 50%; background: var(--lijn); display: inline-grid; place-items: center; font-style: normal; font-size: .75rem; }
+.stempelrij i.vol { background: var(--p4); }
+.stempelrij i.snoep { box-shadow: inset 0 0 0 2px var(--zacht); }
+.pion { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--p2); font-size: 1.5rem; }
+.palet { display: flex; gap: 6px; flex-wrap: wrap; }
+.palet span { width: 44px; height: 44px; border-radius: var(--r-klein); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .25); }
+.letterproef .groot { font-family: var(--kop); font-weight: var(--kop-gewicht); font-size: 2.4rem; letter-spacing: var(--kop-spatie); line-height: 1.1; }
+
+/* =====================================================================
+   Eigen accenten per richting (de "handgetekende" toets, telkens één ding)
+   ===================================================================== */
+/* A: markeerstift onder de lestitel, washi-tape op de tegel, kleuren als potloodlijn */
+:root[data-richting="a"] .lestitel { background: linear-gradient(transparent 56%, var(--markeer) 56%, var(--markeer) 90%, transparent 90%); padding: 0 4px; margin-left: -4px; border-radius: 2px; }
+:root[data-richting="a"] .t-nu::before { content: ""; position: absolute; top: -9px; left: 38px; width: 92px; height: 22px; background: var(--p1); opacity: .9; transform: rotate(-3deg); border-radius: 2px; }
+:root[data-richting="a"] .t-nu { background: var(--tegel); }
+:root[data-richting="a"] .t-lijn { background: var(--p1); }
+:root[data-richting="a"] .t-lijn li { background: var(--tegel); }
+:root[data-richting="a"] .t-todo { background: var(--p2); }
+:root[data-richting="a"] .t-vergeet { background: var(--p4); }
+:root[data-richting="a"] .t-straks { background: var(--p3); }
+:root[data-richting="a"] .t-klok .klok { font-family: var(--hand); font-size: 3.6rem; }
+:root[data-richting="a"] .wrij { border-left: 4px solid var(--v1); border-radius: 4px var(--r-klein) var(--r-klein) 4px; background: var(--tegel); }
+:root[data-richting="a"] .wrij.c2 { border-left-color: var(--v2); } :root[data-richting="a"] .wrij.c3 { border-left-color: var(--v3); }
+:root[data-richting="a"] .wrij.c4 { border-left-color: var(--v4); } :root[data-richting="a"] .wrij.c5 { border-left-color: var(--v5); }
+:root[data-richting="a"] .wrij.pauze { border-left: 0; background: transparent; }
+:root[data-richting="a"] .wdag { background: color-mix(in srgb, var(--tegel) 55%, transparent); }
+
+/* B: stickers met een zachte, net-niet-ronde vorm; elke tegel een eigen pastel */
+:root[data-richting="b"] .tegel { border-radius: 26px 20px 28px 18px / 20px 28px 18px 26px; }
+:root[data-richting="b"] .t-dag { background: var(--p1); }
+:root[data-richting="b"] .t-klok { background: var(--p3); }
+:root[data-richting="b"] .t-lijn { background: var(--p2); }
+:root[data-richting="b"] .t-lijn li { background: color-mix(in srgb, var(--tegel) 70%, transparent); }
+:root[data-richting="b"] .t-todo { background: var(--p4); }
+:root[data-richting="b"] .t-vergeet { background: var(--tegel); box-shadow: inset 0 0 0 2.5px var(--hw-rood); }
+:root[data-richting="b"] .t-straks { background: var(--p1); }
+:root[data-richting="b"] .vak { border-radius: 999px; }
+:root[data-richting="b"] .nu-label::after { content: ""; width: 22px; height: 22px; background: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2b705' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3'/%3E%3C/svg%3E"); }
+:root[data-richting="b"] .lijn li.bezig { background: var(--tegel); box-shadow: inset 0 0 0 2.5px var(--inkt); }
+:root[data-richting="b"] .wdag { background: var(--tegel); }
+:root[data-richting="b"] .wrij { background: var(--v1); border-radius: 14px; }
+:root[data-richting="b"] .wrij.c2 { background: var(--v2); } :root[data-richting="b"] .wrij.c3 { background: var(--v3); }
+:root[data-richting="b"] .wrij.c4 { background: var(--v4); } :root[data-richting="b"] .wrij.c5 { background: var(--v5); }
+:root[data-richting="b"] .wrij.pauze { background: transparent; }
+:root[data-richting="b"] .wrij .vak { background: var(--tegel); }
+
+/* C: strakke grijze tegels; enkel de vakken hebben kleur. Het huidige lesuur krijgt de kleur van zijn vak.
+      De dag als gekleurde blokjes, even hoog als ze lang duren. Handgetekend cirkeltje rond de klok. */
+:root[data-richting="c"] .t-nu { background: var(--v3); }
+:root[data-richting="c"] .t-nu .materiaal { background: color-mix(in srgb, var(--tegel) 75%, transparent); }
+:root[data-richting="c"] .t-nu .veld { background: color-mix(in srgb, var(--pagina) 80%, transparent); border-color: transparent; }
+:root[data-richting="c"] .t-nu .vak { background: var(--tegel); }
+:root[data-richting="c"] .t-nu .voortgang { background: color-mix(in srgb, var(--inkt) 14%, transparent); }
+:root[data-richting="c"] .t-nu .voortgang span { background: var(--inkt); }
+:root[data-richting="c"] .t-nu .fase { color: var(--inkt); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+:root[data-richting="c"] .lestitel { font-size: 2.6rem; }
+:root[data-richting="c"] .klok { position: relative; margin-bottom: 12px; }
+:root[data-richting="c"] .t-klok .klok::after { content: ""; position: absolute; inset: -12px -18px -10px; background: no-repeat center / 100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 90' fill='none' stroke='%23e5831a' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M30 20 C70 4 150 6 182 30 C200 52 160 82 96 84 C40 86 6 66 14 44 C20 28 44 16 70 12'/%3E%3C/svg%3E"); pointer-events: none; }
+:root[data-richting="c"] .lijn { gap: 3px; }
+:root[data-richting="c"] .lijn li { background: var(--v1); border-radius: 8px; min-height: calc(var(--min, 50) * .9px); align-items: start; }
+:root[data-richting="c"] .lijn li.c2 { background: var(--v2); } :root[data-richting="c"] .lijn li.c3 { background: var(--v3); }
+:root[data-richting="c"] .lijn li.c4 { background: var(--v4); } :root[data-richting="c"] .lijn li.c5 { background: var(--v5); }
+:root[data-richting="c"] .lijn li.pauze { background: transparent; min-height: 0; }
+:root[data-richting="c"] .lijn li.perm { background: var(--pagina); }
+:root[data-richting="c"] .lijn li.bezig { box-shadow: inset 0 0 0 2.5px var(--inkt); }
+:root[data-richting="c"] .lijn li .vak { background: color-mix(in srgb, var(--pagina) 70%, transparent); }
+:root[data-richting="c"] .wrij { background: var(--v1); }
+:root[data-richting="c"] .wrij.c2 { background: var(--v2); } :root[data-richting="c"] .wrij.c3 { background: var(--v3); }
+:root[data-richting="c"] .wrij.c4 { background: var(--v4); } :root[data-richting="c"] .wrij.c5 { background: var(--v5); }
+:root[data-richting="c"] .wrij.pauze { background: transparent; }
+:root[data-richting="c"] .wrij .vak { background: color-mix(in srgb, var(--pagina) 70%, transparent); }
+:root[data-richting="c"] .app-kop { background: transparent; padding-left: 0; padding-right: 0; }
+</style>
+</head>
+<body>
+
+<div class="proefbalk" role="region" aria-label="Bediening van de proefpagina">
+  <strong>Stijlproef</strong>
+  <div class="groep" id="richtingen">
+    <button data-r="a" aria-pressed="true">A · Schrift</button>
+    <button data-r="b" aria-pressed="false">B · Speelplaats</button>
+    <button data-r="c" aria-pressed="false">C · Regenboog</button>
+  </div>
+  <div class="groep" id="themas">
+    <button data-t="licht" aria-pressed="true">☀️ Licht</button>
+    <button data-t="donker" aria-pressed="false">🌙 Donker</button>
+  </div>
+  <div class="groep"><button id="gsm" aria-pressed="false">📱 Gsm-breedte</button></div>
+  <span class="uitleg">Voorbeeld met verzonnen inhoud. Wissel tussen de richtingen en de thema's.</span>
+</div>
+
+<div class="kader">
+  <header class="richtingkop">
+    <div class="logo logo-groot" aria-hidden="true">
+      <!-- A: lijntekening in inkt met een vlek markeerstift -->
+      <svg class="logo-a" viewBox="0 0 96 96" fill="none">
+        <ellipse cx="44" cy="58" rx="34" ry="22" fill="var(--markeer)" transform="rotate(-8 44 58)"/>
+        <path d="M22 44 C22 66 30 76 44 76 C58 76 66 66 66 44 Z" fill="var(--tegel)" stroke="var(--inkt)" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M66 50 C78 49 80 64 65 65" stroke="var(--inkt)" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M18 81 C32 85 58 85 72 80" stroke="var(--inkt)" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M37 36 C33 30 41 26 37 18 M50 36 C46 30 54 26 50 18" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <!-- B: rond kopje als sticker, met een vrolijk stoomkrulletje -->
+      <svg class="logo-b" viewBox="0 0 96 96" fill="none">
+        <rect x="6" y="6" width="84" height="84" rx="30" fill="var(--p1)"/>
+        <path d="M24 42 H66 V56 C66 68 58 74 45 74 C32 74 24 68 24 56 Z" fill="var(--accent)"/>
+        <path d="M66 47 C79 47 79 63 65 63" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <circle cx="38" cy="56" r="2.6" fill="var(--op-accent)"/><circle cx="52" cy="56" r="2.6" fill="var(--op-accent)"/>
+        <path d="M39 62 C42 65 48 65 51 62" stroke="var(--op-accent)" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M40 34 C36 28 46 25 42 18 M52 34 C48 28 58 25 54 18" stroke="var(--inkt)" stroke-width="3.4" stroke-linecap="round"/>
+      </svg>
+      <!-- C: een bento-blokje van vier vakken; in één vak staat het kopje -->
+      <svg class="logo-c" viewBox="0 0 96 96" fill="none">
+        <rect x="6" y="6" width="40" height="52" rx="12" fill="var(--v3)"/>
+        <rect x="50" y="6" width="40" height="28" rx="12" fill="var(--v4)"/>
+        <rect x="50" y="38" width="40" height="52" rx="12" fill="var(--v1)"/>
+        <rect x="6" y="62" width="40" height="28" rx="12" fill="var(--v2)"/>
+        <path d="M14 26 H36 V36 C36 44 31 48 25 48 C19 48 14 44 14 36 Z" fill="var(--inkt)"/>
+        <path d="M36 30 C43 30 43 40 36 40" stroke="var(--inkt)" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M22 21 C20 18 25 16 23 12 M29 21 C27 18 32 16 30 12" stroke="var(--inkt)" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <h1 id="richtingnaam">Schrift</h1>
+      <p id="richtinguitleg"></p>
+    </div>
+  </header>
+
+  <!-- de app zelf -->
+  <div class="app-kop">
+    <span class="logo" aria-label="Coffee!">
+      <svg class="logo-a" width="34" height="34" viewBox="0 0 96 96" fill="none" aria-hidden="true"><ellipse cx="44" cy="58" rx="34" ry="22" fill="var(--markeer)" transform="rotate(-8 44 58)"/><path d="M22 44 C22 66 30 76 44 76 C58 76 66 66 66 44 Z" fill="var(--tegel)" stroke="var(--inkt)" stroke-width="5" stroke-linejoin="round"/><path d="M66 50 C78 49 80 64 65 65" stroke="var(--inkt)" stroke-width="5" stroke-linecap="round"/><path d="M37 36 C33 30 41 26 37 18 M50 36 C46 30 54 26 50 18" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/></svg>
+      <svg class="logo-b" width="34" height="34" viewBox="0 0 96 96" fill="none" aria-hidden="true"><rect x="6" y="6" width="84" height="84" rx="30" fill="var(--p1)"/><path d="M24 42 H66 V56 C66 68 58 74 45 74 C32 74 24 68 24 56 Z" fill="var(--accent)"/><path d="M66 47 C79 47 79 63 65 63" stroke="var(--accent)" stroke-width="7" stroke-linecap="round"/><path d="M40 34 C36 28 46 25 42 18 M52 34 C48 28 58 25 54 18" stroke="var(--inkt)" stroke-width="5" stroke-linecap="round"/></svg>
+      <svg class="logo-c" width="34" height="34" viewBox="0 0 96 96" fill="none" aria-hidden="true"><rect x="6" y="6" width="40" height="52" rx="12" fill="var(--v3)"/><rect x="50" y="6" width="40" height="28" rx="12" fill="var(--v4)"/><rect x="50" y="38" width="40" height="52" rx="12" fill="var(--v1)"/><rect x="6" y="62" width="40" height="28" rx="12" fill="var(--v2)"/><path d="M14 26 H36 V36 C36 44 31 48 25 48 C19 48 14 44 14 36 Z" fill="var(--inkt)"/></svg>
+      Coffee!
+    </span>
+    <nav class="app-nav" aria-label="Voorbeeldmenu">
+      <a href="#" aria-current="page">Nu</a><a href="#">Week</a><a href="#">To-do</a><a href="#">Huiswerk</a><a href="#">Stempels</a><a href="#">Evaluatie</a><a href="#">Doelen</a><a href="#">GWP</a>
+    </nav>
+  </div>
+
+  <main class="bento" aria-label="Voorbeeld van het scherm Nu">
+    <section class="tegel t-dag">
+      <div><h2 class="dagnaam">Dinsdag 1 december</h2><div class="dagsub">Week 30 november · 6 lessen, 1 permanentie</div></div>
+    </section>
+    <section class="tegel t-klok" aria-label="Klok"><div class="klok">09:45</div><div class="klein">nog 35 min in deze les</div></section>
+
+    <article class="tegel t-nu">
+      <div class="nu-label"><span class="hand">Nu bezig</span></div>
+      <div class="tijdrij"><span class="tijd">09:30–10:20</span><span class="vak v3">W</span><span class="chip rood">! Toets splitsen afnemen</span><button class="knop tweede" style="margin-left:auto">✏️ Bewerken</button></div>
+      <h2 class="lestitel">WK2, blok 2 les 11</h2>
+      <div class="voortgang" aria-hidden="true"><span></span></div>
+      <div class="notitie">📝 <input class="veld" placeholder="Notitie voor de volgende les, bv. afgewerkt tot oef. 7" aria-label="Notitie"></div>
+      <div class="lesraster">
+        <div class="regels">
+          <h4>Doelen</h4><ul><li>Ik kan splitsen tot 10.</li></ul>
+          <h4>Verloop</h4>
+          <div class="fase">Inl</div><ul><li>Splitshuisjes met MAB</li></ul>
+          <div class="fase">Kern</div><ul><li>Oefeningen werkboek p. 52</li><li>Extra: splitsen met tikkers</li></ul>
+          <div class="fase">Slot</div><ul><li>Exit ticket</li></ul>
+        </div>
+        <aside class="materiaal"><h4>🎒 Materiaal</h4><ul><li>MAB-materiaal</li><li><a class="linkchip" href="#">▶️ Splitsspel</a></li></ul></aside>
+      </div>
+    </article>
+
+    <section class="tegel t-lijn">
+      <h3>Vandaag</h3>
+      <ol class="lijn">
+        <li class="pauze voorbij" style="--min:40"><span class="tijd">08:00</span><span class="titel">Zachte landing</span></li>
+        <li class="voorbij c1" style="--min:50"><span class="tijd">08:40</span><span class="vak v1">T</span><span class="titel">VLL kern 7 dag 11</span><span class="stip-groen" aria-label="Therapie">●</span></li>
+        <li class="bezig c3" style="--min:50"><span class="tijd">09:30</span><span class="vak v3">W</span><span class="titel">WK2, blok 2 les 11</span><span class="stip-rood" aria-label="Herinnering">!</span></li>
+        <li class="pauze" style="--min:15"><span class="tijd">10:20</span><span class="titel">Speeltijd · bewaking</span></li>
+        <li class="c2" style="--min:50"><span class="tijd">10:35</span><span class="vak v2">WO</span><span class="titel">Thema 3: de herfst in het bos</span><span></span></li>
+        <li class="perm" style="--min:50"><span class="tijd">11:25</span><span class="vak perm">P</span><span class="titel">Correctiewerk</span><span></span></li>
+        <li class="pauze" style="--min:60"><span class="tijd">12:15</span><span class="titel">Middagpauze</span></li>
+        <li class="c4" style="--min:50"><span class="tijd">13:15</span><span class="vak v4">Func. T</span><span class="titel">Boodschappenlijstje</span><span></span></li>
+        <li class="perm" style="--min:50"><span class="tijd">14:05</span><span class="vak perm">½ P</span><span class="titel">Permanentie</span><span></span></li>
+        <li class="c5" style="--min:35"><span class="tijd">14:55</span><span class="vak v5">SOVA</span><span class="titel">Samen spelen, samen delen</span><span></span></li>
+      </ol>
+    </section>
+
+    <section class="tegel t-vergeet vergeet">
+      <h3>Niet vergeten</h3>
+      <ul><li><span class="stip-rood" aria-hidden="true">!</span><span><span class="tijd">09:30</span> Toets splitsen afnemen</span></li><li><span class="stip-rood" aria-hidden="true">!</span><span><span class="tijd">10:20</span> Bewaking speelplaats</span></li></ul>
+    </section>
+    <section class="tegel t-todo">
+      <h3>To-do's vandaag <span class="klein">1 van 2 klaar</span></h3>
+      <label class="todo"><input type="checkbox" checked><span>Kopies werkblad ui maken</span></label>
+      <label class="todo"><input type="checkbox"><span>Toetsen splitsen verbeteren <span class="klein">11:25 P</span></span></label>
+    </section>
+    <section class="tegel t-straks">
+      <h3>Straks om 10:35</h3>
+      <div class="tijdrij"><span class="vak v2">WO</span><strong>Thema 3: de herfst in het bos</strong></div>
+      <p class="klein" style="margin:6px 0 0">Vorige keer: afgewerkt tot de zoekkaart.</p>
+    </section>
+  </main>
+
+  <h2 class="sectiekop">Week</h2>
+  <div class="week">
+    <section class="tegel wdag"><h3>Maandag 30 november</h3>
+      <div class="wrij pauze"><span class="tijd">08:00</span><span class="titel">Zachte landing</span></div>
+      <div class="wrij c1"><span class="tijd">08:40</span><span class="vak v1">T</span><span class="titel">VLL kern 7 dag 10</span></div>
+      <div class="wrij c3"><span class="tijd">09:30</span><span class="vak v3">W</span><span class="titel">WK2, blok 2 les 10</span></div>
+      <div class="wrij pauze"><span class="tijd">10:20</span><span class="titel">Speeltijd</span></div>
+      <div class="wrij c2"><span class="tijd">10:35</span><span class="vak v2">WO</span><span class="titel">Thema 3 les 10</span><span class="stip-groen" aria-label="Therapie">●</span></div>
+    </section>
+    <section class="tegel wdag vandaag"><h3>Dinsdag 1 december</h3>
+      <div class="wrij pauze"><span class="tijd">08:00</span><span class="titel">Zachte landing</span></div>
+      <div class="wrij c1"><span class="tijd">08:40</span><span class="vak v1">T</span><span class="titel">VLL kern 7 dag 11</span></div>
+      <div class="wrij c3"><span class="tijd">09:30</span><span class="vak v3">W</span><span class="titel"><strong>WK2, blok 2 les 11</strong></span><span class="stip-rood" aria-label="Herinnering">!</span></div>
+      <div class="wrij pauze"><span class="tijd">10:20</span><span class="titel">Speeltijd · bewaking</span></div>
+      <div class="wrij c2"><span class="tijd">10:35</span><span class="vak v2">WO</span><span class="titel">Thema 3 les 11</span></div>
+    </section>
+    <section class="tegel wdag"><h3>Woensdag 2 december</h3>
+      <div class="wrij pauze"><span class="tijd">08:00</span><span class="titel">Zachte landing</span></div>
+      <div class="wrij c1"><span class="tijd">08:40</span><span class="vak v1">T</span><span class="titel">VLL kern 7 dag 12</span></div>
+      <div class="wrij c3"><span class="tijd">09:30</span><span class="vak v3">W</span><span class="titel">WK2, blok 2 les 12</span></div>
+      <div class="wrij pauze"><span class="tijd">10:20</span><span class="titel">Speeltijd</span></div>
+      <div class="wrij c5"><span class="tijd">11:25</span><span class="vak v5">GO</span><span class="titel">Sint-Maarten</span></div>
+    </section>
+  </div>
+
+  <h2 class="sectiekop">Onderdelen</h2>
+  <div class="onderdelen">
+    <section class="tegel"><h3 style="font-size:1.1rem;margin-bottom:10px">Evaluatie</h3>
+      <div class="niveaus"><span class="niveau n-sterk">★ Sterk 86%</span><span class="niveau n-goed">✓ Goed 72%</span><span class="niveau n-aandacht">⚠ Aandacht 58%</span><span class="niveau n-zorg">! Zorg 41%</span><span class="niveau n-geen">a / v</span></div>
+    </section>
+    <section class="tegel"><h3 style="font-size:1.1rem;margin-bottom:10px">Huiswerk</h3>
+      <div class="hw"><span class="hw-i"><span class="bol r" aria-hidden="true"></span> Open</span><span class="hw-i"><span class="bol g" aria-hidden="true">✓</span> Ingediend</span><span class="hw-i"><span class="bol o" aria-hidden="true">L</span> Te laat</span></div>
+    </section>
+    <section class="tegel t-stempel"><h3>Stempelkaart</h3>
+      <div style="display:flex;gap:12px;align-items:center"><span class="pion" aria-hidden="true">🦊</span><div><strong>Fien</strong><div class="klein">23 van 60 · nog 2 tot een snoepje</div></div></div>
+      <div class="stempelrij" style="margin-top:10px" aria-hidden="true"><i class="vol">★</i><i class="vol">★</i><i class="vol">★</i><i class="vol">★</i><i class="vol snoep">🍬</i><i class="vol">★</i><i class="vol">★</i><i class="vol">★</i><i></i><i class="snoep"></i><i></i><i></i></div>
+    </section>
+    <section class="tegel"><h3 style="font-size:1.1rem;margin-bottom:10px">Knoppen en velden</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="knop">＋ Nieuwe toets</button><button class="knop tweede">Annuleren</button></div>
+      <input class="veld" placeholder="Wat moet je nog doen of onthouden?" aria-label="Voorbeeldveld">
+    </section>
+    <section class="tegel"><h3 style="font-size:1.1rem;margin-bottom:10px">Kleuren</h3>
+      <div class="palet" aria-hidden="true"><span style="background:var(--pagina)"></span><span style="background:var(--tegel)"></span><span style="background:var(--inkt)"></span><span style="background:var(--accent)"></span><span style="background:var(--v1)"></span><span style="background:var(--v2)"></span><span style="background:var(--v3)"></span><span style="background:var(--v4)"></span><span style="background:var(--v5)"></span><span style="background:var(--v6)"></span></div>
+    </section>
+    <section class="tegel letterproef"><h3 style="font-size:1.1rem;margin-bottom:6px">Lettertypes</h3>
+      <div class="groot">Ik kan splitsen tot 10</div>
+      <p style="margin:6px 0 0">Gewone tekst: lesonderwerpen, doelen en to-do's lees je in dit lettertype.</p>
+      <p class="hand" style="margin:4px 0 0;font-size:1.4rem">Handgeschreven accent: nog 35 min</p>
+    </section>
+  </div>
+</div>
+
+<script>
+// Enkel voor deze proefpagina: wisselen tussen richtingen, thema's en gsm-breedte
+const UITLEG = {
+  a: ["Schrift", "Je planner op papier. Koel, wit papier met een fijn stippenraster, inktblauwe tekst en zachte pastelvlakken. Eén streep markeerstift onder het lesuur van nu, een handgeschreven klok en een stukje washi-tape. Titels in Fraunces, tekst in Atkinson Hyperlegible (zoals nu, heel goed leesbaar)."],
+  b: ["Speelplaats", "Zacht, rond en vrolijk, als stickers op de klaskast. Elke tegel heeft zijn eigen pastel (lavendel, mint, citroen, perzik) en een net-niet-ronde vorm. Knoppen met een stevige inktrand. Titels in Fredoka, tekst in Nunito."],
+  c: ["Regenboog", "Strakke bento op wit. De tegels zijn lichtgrijs; kleur komt enkel van de vakken. Het lesuur van nu kleurt in de kleur van zijn vak, en de dag staat als gekleurde blokjes die even hoog zijn als ze lang duren. Eén handgetekend cirkeltje rond de klok. Titels in Gabarito, tekst in Atkinson Hyperlegible."]
+};
+const html = document.documentElement;
+const lees = (k, s) => { try { return localStorage.getItem(k) || s; } catch (e) { return s; } };
+const zet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* niet erg */ } };
+function toon() {
+  const r = html.dataset.richting, t = html.dataset.thema;
+  document.querySelectorAll("#richtingen button").forEach(b => b.setAttribute("aria-pressed", b.dataset.r === r));
+  document.querySelectorAll("#themas button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
+  document.getElementById("gsm").setAttribute("aria-pressed", html.classList.contains("gsm"));
+  document.getElementById("richtingnaam").textContent = UITLEG[r][0];
+  document.getElementById("richtinguitleg").textContent = UITLEG[r][1];
+}
+html.dataset.richting = lees("proef_richting", "a");
+html.dataset.thema = lees("proef_thema", matchMedia("(prefers-color-scheme: dark)").matches ? "donker" : "licht");
+const q = new URLSearchParams(location.search);
+if (q.get("r")) html.dataset.richting = q.get("r");
+if (q.get("t")) html.dataset.thema = q.get("t");
+if (q.get("gsm")) html.classList.add("gsm");
+document.querySelectorAll("#richtingen button").forEach(b => b.addEventListener("click", () => { html.dataset.richting = b.dataset.r; zet("proef_richting", b.dataset.r); toon(); }));
+document.querySelectorAll("#themas button").forEach(b => b.addEventListener("click", () => { html.dataset.thema = b.dataset.t; zet("proef_thema", b.dataset.t); toon(); }));
+document.getElementById("gsm").addEventListener("click", () => { html.classList.toggle("gsm"); toon(); });
+toon();
+</script>
+</body>
+</html>

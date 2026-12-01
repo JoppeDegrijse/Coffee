@@ -1,0 +1,138 @@
+# Coffee! – instructies voor Claude
+
+Coffee! is een persoonlijke webapp van Joppe (leerkracht, buitengewoon onderwijs) om zijn dagelijkse
+lesadministratie te beheren: weekagenda uit Google Docs, to-do's, evaluatie, huiswerk, doelen,
+stempelkaart en GWP. Joppe is **de enige gebruiker** en geen programmeur: leg wijzigingen uit in gewoon
+Nederlands (Vlaams), zonder vakjargon. Alle tekst in de app is Nederlands (nl-BE).
+
+Online: https://joppedegrijse.github.io/Coffee/ (GitHub Pages vanaf `main`).
+
+## Werkwijze (altijd)
+
+1. **Begin met `git pull`.** Er wordt soms vanuit meerdere sessies aan de repo gewerkt. Wordt een push
+   geweigerd: `git pull --rebase origin main`, conflicten oplossen, opnieuw pushen.
+2. **Vóór elke commit die app-bestanden wijzigt: `python3 tools/sw_bijwerken.py`.** Dat werkt de
+   bestandslijst en de versie (hash) in `sw.js` bij. Zonder die stap krijgt Joppe de nieuwe versie niet,
+   want de app laadt zijn code uit de cache. (Een git-hook hiervoor werd niet toegelaten; manueel doen.)
+   Nieuwe bestanden in `css/`, `js/`, `js/vendor/`, `fonts/` of `icons/` komen er vanzelf bij.
+3. **Rechtstreeks op `main` committen en pushen** mag (enige gebruiker, zo gaat het meteen live).
+   Geen branches of pull requests nodig, tenzij Joppe erom vraagt.
+4. Commitberichten in het Nederlands, kort en beschrijvend.
+5. **Test met verzonnen namen en een nagebootste agenda.** Na de push: zeg Joppe dat hij in Coffee! op
+   "☕ Klik om de nieuwe versie van Coffee! te laden" moet klikken, en wat hij precies moet testen.
+6. Twijfel over een ontwerpkeuze? Vraag het Joppe eerst, met 2–3 concrete opties.
+
+## Privacy – topprioriteit, nooit van afwijken
+
+- **Geen AI in Coffee!** en geen eigen of externe server. De browser praat rechtstreeks met Google
+  (aanmelden, Drive API, Docs API). Coffee! stuurt nooit iets naar Claude of een andere partij.
+- **Deze repo is openbaar.** Er komen nooit namen in (geen leerlingen, geen collega's), geen scores,
+  geen map-ID's, geen client-ID, geen namen van gedeelde drives, en niet de leerlijn van school.
+  Controleer dit bij elke commit (ook in testbestanden en voorbeelddata).
+- **Content-Security-Policy** in `index.html`: enkel verbinden met `www.googleapis.com`,
+  `docs.googleapis.com` en `accounts.google.com/gsi`; scripts enkel van Coffee! zelf + Google-aanmelden.
+  Nooit versoepelen zonder uitdrukkelijke toestemming van Joppe.
+- **Alles zelf gehost:** lettertypes (OFL) in `fonts/`, JSZip (MIT) in `js/vendor/`. Geen CDN,
+  geen Google Fonts, geen analytics, geen externe bibliotheken via internet.
+- **Service worker** bewaart enkel eigen code; verzoeken naar Google gaan altijd rechtstreeks en
+  worden nooit gecachet.
+- **Afmelden** trekt de Google-sleutel in en wist alle lokale gegevens (gegevens, leerlijn,
+  sluimerkopie van de agenda). Enkel instellingen blijven staan.
+- In gesprekken: Joppe deelt geen echte namen of scores. Vraag er ook nooit om; werk met testnamen.
+
+## Architectuur
+
+Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScript-bestanden.
+
+| Bestand | Rol |
+|---|---|
+| `index.html` | pagina + CSP |
+| `manifest.webmanifest`, `sw.js`, `icons/` | installeerbare app, cache van eigen code |
+| `css/app.css` | volledige opmaak (thema's latte/espresso) |
+| `js/app.js` | schermen en interactie |
+| `js/google.js` | aanmelden (OAuth) + Drive/Docs-verzoeken |
+| `js/parser.js` | weekagenda uitlezen (Google Docs én Word .docx via JSZip) |
+| `js/weken.js` | datumlogica (weken, maandmappen, periodes) |
+| `js/bewerken.js` | lesuur ↔ invulvelden ↔ Docs-opdrachten (terugschrijven) |
+| `js/todo.js` | to-do's, planmomenten, samenvoegen |
+| `js/notities.js` | notities voor de volgende les |
+| `js/gegevens.js` | eigen gegevens laden/bewaren/samenvoegen |
+| `js/evaluatie.js` | leerlingen, toetsen, punten, niveaus, klasoverzicht, woordleestoetsen |
+| `js/huiswerk.js` | huiswerkrooster |
+| `js/doelen.js` | leerlijn zoeken, thema's, dekking, kopiëren |
+| `js/stempels.js` | stempelkaart |
+| `js/gwp.js` | groepswerkplan: samenvatting per vak per periode |
+| `js/thema-vroeg.js` | thema zetten vóór het laden (geen flits) |
+| `tools/leerlijn_omzetten.py` | pdf van de leerlijn → json (resultaat NIET in de repo) |
+| `tools/sw_bijwerken.py` | versie + bestandslijst in `sw.js` |
+| `test.html` | verbindingstest |
+
+### Gegevens
+- **Bron van de agenda = Google Docs** op de schooldrive. Coffee! leest het document en schrijft per cel
+  terug (Vak / Inhoud / Materiaal van één lesuur). Enkel gewijzigde cellen herschrijven; vóór opslaan het
+  document opnieuw lezen en niets overschrijven als het lesuur intussen gewijzigd is (+ revisiecontrole).
+- **Eigen gegevens** (to-do's, leerlingen, toetsen, notities, huiswerk, thema's, stempels, gedeelde
+  instellingen) staan in Mijn Drive, map "Coffee!", bestand **"Coffee! gegevens.json"**. De leerlijn
+  staat er als **"Coffee! leerlijn WO.json"**.
+- **Samenvoegen laptop ↔ gsm:** per item wint de laatste wijziging; verwijderen wordt als "verwijderd"
+  bijgehouden en na 60 dagen opgeruimd. Nieuwe lijsten in het gegevensbestand moeten hier ook in mee.
+- **Instellingen per toestel** (client-ID, agendamap, zwemritme, thema, avondblok, grenzen, bouw,
+  GWP-vinkjes …) staan in localStorage. De code bevat geen gegevens of ID's.
+- Aanmelden: Google-sleutel (± 1 uur) in localStorage, vernieuwen bij klik/Enter vanaf 20 min vóór het
+  verlopen. Verlopen/geen internet → **sluimerstand** met de bewaarde agenda; eerste klik verbindt.
+  Geen eigen sleutelserver (bewust niet gekozen: extra partij).
+
+### Weekagenda-formaat
+- Agendamap → map per maand (maand van de eerste dag van de week) → document "Week [d] [maand]".
+  Nieuwe week = kopie van het document met "sjabloon" in de naam.
+- Per dag: titel "DAG D MAAND" + tabel Uur | Vak | Inhoud | Materiaal. Samengevoegde rijen = pauzes.
+- **(P)** = permanentie; **½ P** = om de week permanentie/zwemmen (instelbaar ritme); **LO** = vrij.
+- Inhoud: Lesonderwerp / Doelen ("Ik kan…") / Verloop (Inl – Kern – Slot).
+- Kleuren in het Doc: **groen = therapie/afwezigheid**, **rood = herinnering**.
+- **IDEM** = zelfde inhoud als de vorige les van hetzelfde vak.
+- Reeksen in lesonderwerpen (bv. "VLL kern 7 dag 14", "thema 3 les 11") → vorige/volgende les.
+- Vakafkortingen: T = taal, Func. T = functionele taal, Func. W = functionele wiskunde, GO = godsdienst,
+  P = permanentie, PROJ = project, W = wiskunde. In hokjes afgekort, in zinnen voluit.
+  **WO, SOVA, CREA en LO blijven altijd afgekort.**
+- Terugschrijven: echte opsommingstekens (createParagraphBullets, ● ○ ■), vette labels, onderlijnde
+  Inl/Kern/Slot, Drive-bestanden als smart chips (insertRichLink, anders gewone link). Lettertype en
+  -grootte van het document blijven behouden.
+
+## Uitzicht
+- Sfeer warme koffiebar. Thema **latte** (crema #F5EDE1, melkschuim #FFFBF5, espresso #2B1D14,
+  gebrande koffie #6B4226, karamel #C08A55) en **espresso** (#1A1310 / #241A15, tekst #F2E7DA,
+  accent #D9A46C). Standaard volgt het thema het toestel.
+- Lettertypes: Bricolage Grotesque (titels, klok, tijden), Atkinson Hyperlegible (tekst).
+- Vakken in koffietinten; kleur betekent in de evaluatie enkel "resultaatniveau".
+- **Nooit kleur alleen:** altijd kleur + icoon/letter + getal (ook in het donkere thema).
+- Respecteer "minder beweging" (prefers-reduced-motion).
+- Gsm (≤ 700 px): menu onderaan (☕ Nu, 🗓️ Week, ✅ To-do, ☰ Meer). Pc (≥ 1100 px): Nu in twee
+  kolommen, weekoverzicht in 5 kolommen.
+
+## Vaste keuzes per module (kort)
+- **To-do's:** inplannen in vrije blokken van de komende 14 dagen: zachte landing (8.00–8.40),
+  P-blokken, ½ P enkel in niet-zwemweken, LO, avondblok (ma/di/do/vr, standaard 19:30–21:00),
+  woensdagnamiddag, weekend. Enkel in de app, nooit in het Google Doc. Categorieën: Nog in te plannen,
+  Gemist, Ingepland, Klaar.
+- **Evaluatie:** niveaus ★ Sterk ≥ 80 %, ✓ Goed 65–79 %, ⚠ Aandacht 50–64 %, ! Zorg < 50 % (instelbaar).
+  a = afwezig, v = vrijgesteld. Woordleestoets: goed/fout per minuut, vergelijking met z-score
+  (steekproef-SD, n − 1), grenzen standaard ±0,5 en −1 (instelbaar); telt niet mee in de procenten.
+- **Huiswerk:** taal op maandag, rekenen op donderdag, enkel weken met een agenda; rood → groen ✓ →
+  oranje L → rood.
+- **Doelen:** leerlijn WO wordt door Joppe zelf geladen (niet in de repo); hoofd- en tussendoelen
+  aanvinken, thema's bewaren, dekking tonen, kopiëren met opmaak voor Google Docs.
+- **Stempelkaart:** 60 vakjes, elk 5e donker (= snoepje), 0–2 stempels per leerling per les, pion naar
+  keuze; volle kaart = grabbelen.
+- **GWP:** per periode van 2 maanden, per vak, enkel al gegeven lessen, zonder AI (vaste regels in
+  `js/gwp.js`), enkel kopiëren (niets bewaren).
+
+## Nog open (ideeën, enkel bouwen op vraag)
+1. Privacymodus voor het digibord (therapieën, notities en huiswerk verbergen tijdens projecteren).
+2. Voorbereidingsstatus ("Volgende week: 14 van 22 lessen voorbereid").
+3. Eén snelknop "+" overal.
+4. Ongedaan maken in plaats van bevestigingsvragen.
+5. Sneltoetsen op pc.
+6. Observaties per leerling.
+
+Het volledige stappenplan met alle beslissingen staat in Joppes claude.ai-project "Leerkrachtendashboard".
+Houd dit bestand bij wanneer er een belangrijke beslissing bijkomt (zonder namen!).

@@ -104,13 +104,9 @@
 :root[data-stijl="regenboog"] .chip.rood { background: var(--rood-zacht); color: var(--rood); }
 :root[data-stijl="regenboog"] .linkchip { background: var(--achtergrond); border-color: var(--lijn); }
 
-/* ---------- Kopbalk: wit met inkt, eigen logo (bento-blokje met kopje) ---------- */
+/* ---------- Kopbalk: wit met inkt; logo = het kopje van Latte (zelfde in alle thema's) ---------- */
 :root[data-stijl="regenboog"] .balk { background: var(--kopbalk); color: var(--kopbalk-tekst); border-bottom: 1px solid var(--lijn); }
 :root[data-stijl="regenboog"] .merk { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; }
-:root[data-stijl="regenboog"] .merk-icoon { font-size: 0; width: 28px; height: 28px; flex: none; background: no-repeat center / contain
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect x='6' y='6' width='40' height='52' rx='12' fill='%23f3ebcb'/%3E%3Crect x='50' y='6' width='40' height='28' rx='12' fill='%23f4dde3'/%3E%3Crect x='50' y='38' width='40' height='52' rx='12' fill='%23d9e9f6'/%3E%3Crect x='6' y='62' width='40' height='28' rx='12' fill='%23d7ede0'/%3E%3Cpath d='M14 26 H36 V36 C36 44 31 48 25 48 C19 48 14 44 14 36 Z' fill='%23262a33'/%3E%3Cpath d='M36 30 C43 30 43 40 36 40' stroke='%23262a33' stroke-width='3.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E"); }
-:root[data-stijl="regenboog"] .merk { gap: 0; }
-:root[data-stijl="regenboog"] .merk-icoon { margin-right: 8px; }
 :root[data-stijl="regenboog"] .tab { opacity: 1; color: var(--tekst-zacht); font-weight: 700; }
 @media (hover: hover) { :root[data-stijl="regenboog"] .tab:hover { color: var(--tekst); background: var(--oppervlak); } }
 :root[data-stijl="regenboog"] .tab.actief { background: var(--tekst); color: var(--achtergrond); }

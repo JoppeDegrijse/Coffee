@@ -927,7 +927,10 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 .sk-acties { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sk-acties .knop { margin: 0; min-height: 54px; font-size: 1.05rem; font-weight: 800; }
 .sk-acties .sk-geen { grid-column: 1 / -1; min-height: 44px; font-size: .98rem; }
-.sk-volgende { min-height: 52px; font-size: 1.05rem; font-weight: 800; animation: toastIn .45s cubic-bezier(.3, 1.6, .5, 1); }
+.sk-volgende { min-height: 52px; font-size: 1.05rem; font-weight: 800; visibility: hidden; opacity: 0; }
+.sk-volgende.getoond { visibility: visible; opacity: 1; animation: skVolgendeIn .35s ease-out; }
+@keyframes skVolgendeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.sk-groepkeuze { margin: 4px 0 10px; }
 .sk-geschiedenis header { justify-content: space-between; }
 .sk-geschiedenis .bewerk { margin: 0; }
 .sk-lijst { list-style: none; margin: 6px 0 0; padding: 0; }

@@ -37,7 +37,9 @@ export function zetKaart(g, leerlingId, velden) {
 
 // Standaard doet de klasgroep mee; je kan dat per leerling aanpassen
 export const doetMee = (g, l) => { const k = kaartVan(g, l.id); return k.meedoen != null ? k.meedoen : (l.groepen || []).includes("klas"); };
-export const deelnemers = (g, leerlingen) => leerlingen.filter(l => doetMee(g, l));
+// groep = "klas" (iedereen met een stempelkaart), "taal" of "rekenen" (enkel wie ook in die groep zit)
+export const deelnemers = (g, leerlingen, groep = "klas") =>
+  leerlingen.filter(l => doetMee(g, l) && (groep === "klas" || (l.groepen || []).includes(groep)));
 
 // ---------- Stempels ----------
 export const alleStempels = (g) => (g.stempels || []).filter(s => !s.verwijderd).sort((a, b) => a.op - b.op);

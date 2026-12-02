@@ -426,9 +426,8 @@ function dagLijst(dag, datum, nuMin, opties = {}) {
         onclick: () => openLesVenster(rij, datum) },
         h("span", { class: "tijd" }, W.tijdTekst(rij.start)),
         rijLabel(rij),
-        h("span", { class: "titel" + (rij.soort === "les" && !weergaveRij(rij).onderwerp ? " open" : "") }, titel),
-        rij.groen.length ? h("span", { class: "stip groen", title: rij.groen.join(", "), "aria-label": "Therapie of afwezig: " + rij.groen.join(", ") }, "●") : null,
-        rij.rood.length ? h("span", { class: "stip rood", title: rij.rood.join(", "), "aria-label": "Herinnering: " + rij.rood.join(", ") }, "!") : null));
+        // geen bolletjes voor therapie of uitroeptekens in het weekoverzicht (rustiger); ze staan in het leesvenster
+        h("span", { class: "titel" + (rij.soort === "les" && !weergaveRij(rij).onderwerp ? " open" : "") }, titel)));
       continue;
     }
     const det = h("details", { class: "rij " + rijKlasse(rij) + (bezig ? " bezig" : "") + (voorbij ? " voorbij" : "") },
@@ -1412,14 +1411,15 @@ async function toonTodo(doel) {
     levendVak(() => {
       const g = T.groepeer(todos(), nu());
       const uit = [];
-      uit.push(h("h3", { class: "sectie" }, "Nog in te plannen"));
-      uit.push(g.teplannen.length ? h("ul", { class: "todolijst kaart" }, g.teplannen.map(t => todoItem(t)))
-        : h("p", { class: "klein" }, g.gemist.length ? "Geen nieuwe to-do's zonder moment." : "Alles heeft een moment gekregen."));
+      // Gemist staat bovenaan: dat vraagt eerst aandacht
       if (g.gemist.length) {
         uit.push(h("h3", { class: "sectie gemist-kop" }, "Gemist ", h("span", { class: "teller-rood" }, String(g.gemist.length))));
         uit.push(h("p", { class: "klein" }, "Het blok is voorbij en de to-do is nog niet klaar. Plan hem opnieuw in of vink hem af."));
         uit.push(h("ul", { class: "todolijst kaart gemist-lijst" }, g.gemist.map(t => todoItem(t))));
       }
+      uit.push(h("h3", { class: "sectie" }, "Nog in te plannen"));
+      uit.push(g.teplannen.length ? h("ul", { class: "todolijst kaart" }, g.teplannen.map(t => todoItem(t)))
+        : h("p", { class: "klein" }, g.gemist.length ? "Geen nieuwe to-do's zonder moment." : "Alles heeft een moment gekregen."));
       if (g.gepland.length) {
         uit.push(h("h3", { class: "sectie" }, "Ingepland"));
         for (const groep of g.gepland) {
@@ -2123,7 +2123,13 @@ const SK_LAYOUT = S.layout();
 const STRALEN = ["#f39c32", "#2f9fd8", "#b9c4cf"];
 const wacht = (ms) => new Promise(r => setTimeout(r, ms));
 const zonderBeweging = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const skLeerlingen = () => { const g = D.data(); return S.deelnemers(g, E.leerlingen(g)); };
+const skGroep = () => (E.GROEPEN[staat.inst.skGroep] ? staat.inst.skGroep : "klas");
+const skLeerlingen = () => { const g = D.data(); return S.deelnemers(g, E.leerlingen(g), skGroep()); };
+function skGroepKnoppen() {
+  return h("div", { class: "filter sk-groepkeuze", role: "group", "aria-label": "Welke groep?" },
+    Object.entries(E.GROEPEN).map(([k, t]) => h("button", { class: "filterknop" + (skGroep() === k ? " actief" : ""), "aria-pressed": skGroep() === k ? "true" : "false",
+      onclick: () => { staat.inst.skGroep = k; bewaarInstellingen(); sk.ronde = null; toon(); } }, k === "rekenen" ? "Wiskundegroep" : t)));
+}
 const skGaNaar = (scherm, id = null) => { sk.scherm = scherm; sk.id = id; toon(); window.scrollTo(0, 0); };
 
 function pionBol(kaart, klasse = "") {
@@ -2241,6 +2247,7 @@ function toonStempels(doel) {
         h("button", { class: "knop secundair", onclick: openWieDoetMee }, ic("leerlingen"), "Wie doet mee?"),
         h("button", { class: "knop", title: "Overloopt alle kaarten, telkens in een andere volgorde",
           onclick: () => { const ll = S.schud(skLeerlingen()); if (ll.length) { sk.netGegeven = null; sk.ronde = ll.map(l => l.id); skGaNaar("kaart", ll[0].id); } } }, "▶ Ronde na de les"))),
+    skGroepKnoppen(),
     h("p", { class: "klein sk-uitleg" }, "Tik op een leerling om de grote kaart te tonen (ook op het digibord), of geef meteen +1 of +2. Elk 5e vakje = een snoepje, een volle kaart = grabbelen in de verrassingsdoos."),
     levendVak(() => startwaardenMelding()),
     levendVak(() => stempelRaster()),
@@ -2417,7 +2424,9 @@ function toonStempelkaart(doel, l) {
           h("p", { class: "klein" }, "Kaart " + st.kaart + (st.volle ? " · " + st.volle + (st.volle === 1 ? " volle kaart" : " volle kaarten") + " 🎁" : "") +
             (kaart.start ? " · startwaarde " + kaart.start : ""))),
         acties,
-        netGegeven ? h("button", { class: "knop sk-volgende", onclick: naarVolgende }, volgende && !isLaatste ? "Volgende: " + volgende.naam + " →" : sk.ronde ? "Ronde klaar ✓" : "Klaar ✓") : null,
+        // De knop staat er altijd (onzichtbaar tot er een stempel gegeven is), zodat niets verspringt
+        h("button", { class: "knop sk-volgende" + (netGegeven ? " getoond" : ""), onclick: naarVolgende, "aria-hidden": netGegeven ? null : "true", tabindex: netGegeven ? null : "-1" },
+          volgende && !isLaatste ? "Volgende: " + volgende.naam + " →" : sk.ronde ? "Ronde klaar ✓" : "Klaar ✓"),
         h("button", { class: "knop klein secundair", onclick: () => openPionKiezer(l) }, pionBol(kaart, "mini"), " Pion kiezen"),
         stempelGeschiedenis(l.id, 8))));
 }
@@ -2445,7 +2454,7 @@ function openWieDoetMee() {
   const ll = E.leerlingen(g);
   const venster = sluitbaarVenster([
     h("h2", {}, "Wie heeft een stempelkaart?"),
-    h("p", { class: "klein" }, "Standaard doet de klasgroep mee. Stempels van wie je uitzet, blijven bewaard."),
+    h("p", { class: "klein" }, "Standaard heeft de klasgroep een stempelkaart. Bovenaan het scherm kies je daarna welke groep je toont (klas-, taal- of wiskundegroep). Stempels van wie je uitzet, blijven bewaard."),
     h("ul", { class: "sk-wie" }, ll.map(l => {
       const vink = h("input", { type: "checkbox", checked: S.doetMee(g, l) || null });
       vink.addEventListener("change", () => D.wijzig(g2 => S.zetKaart(g2, l.id, { meedoen: vink.checked })));
@@ -2816,15 +2825,6 @@ function vervangBereik(el, s, e, tekst, cursor) {
   el.setSelectionRange(c, c);
   el.dispatchEvent(new Event("input"));
 }
-function wisselKleur(el, teken) {
-  const [s, e] = lijnBereik(el);
-  const lijnen = el.value.slice(s, e).split("\n").map(l => {
-    if (!l.trim()) return l;
-    const m = l.match(/^(\s*(?:[-–•◦▪]\s+)?)(❗ |🟢 )?(.*)$/u);
-    return m[2] === teken + " " ? m[1] + m[3] : m[1] + teken + " " + m[3];
-  });
-  vervangBereik(el, s, e, lijnen.join("\n"));
-}
 
 // Tekst vervangen zodat Ctrl+Z blijft werken (execCommand), met terugval
 function typVervang(el, s, e, tekst) {
@@ -2991,6 +2991,7 @@ function openBewerker(rij) {
   const verloopVeld = tekstvak("verloop", 12, "Inl\n• …\nKern\n• …\nSlot\n• …");
   const materiaalVeld = tekstvak("materiaal", 4, "• werkbundel\n• @ om een Drive-bestand te koppelen");
   const therapieVeld = tekstvak("therapie", 2, "bv. 9.55 u. therapie … / … afwezig", false);
+  const herinneringVeld = tekstvak("herinnering", 2, "bv. toestemmingsbriefjes uitdelen  (één per lijn)", false);
 
   // Notitie voor de volgende les: enkel in je gegevensbestand op Drive
   const iso = rij.datum ? W.isoDatum(rij.datum) : null;
@@ -3016,7 +3017,6 @@ function openBewerker(rij) {
   const knop = (tekst, titel, actie) => h("button", { type: "button", class: "knop klein secundair", title: titel, onclick: actie }, tekst);
   const werkbalk = (el, extra) => h("div", { class: "werkbalk" },
     extra || [],
-    knop("❗ rood", "Rode herinnering aan/uit", () => wisselKleur(el, "❗")),
     knop([ic("paperclip"), "Drive"], "Drive-bestand koppelen (of typ @)", () => openDriveZoeker(f => voegInBijCursor(el, mdLink(f)))));
 
   const opslaanKnop = h("button", { class: "knop" }, "Opslaan in Google Docs");
@@ -3193,6 +3193,7 @@ function openBewerker(rij) {
     h("div", { class: "veld" }, h("label", {}, "Doelen"), doelenVeld),
     h("div", { class: "veld" }, h("label", {}, "Verloop"), werkbalk(verloopVeld), verloopVeld),
     h("div", { class: "veld" }, h("label", {}, "Materiaal"), werkbalk(materiaalVeld), materiaalVeld),
+    h("div", { class: "veld" }, h("label", {}, "Niet vergeten ", h("span", { class: "klein" }, "(rood, onderaan in je agenda)")), herinneringVeld),
     h("div", { class: "veld" }, h("label", {}, "Extra therapie of afwezigheid ", h("span", { class: "klein" }, "(groen, onderaan in je agenda)")), therapieVeld),
     h("div", { class: "veld" }, h("label", {}, ic("notitie"), "Notitie voor de volgende les ", h("span", { class: "klein" }, "(enkel in Coffee!)")), notitieVeld),
     h("p", { class: "klein" }, "Tip: typ - en een spatie voor een opsomming, Tab om in te springen, @ om een Drive-bestand te koppelen, --> voor →.")

@@ -7,7 +7,8 @@
 //   ❗ iets         rode herinnering
 //   Inl / Kern / Slot   onderlijnde kopjes
 //   [tekst](url)    link
-// Therapieën/afwezigheden (groene regels) staan in een apart veld en komen onderaan de inhoudscel.
+// Therapieën/afwezigheden (groene regels) en herinneringen (rode regels) staan elk in een apart veld
+// en komen onderaan de inhoudscel: eerst de herinneringen (rood), dan de therapieën (groen).
 // In Google Docs worden opsommingen echte opsommingstekens (met niveaus).
 
 const ROOD = "❗";
@@ -38,11 +39,12 @@ function trimLeeg(lijnen) {
 export function rijNaarVelden(rij) {
   let onderwerp = "";
   const delen = { voor: [], doelen: [], verloop: [] };
-  const therapie = [];
+  const therapie = [], herinnering = [];
   let huidig = "voor", hadDoelen = false, hadVerloop = false, hadLabel = false;
   for (const r of rij.regels || []) {
     const t = (r.tekst || "").trim();
     if (t && r.kleur === "groen") { therapie.push((r.md != null ? r.md : r.tekst).trim()); continue; }
+    if (t && r.kleur === "rood") { herinnering.push((r.md != null ? r.md : r.tekst).trim()); continue; }
     const lo = t.match(/^Lesonderwerp:\s*(.*)$/i);
     if (lo && !hadLabel) { onderwerp = (r.md || r.tekst).replace(/^\s*Lesonderwerp:\s*/i, "").trim(); hadLabel = true; continue; }
     const kop = t.match(/^(Doelen|Verloop):\s*(.*)$/i);
@@ -62,6 +64,7 @@ export function rijNaarVelden(rij) {
     doelen: trimLeeg(delen.doelen).join("\n"),
     verloop: verloop.length ? verloop.join("\n") : LEEG_VERLOOP,
     therapie: therapie.join("\n"),
+    herinnering: herinnering.join("\n"),
     materiaal: trimLeeg((rij.materiaalRegels || []).map(r => r.tekst.trim() ? regelNaarMarkup(r) : "")).join("\n"),
     hadDoelen, hadVerloop
   };
@@ -138,6 +141,7 @@ export function veldenNaarRegels(v, { chips = false } = {}) {
   const doelen = zonderLegeOpsomming(lijnen(v.doelen));
   const verloop = zonderLegeFasen(zonderLegeOpsomming(lijnen(v.verloop)));
   const therapie = trimLeeg(lijnen(v.therapie)).filter(l => l.trim());
+  const herinnering = trimLeeg(lijnen(v.herinnering)).filter(l => l.trim());
   if (doelen.length || v.hadDoelen) {
     inhoud.push(leeg(), kop("Doelen:"));
     doelen.forEach(l => inhoud.push(l.trim() ? lijnNaarRegel_(l) : leeg()));
@@ -145,6 +149,12 @@ export function veldenNaarRegels(v, { chips = false } = {}) {
   if (verloop.length || v.hadVerloop) {
     inhoud.push(leeg(), kop("Verloop:"));
     verloop.forEach(l => inhoud.push(l.trim() ? lijnNaarRegel_(l) : leeg()));
+  }
+  // herinneringen: rood, onderaan de cel (boven de therapieën)
+  for (const t of herinnering) {
+    const regel = lijnNaarRegel_(t.replace(/^\s*(❗\s*)?/, ""));
+    regel.kleur = "rood"; regel.opsomming = -1;
+    inhoud.push(regel);
   }
   // therapieën en afwezigheden: groen, onderaan de cel
   for (const t of therapie) {
@@ -179,7 +189,8 @@ export function gewijzigdeCellen(origineel, nieuw) {
   if (origineel.onderwerp.trim() !== nieuw.onderwerp.trim() ||
       trimLeeg(lijnen(origineel.doelen)).join("\n") !== trimLeeg(lijnen(nieuw.doelen)).join("\n") ||
       trimLeeg(lijnen(origineel.verloop)).join("\n") !== trimLeeg(lijnen(nieuw.verloop)).join("\n") ||
-      trimLeeg(lijnen(origineel.therapie)).join("\n") !== trimLeeg(lijnen(nieuw.therapie)).join("\n")) uit.push("inhoud");
+      trimLeeg(lijnen(origineel.therapie)).join("\n") !== trimLeeg(lijnen(nieuw.therapie)).join("\n") ||
+      trimLeeg(lijnen(origineel.herinnering)).join("\n") !== trimLeeg(lijnen(nieuw.herinnering)).join("\n")) uit.push("inhoud");
   if (trimLeeg(lijnen(origineel.materiaal)).join("\n") !== trimLeeg(lijnen(nieuw.materiaal)).join("\n")) uit.push("materiaal");
   return uit;
 }

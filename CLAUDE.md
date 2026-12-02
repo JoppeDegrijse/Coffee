@@ -96,6 +96,9 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 - Vakafkortingen: T = taal, Func. T = functionele taal, Func. W = functionele wiskunde, GO = godsdienst,
   P = permanentie, PROJ = project, W = wiskunde. In hokjes afgekort, in zinnen voluit.
   **WO, SOVA, CREA en LO blijven altijd afgekort.**
+- Bewerkvenster: aparte velden **Niet vergeten** (rode regels) en **Extra therapie of afwezigheid** (groene
+  regels). Bij het inlezen gaan alle rode en groene regels van de inhoudscel naar die velden; bij het
+  terugschrijven komen ze onderaan de cel: eerst rood, dan groen. Geen ❗-knop meer in de werkbalk.
 - Terugschrijven: echte opsommingstekens (createParagraphBullets, ● ○ ■), vette labels, onderlijnde
   Inl/Kern/Slot, Drive-bestanden als smart chips (insertRichLink, anders gewone link). Lettertype en
   -grootte van het document blijven behouden.
@@ -111,14 +114,15 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
     (zachte pastels `--t1`…`--t6`). Huidig lesuur = witte tegel met een smalle band in de vakkleur. Tijdlijn van de dag:
     blokjes in de vakkleur, even hoog als ze lang duren. Geen handgeschreven letters, geen hoofdletterlabels.
     Espresso = warme houtskooltinten (pagina #1F1E1D, tegel #2A2927, tekst #F1EFE8). Titels Gabarito (OFL, `fonts/`).
-    Logo: bento-blokje met kopje.
+    Logo: in alle thema's het kopje van Latte (`ic("koffie")`, kleurt mee met de tekst).
   - Proefpagina met de oorspronkelijke drie richtingen: `tools/stijlproef.html` (enkel ter info).
 - Lettertypes: Atkinson Hyperlegible (tekst, alle thema's); titels Bricolage Grotesque (Latte) of Gabarito (Flat White, Espresso).
 - Vakken in koffietinten; kleur betekent in de evaluatie enkel "resultaatniveau".
   Elk vak heeft een vaste tint (`VAKTINTEN` in `js/app.js`, tokens `--t1`…`--t6`), enkel via `vakLabel` in de
   agenda (Nu, Week, zoeken); nooit in evaluatie of huiswerk.
 - Pauzes (zachte landing, speeltijd, middagpauze) zijn smalle, stille rijen met een stippellijn; lessen vallen op.
-- Stipjes in de daglijst: ● groen = therapie/afwezig, ! in rood rondje = herinnering (vorm + kleur).
+- Stipjes in de daglijst van Nu: ● groen = therapie/afwezig, ! in rood rondje = herinnering (vorm + kleur).
+  **Niet in het weekoverzicht** (keuze Joppe: rustiger); daar staan ze enkel in het leesvenster.
 - Instellingen staan in groepen met snelkoppelingen bovenaan (`INSTEL_GROEPEN`); een nieuwe instelkaart
   daar ook toevoegen. "Opgeslagen" verschijnt als melding onderaan.
 - Hover-effecten enkel binnen `@media (hover: hover)` (geen blijvende hover op gsm); velden op gsm 16 px
@@ -135,8 +139,8 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 ## Vaste keuzes per module (kort)
 - **To-do's:** inplannen in vrije blokken van de komende 14 dagen: zachte landing (8.00–8.40),
   P-blokken, ½ P enkel in niet-zwemweken, LO, avondblok (ma/di/do/vr, standaard 19:30–21:00),
-  woensdagnamiddag, weekend. Enkel in de app, nooit in het Google Doc. Categorieën: Nog in te plannen,
-  Gemist, Ingepland, Klaar.
+  woensdagnamiddag, weekend. Enkel in de app, nooit in het Google Doc. Volgorde: **Gemist (bovenaan)**,
+  Nog in te plannen, Ingepland, Klaar.
 - **Evaluatie:** niveaus ★ Sterk ≥ 80 %, ✓ Goed 65–79 %, ⚠ Aandacht 50–64 %, ! Zorg < 50 % (instelbaar).
   a = afwezig, v = vrijgesteld. Woordleestoets: goed/fout per minuut, vergelijking met z-score
   (steekproef-SD, n − 1), grenzen standaard ±0,5 en −1 (instelbaar); telt niet mee in de procenten.
@@ -145,7 +149,9 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 - **Doelen:** leerlijn WO wordt door Joppe zelf geladen (niet in de repo); hoofd- en tussendoelen
   aanvinken, thema's bewaren, dekking tonen, kopiëren met opmaak voor Google Docs.
 - **Stempelkaart:** 60 vakjes, elk 5e donker (= snoepje), 0–2 stempels per leerling per les, pion naar
-  keuze; volle kaart = grabbelen.
+  keuze; volle kaart = grabbelen. Bovenaan kies je de groep: Klasgroep (iedereen met een kaart), Taalgroep of
+  Wiskundegroep (`inst.skGroep`, per toestel); "Wie doet mee?" bepaalt wie een kaart heeft. De knop
+  "Volgende: naam →" staat er altijd (onzichtbaar tot er gestempeld is), zodat niets verspringt.
 - **GWP:** per periode van 2 maanden, per vak, enkel al gegeven lessen, zonder AI (vaste regels in
   `js/gwp.js`), enkel kopiëren (niets bewaren).
 

@@ -269,3 +269,8 @@
 :root[data-stijl="regenboog"] button.rij.compact.les.tint-1 { background: var(--t1-bg); } :root[data-stijl="regenboog"] button.rij.compact.les.tint-2 { background: var(--t2-bg); }
 :root[data-stijl="regenboog"] button.rij.compact.les.tint-3 { background: var(--t3-bg); } :root[data-stijl="regenboog"] button.rij.compact.les.tint-4 { background: var(--t4-bg); }
 :root[data-stijl="regenboog"] button.rij.compact.les.tint-5 { background: var(--t5-bg); } :root[data-stijl="regenboog"] button.rij.compact.les.tint-6 { background: var(--t6-bg); }
+
+/* bewerkvenster: Extra */
+:root[data-stijl="regenboog"] .extra-menu { background: var(--achtergrond); border-color: var(--lijn); }
+:root[data-stijl="regenboog"] .extra-rij input { background: var(--achtergrond); }
+:root[data-stijl="regenboog"] .rood > .extra-teken { background: var(--rood); color: var(--achtergrond); }

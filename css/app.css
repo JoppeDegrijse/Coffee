@@ -1052,3 +1052,24 @@ main.weergave-instellingen { max-width: 860px; }
   .weeknav { gap: 10px; }
   .weeknav h2 { font-size: 1.25rem; }
 }
+
+/* ---------- Bewerkvenster: meegroeiende tekstvakken en de knop "+ Extra" ---------- */
+textarea.groeit { resize: none; overflow: hidden; min-height: 44px; }
+.extra-kop { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.extra-kop .knop { margin: 0; }
+.extra-menu { display: grid; gap: 4px; margin: 8px 0 0; padding: 6px; max-width: 420px; background: var(--oppervlak); border: 1px solid var(--lijn); border-radius: var(--r); }
+.extra-menu[hidden] { display: none; }
+.extra-keuze { display: flex; align-items: center; gap: 10px; padding: 9px 10px; min-height: 44px; border: 0; border-radius: var(--r-klein); background: none; color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
+@media (hover: hover) { .extra-keuze:hover { background: var(--oppervlak-2); } }
+.extra-keuze strong { font-weight: 700; }
+.extra-lijst { display: grid; gap: 6px; margin-top: 8px; }
+.extra-lijst:empty { display: none; }
+.extra-rij { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 10px; border-radius: var(--r); }
+.extra-rij.rood { background: var(--rood-zacht); }
+.extra-rij.groen { background: var(--groen-zacht); }
+.extra-rij input { flex: 1; min-width: 0; margin: 0; background: var(--oppervlak); }
+.extra-rij .extra-weg { margin: 0; min-width: 36px; justify-content: center; padding: 4px 8px; }
+.extra-rij .extra-weg .ic { margin: 0; }
+.extra-teken { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; font-family: var(--titel); font-weight: 800; font-size: .78rem; line-height: 1; }
+.rood > .extra-teken { background: var(--rood); color: var(--oppervlak); }
+.groen > .extra-teken { color: var(--groen); font-size: 1rem; }

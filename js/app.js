@@ -2900,6 +2900,19 @@ function slimmeLijst(el) {
     if (m) typVervang(el, s, pos, B.opsommingTeken(niveauVan(m[1])));
   });
 }
+// Tekstvak groeit mee met wat je typt (je hoeft het niet groter te slepen)
+function groeiMee(el) {
+  const pas = () => {
+    if (!el.isConnected) return;
+    el.style.height = "auto";
+    el.style.height = (el.scrollHeight + el.offsetHeight - el.clientHeight) + "px";
+  };
+  el.groei = pas;
+  el.addEventListener("input", pas);
+  requestAnimationFrame(pas); setTimeout(pas, 60);
+  return el;
+}
+window.addEventListener("resize", () => document.querySelectorAll("textarea.groeit").forEach(t => t.groei && t.groei()));
 function voegInBijCursor(el, tekst, vervangVorig = 0) {
   const s = el.selectionStart - vervangVorig;
   vervangBereik(el, s, el.selectionEnd, tekst);
@@ -2972,10 +2985,11 @@ function openBewerker(rij) {
   });
   plakLink(onderwerpVeld);
   const tekstvak = (naam, rijen, plaatshouder, lijst = true) => {
-    const el = h("textarea", { rows: rijen, placeholder: plaatshouder, spellcheck: "true" });
+    const el = h("textarea", { rows: rijen, placeholder: plaatshouder, spellcheck: "true", class: "groeit" });
     plakLink(el);
     if (lijst) slimmeLijst(el);
     el.value = v[naam];
+    groeiMee(el);
     el.addEventListener("input", (e) => {
       if (maakPijlen(el, e)) return;
       v[naam] = el.value; ververs();
@@ -2987,17 +3001,55 @@ function openBewerker(rij) {
     });
     return el;
   };
-  const doelenVeld = tekstvak("doelen", 3, "Ik kan …  (één doel per lijn)");
-  const verloopVeld = tekstvak("verloop", 12, "Inl\n• …\nKern\n• …\nSlot\n• …");
-  const materiaalVeld = tekstvak("materiaal", 4, "• werkbundel\n• @ om een Drive-bestand te koppelen");
-  const therapieVeld = tekstvak("therapie", 2, "bv. 9.55 u. therapie … / … afwezig", false);
-  const herinneringVeld = tekstvak("herinnering", 2, "bv. toestemmingsbriefjes uitdelen  (één per lijn)", false);
+  const doelenVeld = tekstvak("doelen", 2, "Ik kan …  (één doel per lijn)");
+  const verloopVeld = tekstvak("verloop", 6, "Inl\n• …\nKern\n• …\nSlot\n• …");
+  const materiaalVeld = tekstvak("materiaal", 2, "• werkbundel\n• @ om een Drive-bestand te koppelen");
+
+  // ----- Extra: herinneringen (rood) en therapieën/afwezigheden (groen) -----
+  // Elk één regel; ze blijven in v.herinnering en v.therapie (één per lijn), dus het terugschrijven blijft hetzelfde.
+  const EXTRA = {
+    herinnering: { teken: "!", klasse: "rood", naam: "Herinnering", uitleg: "rood in je agenda", plaats: "bv. toestemmingsbriefjes uitdelen" },
+    therapie: { teken: "●", klasse: "groen", naam: "Therapie of afwezigheid", uitleg: "groen in je agenda", plaats: "bv. 9.55 u. therapie … / … afwezig" }
+  };
+  const extraItems = [];
+  for (const soort of ["herinnering", "therapie"]) for (const t of (v[soort] || "").split("\n")) if (t.trim()) extraItems.push({ soort, tekst: t.trim() });
+  const extraLijst = h("div", { class: "extra-lijst" });
+  const schrijfExtra = () => {
+    for (const soort of ["herinnering", "therapie"]) v[soort] = extraItems.filter(i => i.soort === soort && i.tekst.trim()).map(i => i.tekst.trim()).join("\n");
+    ververs();
+  };
+  const toonExtra = (focus) => {
+    const volgorde = extraItems.filter(i => i.soort === "herinnering").concat(extraItems.filter(i => i.soort === "therapie"));
+    extraLijst.replaceChildren(...volgorde.map(it => {
+      const e = EXTRA[it.soort];
+      const veld = h("input", { type: "text", value: it.tekst, placeholder: e.plaats, "aria-label": e.naam });
+      plakLink(veld);
+      veld.addEventListener("input", (ev) => { if (maakPijlen(veld, ev)) return; it.tekst = veld.value; schrijfExtra(); });
+      veld.addEventListener("keydown", (ev) => { if (ev.key === "Enter") ev.preventDefault(); });
+      if (it === focus) setTimeout(() => veld.focus(), 0);
+      return h("div", { class: "extra-rij " + e.klasse, title: e.naam + " (" + e.uitleg + ")" },
+        h("span", { class: "extra-teken", "aria-hidden": "true" }, e.teken), veld,
+        h("button", { type: "button", class: "knop klein secundair extra-weg", "aria-label": e.naam + " verwijderen", title: "Verwijderen",
+          onclick: () => { extraItems.splice(extraItems.indexOf(it), 1); schrijfExtra(); toonExtra(); } }, ic("kruis")));
+    }));
+  };
+  const extraMenu = h("div", { class: "extra-menu", hidden: true },
+    Object.entries(EXTRA).map(([soort, e]) => h("button", { type: "button", class: "extra-keuze " + e.klasse,
+      onclick: () => { const it = { soort, tekst: "" }; extraItems.push(it); extraMenu.hidden = true; extraKnop.setAttribute("aria-expanded", "false"); toonExtra(it); } },
+      h("span", { class: "extra-teken", "aria-hidden": "true" }, e.teken), h("span", {}, h("strong", {}, e.naam), h("span", { class: "klein" }, " (" + e.uitleg + ")")))));
+  const extraKnop = h("button", { type: "button", class: "knop secundair extra-knop", "aria-expanded": "false",
+    onclick: () => { extraMenu.hidden = !extraMenu.hidden; extraKnop.setAttribute("aria-expanded", extraMenu.hidden ? "false" : "true"); } },
+    ic("plus"), "Extra");
+  extraMenu.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); extraMenu.hidden = true; extraKnop.setAttribute("aria-expanded", "false"); extraKnop.focus(); } });
+  toonExtra();
 
   // Notitie voor de volgende les: enkel in je gegevensbestand op Drive
   const iso = rij.datum ? W.isoDatum(rij.datum) : null;
   const notities = () => D.data().notities || [];
   const eigen = iso ? N.eigenNotitie(notities(), v.vak || rij.vak, iso, rij.start) : null;
   const notitieVeld = h("input", { type: "text", value: eigen ? eigen.tekst : "", placeholder: "bv. afgewerkt tot oef. 7" });
+  const lesBegonnen = !!(rij.datum && nu().getTime() >= rij.datum.getTime() + (rij.start || 0) * 60000);
+  const toonNotitieVeld = !!iso && (lesBegonnen || !!(eigen && eigen.tekst));
   notitieVeld.addEventListener("input", (e) => { maakPijlen(notitieVeld, e); });
   const bewaarNotitie = () => {
     if (!iso) return;
@@ -3067,6 +3119,7 @@ function openBewerker(rij) {
         v.hadDoelen = true; v.hadVerloop = true;
         if (rij.materiaalIdem) v.materiaal = bv.materiaal;
         onderwerpVeld.value = v.onderwerp; doelenVeld.value = v.doelen; verloopVeld.value = v.verloop; materiaalVeld.value = v.materiaal;
+        [doelenVeld, verloopVeld, materiaalVeld].forEach(x => x.groei());
         ververs(); idemBalk.remove();
       } }, "↺ Inhoud van " + wanneer + " overnemen"));
   }
@@ -3087,7 +3140,7 @@ function openBewerker(rij) {
   tabVoorbeeld.addEventListener("click", () => toonPaneel("voorbeeld"));
   const rechts = h("div", { class: "rechts" }, h("div", { class: "paneel-tabs", role: "tablist" }, tabVorige, tabZoeken, tabVoorbeeld), vorigePaneel, zoekPaneel, voorbeeld);
 
-  const zetVeld = (naam, waarde, veld) => { v[naam] = waarde; veld.value = waarde; ververs(); };
+  const zetVeld = (naam, waarde, veld) => { v[naam] = waarde; veld.value = waarde; if (veld.groei) veld.groei(); ververs(); };
   // Knoppen om (delen van) een andere les over te nemen in deze les
   const overneemKnoppen = (bv, extra = {}) => {
     const alles = () => {
@@ -3193,9 +3246,9 @@ function openBewerker(rij) {
     h("div", { class: "veld" }, h("label", {}, "Doelen"), doelenVeld),
     h("div", { class: "veld" }, h("label", {}, "Verloop"), werkbalk(verloopVeld), verloopVeld),
     h("div", { class: "veld" }, h("label", {}, "Materiaal"), werkbalk(materiaalVeld), materiaalVeld),
-    h("div", { class: "veld" }, h("label", {}, "Niet vergeten ", h("span", { class: "klein" }, "(rood, onderaan in je agenda)")), herinneringVeld),
-    h("div", { class: "veld" }, h("label", {}, "Extra therapie of afwezigheid ", h("span", { class: "klein" }, "(groen, onderaan in je agenda)")), therapieVeld),
-    h("div", { class: "veld" }, h("label", {}, ic("notitie"), "Notitie voor de volgende les ", h("span", { class: "klein" }, "(enkel in Coffee!)")), notitieVeld),
+    h("div", { class: "veld extra-veld" }, h("div", { class: "extra-kop" }, extraKnop,
+        h("span", { class: "klein" }, "Herinneringen en therapieën (onderaan in je agenda)")), extraMenu, extraLijst),
+    toonNotitieVeld ? h("div", { class: "veld" }, h("label", {}, ic("notitie"), "Notitie voor de volgende les ", h("span", { class: "klein" }, "(enkel in Coffee!)")), notitieVeld) : null,
     h("p", { class: "klein" }, "Tip: typ - en een spatie voor een opsomming, Tab om in te springen, @ om een Drive-bestand te koppelen, --> voor →.")
   );
 

@@ -152,6 +152,11 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   keuze; volle kaart = grabbelen. Bovenaan kies je de groep: Klasgroep (iedereen met een kaart), Taalgroep of
   Wiskundegroep (`inst.skGroep`, per toestel); "Wie doet mee?" bepaalt wie een kaart heeft. De knop
   "Volgende: naam →" staat er altijd (onzichtbaar tot er gestempeld is), zodat niets verspringt.
+- **Bewerkvenster (lesuur):** tekstvakken groeien mee (`groeiMee`, niet zelf slepen). Herinneringen (rood) en
+  therapieën/afwezigheden (groen) staan niet als losse vakken maar onder de knop **+ Extra**: één rij per regel,
+  bestaande rode/groene regels uit het Doc staan er al en zijn aan te passen of te wissen (blijft `v.herinnering` /
+  `v.therapie`, dus het terugschrijven is ongewijzigd). **Notitie voor de volgende les** enkel bij lessen die bezig of
+  voorbij zijn (of als er al een notitie is).
 - **GWP:** per periode van 2 maanden, per vak, enkel al gegeven lessen, zonder AI (vaste regels in
   `js/gwp.js`), enkel kopiëren (niets bewaren).
 

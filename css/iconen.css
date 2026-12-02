@@ -1,0 +1,64 @@
+/* Coffee! – minimalistische iconen (gemaakt met Claude Imagine, omgezet naar svg).
+   Gebruik in de code: ic("naam"). Het icoon neemt de kleur van de tekst over (ook in het donkere thema). */
+.ic { display: inline-block; flex: none; width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-inline-end: .4em;
+  background-color: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+/* enkel een icoon, zonder tekst ernaast */
+.onder-icoon .ic, .zoekknop .ic, .thema-knop .ic, .tab > .ic, .merk-icoon .ic, .landing-label .ic, .linkchip .ic, .kolomtitel .ic { margin-inline-end: 0; }
+.linkchip .ic { width: 1.05em; height: 1.05em; }
+.kolomtitel .ic { margin-inline-end: .25em; }
+.onder-icoon .ic { width: 1.45rem; height: 1.45rem; vertical-align: middle; }
+.zoekknop .ic { width: 1.25rem; height: 1.25rem; }
+.thema-knop .ic, .tab > .ic { width: 1.15rem; height: 1.15rem; vertical-align: -.22em; }
+.merk-icoon .ic { width: 1.25em; height: 1.25em; vertical-align: -.18em; margin-inline-end: .3em; }
+.chip .stip, .opslagstatus .stip { margin-inline-end: 4px; vertical-align: 1px; }
+.herinneringen h4 .stip { vertical-align: 2px; }
+.notitie-invoer .ic { width: 1.25em; height: 1.25em; margin-inline-end: 0; color: var(--tekst-zacht); }
+
+.ic-afspelen { --ic: url(../icons/i/afspelen.svg); }
+.ic-afvinken { --ic: url(../icons/i/afvinken.svg); }
+.ic-boek { --ic: url(../icons/i/boek.svg); }
+.ic-cadeau { --ic: url(../icons/i/cadeau.svg); }
+.ic-contrast { --ic: url(../icons/i/contrast.svg); }
+.ic-document { --ic: url(../icons/i/document.svg); }
+.ic-doel { --ic: url(../icons/i/doel.svg); }
+.ic-feest { --ic: url(../icons/i/feest.svg); }
+.ic-fonkel { --ic: url(../icons/i/fonkel.svg); }
+.ic-golven { --ic: url(../icons/i/golven.svg); }
+.ic-grafiek { --ic: url(../icons/i/grafiek.svg); }
+.ic-installeren { --ic: url(../icons/i/installeren.svg); }
+.ic-kalender { --ic: url(../icons/i/kalender.svg); }
+.ic-klembord { --ic: url(../icons/i/klembord.svg); }
+.ic-klok { --ic: url(../icons/i/klok.svg); }
+.ic-koffie { --ic: url(../icons/i/koffie.svg); }
+.ic-kruis { --ic: url(../icons/i/kruis.svg); }
+.ic-leerlingen { --ic: url(../icons/i/leerlingen.svg); }
+.ic-lijst { --ic: url(../icons/i/lijst.svg); }
+.ic-link { --ic: url(../icons/i/link.svg); }
+.ic-maan { --ic: url(../icons/i/maan.svg); }
+.ic-map { --ic: url(../icons/i/map.svg); }
+.ic-mappen { --ic: url(../icons/i/mappen.svg); }
+.ic-menu { --ic: url(../icons/i/menu.svg); }
+.ic-naar-buiten { --ic: url(../icons/i/naar-buiten.svg); }
+.ic-notitie { --ic: url(../icons/i/notitie.svg); }
+.ic-nummers { --ic: url(../icons/i/nummers.svg); }
+.ic-palet { --ic: url(../icons/i/palet.svg); }
+.ic-paperclip { --ic: url(../icons/i/paperclip.svg); }
+.ic-plus { --ic: url(../icons/i/plus.svg); }
+.ic-potlood { --ic: url(../icons/i/potlood.svg); }
+.ic-presentatie { --ic: url(../icons/i/presentatie.svg); }
+.ic-printer { --ic: url(../icons/i/printer.svg); }
+.ic-proef { --ic: url(../icons/i/proef.svg); }
+.ic-regenboog { --ic: url(../icons/i/regenboog.svg); }
+.ic-rugzak { --ic: url(../icons/i/rugzak.svg); }
+.ic-scherm { --ic: url(../icons/i/scherm.svg); }
+.ic-slot { --ic: url(../icons/i/slot.svg); }
+.ic-snoep { --ic: url(../icons/i/snoep.svg); }
+.ic-ster { --ic: url(../icons/i/ster.svg); }
+.ic-tandwiel { --ic: url(../icons/i/tandwiel.svg); }
+.ic-vink { --ic: url(../icons/i/vink.svg); }
+.ic-wekker { --ic: url(../icons/i/wekker.svg); }
+.ic-zetel { --ic: url(../icons/i/zetel.svg); }
+.ic-zoeken { --ic: url(../icons/i/zoeken.svg); }
+.ic-zon { --ic: url(../icons/i/zon.svg); }
+.ic-zon-wolk { --ic: url(../icons/i/zon-wolk.svg); }
+.ic-zonsopgang { --ic: url(../icons/i/zonsopgang.svg); }

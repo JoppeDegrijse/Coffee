@@ -19,7 +19,7 @@ Online: https://joppedegrijse.github.io/Coffee/ (GitHub Pages vanaf `main`).
    Geen branches of pull requests nodig, tenzij Joppe erom vraagt.
 4. Commitberichten in het Nederlands, kort en beschrijvend.
 5. **Test met verzonnen namen en een nagebootste agenda.** Na de push: zeg Joppe dat hij in Coffee! op
-   "☕ Klik om de nieuwe versie van Coffee! te laden" moet klikken, en wat hij precies moet testen.
+   "Klik om de nieuwe versie van Coffee! te laden" (balk met kopje-icoon) moet klikken, en wat hij precies moet testen.
 6. Twijfel over een ontwerpkeuze? Vraag het Joppe eerst, met 2–3 concrete opties.
 
 ## Privacy – topprioriteit, nooit van afwijken
@@ -112,6 +112,10 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   daar ook toevoegen. "Opgeslagen" verschijnt als melding onderaan.
 - Hover-effecten enkel binnen `@media (hover: hover)` (geen blijvende hover op gsm); velden op gsm 16 px
   (anders zoomt de iPhone in).
+- **Iconen in plaats van emoji:** gebruik `ic("naam")` (svg's in `icons/i/`, klassen in `css/iconen.css`; ze kleuren
+  mee met de tekst). 48 iconen, gemaakt met Claude Imagine; vellen + omzetscript in `tools/iconen/`. Emoji blijven enkel
+  voor de klas (pionnen, stempels op het bord, confetti, feestmeldingen) en als tekens in het bewerkvenster
+  (❗ rood en 🟢 groen: zo weet Coffee! wat rood/groen wordt in het Doc – niet vervangen). ✓ ★ ⚠ ✕ blijven tekst.
 - **Nooit kleur alleen:** altijd kleur + icoon/letter + getal (ook in het donkere thema).
 - Respecteer "minder beweging" (prefers-reduced-motion).
 - Gsm (≤ 700 px): menu onderaan (☕ Nu, 🗓️ Week, ✅ To-do, ☰ Meer). Pc (≥ 1100 px): Nu in twee

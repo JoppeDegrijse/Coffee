@@ -27,7 +27,7 @@ function bewaarInstellingen() { localStorage.setItem(INST_SLEUTEL, JSON.stringif
 
 // ---------- Thema: auto (volgt toestel), licht of donker ----------
 const THEMA_VOLGORDE = ["auto", "licht", "donker"];
-const THEMA_INFO = { auto: ["🌓", "Thema volgt je toestel"], licht: ["☀️", "Licht thema (latte)"], donker: ["🌙", "Donker thema (espresso)"] };
+const THEMA_INFO = { auto: ["contrast", "Thema volgt je toestel"], licht: ["zon", "Licht thema"], donker: ["maan", "Donker thema"] };
 function pasThemaToe() {
   const t = staat.inst.thema || "auto";
   // nieuwe stijl (proef): enkel het uitzicht verandert
@@ -75,6 +75,10 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 const $ = (id) => document.getElementById(id);
+// Minimalistisch icoon (svg in icons/i/, kleurt mee met de tekst). Met label: voor schermlezers, anders verborgen.
+function ic(naam, label) {
+  return h("span", { class: "ic ic-" + naam, role: label ? "img" : null, "aria-label": label || null, "aria-hidden": label ? null : "true" });
+}
 const DAGNAAM = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];
 const weekdagVan = (d) => (d.getDay() + 6) % 7;
 const datumTekst = (d, opties = { weekday: "long", day: "numeric", month: "long" }) => d.toLocaleDateString("nl-BE", opties);
@@ -90,19 +94,19 @@ function linkLabel(url) {
 }
 
 function linkIcoon(url) {
-  if (/docs\.google\.com\/document/.test(url)) return "📄";
-  if (/docs\.google\.com\/spreadsheets/.test(url)) return "📊";
-  if (/docs\.google\.com\/presentation/.test(url)) return "📽️";
-  if (/docs\.google\.com\/forms/.test(url)) return "📝";
-  if (/drive\.google\.com\/drive\/.*folders/.test(url)) return "📁";
-  if (/drive\.google\.com/.test(url)) return "📎";
-  if (/youtu/.test(url)) return "▶️";
-  if (/prowise/.test(url)) return "🖥️";
-  return "🔗";
+  if (/docs\.google\.com\/document/.test(url)) return "document";
+  if (/docs\.google\.com\/spreadsheets/.test(url)) return "grafiek";
+  if (/docs\.google\.com\/presentation/.test(url)) return "presentatie";
+  if (/docs\.google\.com\/forms/.test(url)) return "lijst";
+  if (/drive\.google\.com\/drive\/.*folders/.test(url)) return "map";
+  if (/drive\.google\.com/.test(url)) return "paperclip";
+  if (/youtu/.test(url)) return "afspelen";
+  if (/prowise/.test(url)) return "scherm";
+  return "link";
 }
 function linkKnop(url, label) {
   return h("a", { class: "linkchip", href: url, target: "_blank", rel: "noopener", title: url },
-    h("span", { class: "icoon" }, linkIcoon(url)), h("span", {}, label));
+    ic(linkIcoon(url)), h("span", {}, label));
 }
 
 // Tekst met klikbare links (als knopjes)
@@ -254,8 +258,8 @@ const duurStijl = (rij) => rij.start != null && rij.eind != null ? "--duur:" + M
 
 function chips(rij) {
   return h("div", { class: "chips" },
-    rij.groen.map(t => h("span", { class: "chip groen", title: "Therapie / afwezig" }, "🟢 " + t.replace(/^\(|\)$/g, ""))),
-    rij.rood.map(t => h("span", { class: "chip rood" }, "❗ " + t))
+    rij.groen.map(t => h("span", { class: "chip groen", title: "Therapie / afwezig" }, "● " + t.replace(/^\(|\)$/g, ""))),
+    rij.rood.map(t => h("span", { class: "chip rood" }, h("span", { class: "stip rood", "aria-hidden": "true" }, "!"), t))
   );
 }
 
@@ -291,7 +295,7 @@ function materiaalWeergave(rij) {
   const losseLinks = rij.links.filter(l => !items.some(m => m.includes(l)));
   if (!items.length && !losseLinks.length) return null;
   return h("div", { class: "materiaal" },
-    h("h4", {}, "🎒 Materiaal"),
+    h("h4", {}, ic("rugzak"), "Materiaal"),
     items.length ? h("ul", {}, items.map(m => h("li", {}, ...metLinks(m)))) : null,
     losseLinks.length ? h("div", { class: "knoppen" },
       losseLinks.map(l => linkKnop(l, linkLabel(l)))) : null
@@ -330,7 +334,7 @@ function lesKaart(rij, opties = {}) {
       h("div", { class: "tijd" }, rij.uur),
       vakLabel(rij.vak),
       h("h3", { class: t.onderwerp ? "" : "open" }, t.onderwerp || "Nog in te vullen"),
-      kanBewerken ? h("button", { class: "knop klein secundair bewerk", onclick: (e) => { e.stopPropagation(); openBewerker(rij); } }, "✏️ Bewerken") : null
+      kanBewerken ? h("button", { class: "knop klein secundair bewerk", onclick: (e) => { e.stopPropagation(); openBewerker(rij); } }, ic("potlood"), "Bewerken") : null
     ),
     h("div", { class: "chips" }, idemChip, chips(t).childNodes.length ? [...chips(t).childNodes] : null),
     h("div", { class: "lesinhoud" }, regelsWeergave(t), materiaalWeergave(t))
@@ -357,7 +361,7 @@ function blokKaart(rij, datum, opties = {}) {
       const z = W.isZwemweek(staat.inst.zwemweek, datum);
       zwem = z === null
         ? h("p", { class: "klein" }, "½ P: stel bij Instellingen in welke week je meegaat zwemmen.")
-        : h("p", { class: "nadruk" }, z ? "🏊 Deze week ga je mee zwemmen." : "☕ Deze week heb je permanentie.");
+        : h("p", { class: "nadruk" }, z ? [ic("golven"), "Deze week ga je mee zwemmen."] : [ic("koffie"), "Deze week heb je permanentie."]);
     }
     const echtePerm = !rij.halfP || W.isZwemweek(staat.inst.zwemweek, datum) === false;
     extra = h("div", {}, zwem,
@@ -383,7 +387,7 @@ function openLesVenster(rij, datum) {
   document.addEventListener("keydown", opEscape);
   const kanBewerken = rij.soort === "les" && rij.bron && rij.week && !rij.week.extra && rij.week.bestand.mimeType === G.DOC_TYPE;
   const kaart = rijKaart(rij, datum, { groot: true, geenBewerkKnop: true });
-  if (rij.week && rij.week.extra) kaart.prepend(h("p", { class: "klein extra-bron" }, "📁 Uit " + rij.week.extra + " (enkel om te zoeken)"));
+  if (rij.week && rij.week.extra) kaart.prepend(h("p", { class: "klein extra-bron" }, ic("map"), "Uit " + rij.week.extra + " (enkel om te zoeken)"));
   const nt = lesNotities(rij, datum);
   const inhoud = kaart.querySelector(".lesinhoud");
   if (nt && inhoud) inhoud.before(nt);
@@ -394,7 +398,7 @@ function openLesVenster(rij, datum) {
         h("div", { class: "klein" }, dagNaam.charAt(0).toUpperCase() + dagNaam.slice(1) + ", " + rij.uur)),
       h("div", { class: "knoppen" },
         h("button", { class: "knop secundair", onclick: sluit }, "Sluiten"),
-        kanBewerken ? h("button", { class: "knop", onclick: () => { sluit(); openBewerker(rij); } }, "✏️ Bewerken") : null)),
+        kanBewerken ? h("button", { class: "knop", onclick: () => { sluit(); openBewerker(rij); } }, ic("potlood"), "Bewerken") : null)),
     kaart
   ], { lezen: true });
   venster.element.addEventListener("click", (e) => { if (e.target === venster.element) sluit(); });
@@ -458,7 +462,7 @@ async function toonNu(doel) {
       h("h3", {}, "Geen weekdocument voor deze week"),
       h("p", {}, "Ik vond geen document \"Week …\" voor de week van " + datumTekst(W.maandagVan(n), { day: "numeric", month: "long" }) + " in je agendamap."),
       volgendeSchooldagKnop(n)));
-    if (weekdagVan(n) >= 5) { doel.appendChild(todoVandaagKaart()); doel.appendChild(vrijeTijdKaart(n, "Weekend ☕")); }
+    if (weekdagVan(n) >= 5) { doel.appendChild(todoVandaagKaart()); doel.appendChild(vrijeTijdKaart(n, "Weekend")); }
     return;
   }
 
@@ -471,7 +475,7 @@ async function toonNu(doel) {
 
   if (!dag || !dag.rijen.length) {
     doel.appendChild(todoVandaagKaart());
-    doel.appendChild(vrijeTijdKaart(n, weekdagVan(n) >= 5 ? "Weekend ☕" : "Geen lessen vandaag ☕"));
+    doel.appendChild(vrijeTijdKaart(n, weekdagVan(n) >= 5 ? "Weekend" : "Geen lessen vandaag"));
     await toonVolgendeSchooldag(doel, n);
     return;
   }
@@ -488,7 +492,7 @@ async function toonNu(doel) {
   const vandaagRood = dag.rijen.flatMap(r => r.rood.map(t => ({ t, rij: r })));
   if (vandaagRood.length) {
     links.appendChild(h("div", { class: "kaart herinneringen" },
-      h("h4", {}, "❗ Niet vergeten vandaag"),
+      h("h4", {}, h("span", { class: "stip rood", "aria-hidden": "true" }, "!"), " Niet vergeten vandaag"),
       h("ul", {}, vandaagRood.map(x => h("li", {}, h("span", { class: "tijd" }, W.tijdTekst(x.rij.start)), " ", x.t)))));
   }
 
@@ -497,7 +501,7 @@ async function toonNu(doel) {
   if (landing && nuMin < landing.eind) {
     const bezig = nuMin >= landing.start;
     links.appendChild(h("div", { class: "kaart landing" },
-      h("h4", {}, "🌅 Zachte landing " + (bezig ? "· nog " + (landing.eind - nuMin) + " min" : W.tijdTekst(landing.start) + "–" + W.tijdTekst(landing.eind)) + (landing.wie ? " · " + landing.wie : "")),
+      h("h4", {}, ic("zonsopgang"), "Zachte landing " + (bezig ? "· nog " + (landing.eind - nuMin) + " min" : W.tijdTekst(landing.start) + "–" + W.tijdTekst(landing.eind)) + (landing.wie ? " · " + landing.wie : "")),
       todoBlok(landing)));
   }
   if (eersteLes && nuMin < eersteLes.start) { const ak = afdrukKaart(dag, n); if (ak) links.appendChild(ak); }
@@ -544,7 +548,7 @@ async function toonNu(doel) {
       toonVorigeLes(vorigeVak, week, { datum: W.middernacht(n), rij: eerste });
     }
   } else if (laatste && nuMin >= laatste.eind) {
-    hoofd.appendChild(vrijeTijdKaart(n, "De lesdag zit erop 🎉"));
+    hoofd.appendChild(vrijeTijdKaart(n, "De lesdag zit erop", "feest"));
   }
 
   if (volgende && volgende !== eerste && !(huidig && huidig.soort === "blok")) {
@@ -777,7 +781,7 @@ function lessenZoekbalk() {
   const lijst = h("div", { class: "lessen-resultaten" });
   const resultaten = h("section", { class: "lessen-zoekvak", hidden: true }, status, lijst);
   // standaard enkel een vergrootglas; een klik opent het zoekveld
-  const knop = h("button", { class: "zoekknop", "aria-label": "Zoeken in alle lesvoorbereidingen", title: "Zoeken in alle lessen", "aria-expanded": "false" }, "🔍");
+  const knop = h("button", { class: "zoekknop", "aria-label": "Zoeken in alle lesvoorbereidingen", title: "Zoeken in alle lessen", "aria-expanded": "false" }, ic("zoeken"));
   const sluit = h("button", { class: "linkknop zoek-sluit", "aria-label": "Zoeken sluiten", title: "Sluiten" }, "×");
   const balk = h("div", { class: "lessen-zoekbalk" }, knop, h("div", { class: "zoekveld-wrap", hidden: true }, veld, sluit));
   const open = (aan) => {
@@ -886,13 +890,13 @@ function toonInstellingen(doel) {
       h("div", { class: "knoppen" }, THEMA_VOLGORDE.map(t => h("button", {
         class: "knop" + ((inst.thema || "auto") === t ? "" : " secundair"),
         onclick: () => { inst.thema = t; bewaarInstellingen(); pasThemaToe(); toon(); } },
-        THEMA_INFO[t][0] + " " + { auto: "Zoals mijn toestel", licht: "Licht", donker: "Donker" }[t]))),
+        ic(THEMA_INFO[t][0]), { auto: "Zoals mijn toestel", licht: "Licht", donker: "Donker" }[t]))),
       h("h3", { style: "margin-top:16px" }, "Nieuwe stijl (proef)"),
       h("p", { class: "klein" }, "Probeer de nieuwe stijl \u201cRegenboog\u201d. Enkel het uitzicht verandert; je kan altijd terug. Nog niet elk scherm is af."),
       h("div", { class: "knoppen" },
-        [["", "Huidige stijl"], ["regenboog", "🌈 Regenboog (proef)"]].map(([id, naam]) => h("button", {
+        [["", "Huidige stijl"], ["regenboog", "Regenboog (proef)"]].map(([id, naam]) => h("button", {
           class: "knop" + ((inst.stijl || "") === id ? "" : " secundair"), "aria-pressed": (inst.stijl || "") === id ? "true" : "false",
-          onclick: () => { if (id) inst.stijl = id; else delete inst.stijl; bewaarInstellingen(); pasThemaToe(); toon(); } }, naam)))
+          onclick: () => { if (id) inst.stijl = id; else delete inst.stijl; bewaarInstellingen(); pasThemaToe(); toon(); } }, id ? ic("regenboog") : null, naam)))
     ),
     h("section", { class: "kaart" },
       h("h3", {}, "Zwemmen (½ P)"),
@@ -979,12 +983,12 @@ function toonInstellingen(doel) {
 
 // Instellingen in groepen, met bovenaan snelkoppelingen. Kaarten die niet in de lijst staan, komen bij "Andere".
 const INSTEL_GROEPEN = [
-  ["agenda", "🗓️", "Agenda", ["Agendamap", "Extra lessenmappen (zoeken)", "Zwemmen (½ P)", "Zachte landing"]],
-  ["planning", "✅", "To-do's plannen", ["Avondblok"]],
-  ["klas", "📊", "Evaluatie en huiswerk", ["Evaluatie: grenzen", "Woordleestoets: grenzen", "Huiswerk"]],
-  ["uitzicht", "🎨", "Uitzicht", ["Thema"]],
-  ["google", "🔒", "Google en privacy", ["Google-koppeling", "Coffee! als app", "Privacy"]],
-  ["andere", "🧪", "Uitproberen", ["Testtijd"]]
+  ["agenda", "kalender", "Agenda", ["Agendamap", "Extra lessenmappen (zoeken)", "Zwemmen (½ P)", "Zachte landing"]],
+  ["planning", "afvinken", "To-do's plannen", ["Avondblok"]],
+  ["klas", "grafiek", "Evaluatie en huiswerk", ["Evaluatie: grenzen", "Woordleestoets: grenzen", "Huiswerk"]],
+  ["uitzicht", "palet", "Uitzicht", ["Thema"]],
+  ["google", "slot", "Google en privacy", ["Google-koppeling", "Coffee! als app", "Privacy"]],
+  ["andere", "proef", "Uitproberen", ["Testtijd"]]
 ];
 function groepeerInstellingen(doel) {
   const kaarten = [...doel.querySelectorAll(":scope > section.kaart")];
@@ -999,11 +1003,11 @@ function groepeerInstellingen(doel) {
   const zichtbaar = groepen.filter(g => g.kaarten.length);
   const index = h("nav", { class: "instel-index", "aria-label": "Onderdelen van de instellingen" },
     zichtbaar.map(g => h("a", { href: "#instel-" + g.id, onclick: (e) => { e.preventDefault(); document.getElementById("instel-" + g.id).scrollIntoView({ block: "start" }); } },
-      h("span", { "aria-hidden": "true" }, g.icoon), g.naam)));
+      ic(g.icoon), g.naam)));
   const kop = doel.querySelector(":scope > h2"), melding = doel.querySelector(":scope > .melding");
   doel.replaceChildren(kop, index, melding,
     ...zichtbaar.map(g => h("section", { class: "instel-groep", id: "instel-" + g.id, "aria-labelledby": "instel-kop-" + g.id },
-      h("h2", { class: "instel-groepkop", id: "instel-kop-" + g.id }, h("span", { "aria-hidden": "true" }, g.icoon), " ", g.naam), ...g.kaarten)),
+      h("h2", { class: "instel-groepkop", id: "instel-kop-" + g.id }, ic(g.icoon), g.naam), ...g.kaarten)),
     ...voet);
 }
 
@@ -1104,14 +1108,14 @@ function todoItem(t, opties = {}) {
   const extra = [];
   if (t.deadline && !t.klaar) {
     const telaat = t.deadline < W.isoDatum(nu());
-    extra.push(h("span", { class: "minichip" + (telaat ? " rood" : "") }, "⏰ " + datumTekst(W.vanIso(t.deadline), { weekday: "short", day: "numeric", month: "short" })));
+    extra.push(h("span", { class: "minichip" + (telaat ? " rood" : "") }, ic("wekker"), datumTekst(W.vanIso(t.deadline), { weekday: "short", day: "numeric", month: "short" })));
   }
   if (!t.klaar && t.gepland && T.isVoorbij(t.gepland, nu())) extra.push(h("span", { class: "minichip rood" }, "Gemist: " + slotTekst(t.gepland, true)));
   const gepland = t.gepland && !T.isVoorbij(t.gepland, nu());
   if (!t.klaar && !opties.inBlok) {
     extra.push(gepland
-      ? h("button", { class: "minichip plan", title: "Ander moment kiezen", onclick: () => openInplanner(t) }, opties.inGroep ? "📅 Ander moment" : "📅 " + slotTekst(t.gepland, true))
-      : h("button", { class: "minichip plan", onclick: () => openInplanner(t) }, "📅 Inplannen"));
+      ? h("button", { class: "minichip plan", title: "Ander moment kiezen", onclick: () => openInplanner(t) }, ic("kalender"), opties.inGroep ? "Ander moment" : slotTekst(t.gepland, true))
+      : h("button", { class: "minichip plan", onclick: () => openInplanner(t) }, ic("kalender"), "Inplannen"));
   }
   li.append(vink, h("div", { class: "todo-midden" }, tekst, extra.length ? h("div", { class: "todo-extra" }, extra) : null));
   if (!t.klaar && opties.inBlok) {
@@ -1208,7 +1212,8 @@ function todoBlok(slot) {
 }
 
 // Kaart op het dashboard: alle to-do's die vandaag gepland staan (permanenties, LO, namiddag, avond, weekend)
-const SOORT_LABEL = { landing: "🌅", perm: "P", vrij: "LO", avond: "🌙", woensdag: "🌤️", weekend: "🛋️" };
+const SOORT_LABEL = { perm: "P", vrij: "LO" };
+const SOORT_ICOON = { landing: "zonsopgang", avond: "maan", woensdag: "zon-wolk", weekend: "zetel" };
 function todoVandaagKaart() {
   return levendVak(() => {
     const iso = W.isoDatum(nu());
@@ -1219,13 +1224,14 @@ function todoVandaagKaart() {
     if (!vandaag.length && !open) return null;
     const nogOpen = vandaag.filter(t => !t.klaar).length;
     return h("div", { class: "kaart todo-vandaag" },
-      h("h4", {}, "✅ To-do's vandaag", vandaag.length ? h("span", { class: "klein" }, " " + (vandaag.length - nogOpen) + "/" + vandaag.length + " klaar") : null),
+      h("h4", {}, ic("afvinken"), "To-do's vandaag", vandaag.length ? h("span", { class: "klein" }, " " + (vandaag.length - nogOpen) + "/" + vandaag.length + " klaar") : null),
       vandaag.length ? h("ul", { class: "todolijst" }, vandaag.map(t => {
         const li = todoItem(t, { inBlok: true });
         const g = t.gepland;
         const bezig = g.start <= nuMin && nuMin < g.eind && g.soort !== "weekend";
-        const wanneer = g.soort === "weekend" ? SOORT_LABEL.weekend : W.tijdTekst(g.start) + " " + (SOORT_LABEL[g.soort] || "");
-        li.querySelector(".todo-midden").prepend(h("span", { class: "tijd" + (bezig ? " nu" : ""), title: g.titel }, wanneer.trim() + " "));
+        const wanneer = g.soort === "weekend" ? [] : [W.tijdTekst(g.start) + (SOORT_LABEL[g.soort] ? " " + SOORT_LABEL[g.soort] : "")];
+        if (SOORT_ICOON[g.soort]) wanneer.push(ic(SOORT_ICOON[g.soort]));
+        li.querySelector(".todo-midden").prepend(h("span", { class: "tijd" + (bezig ? " nu" : ""), title: g.titel }, ...wanneer, " "));
         if (!t.klaar && T.isVoorbij(g, nu())) li.classList.add("verlopen");
         return li;
       })) : h("p", { class: "klein" }, "Niets gepland voor vandaag."),
@@ -1242,16 +1248,16 @@ function vrijeTijdSlot(n) {
   const av = avondInstelling();
   return { datum: iso, start: tijdMin(av.start), eind: tijdMin(av.eind), soort: "avond", titel: "Avond" };
 }
-function vrijeTijdKaart(n, titel) {
+function vrijeTijdKaart(n, titel, icoon = "koffie") {
   const slot = vrijeTijdSlot(n);
   const uitleg = slot.soort === "weekend" ? "Plan hier wat je dit weekend wilt doen:" :
     slot.soort === "woensdag" ? "Woensdagnamiddag (13–22 u.):" : "Vanavond, " + W.tijdTekst(slot.start) + "–" + W.tijdTekst(slot.eind) + ":";
-  return h("div", { class: "kaart" }, h("h3", {}, titel), h("p", { class: "klein" }, uitleg), todoBlok(slot));
+  return h("div", { class: "kaart" }, h("h3", {}, ic(icoon), titel), h("p", { class: "klein" }, uitleg), todoBlok(slot));
 }
 
 // ---------- Notities voor de volgende les ----------
 function notitieBlok(n) {
-  return h("div", { class: "notitie" }, h("span", { class: "notitie-kop" }, "📝 Vorige keer (" + datumTekst(W.vanIso(n.datum), { weekday: "short", day: "numeric", month: "short" }) + ")"),
+  return h("div", { class: "notitie" }, h("span", { class: "notitie-kop" }, ic("notitie"), "Vorige keer (" + datumTekst(W.vanIso(n.datum), { weekday: "short", day: "numeric", month: "short" }) + ")"),
     h("span", {}, ...metLinks(n.tekst)));
 }
 // Wat je de vorige keer noteerde bij dit vak, en (optioneel) een veld voor een nieuwe notitie
@@ -1272,7 +1278,7 @@ function lesNotities(rij, datum, { invoer = false } = {}) {
     veld.addEventListener("input", (e) => maakPijlen(veld, e));
     veld.addEventListener("change", bewaar);
     veld.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); veld.blur(); } });
-    return [vorige ? notitieBlok(vorige) : null, h("label", { class: "notitie-invoer" }, h("span", {}, "📝"), veld)];
+    return [vorige ? notitieBlok(vorige) : null, h("label", { class: "notitie-invoer" }, ic("notitie"), veld)];
   });
 }
 
@@ -1305,7 +1311,7 @@ function landingVoorDag(dag, datum) {
 function openLanding(l) {
   const dagNaam = datumTekst(W.vanIso(l.datum), { weekday: "long", day: "numeric", month: "long" });
   const venster = sluitbaarVenster([
-    h("h2", {}, "🌅 Zachte landing"),
+    h("h2", {}, ic("zonsopgang"), "Zachte landing"),
     h("p", { class: "klein" }, dagNaam.charAt(0).toUpperCase() + dagNaam.slice(1) + ", " + W.tijdTekst(l.start) + "–" + W.tijdTekst(l.eind) + (l.wie ? " · " + l.wie : " · nog niet ingevuld wie (Instellingen → Zachte landing)")),
     todoBlok(l),
     h("div", { class: "knoppen" }, h("button", { class: "knop", onclick: () => sluit() }, "Sluiten"))
@@ -1318,7 +1324,7 @@ function openLanding(l) {
 function landingKnop(l) {
   return h("button", { type: "button", class: "rij compact landing-rij", onclick: () => openLanding(l), title: "To-do's voor de zachte landing" },
     h("span", { class: "tijd" }, W.tijdTekst(l.start)),
-    h("span", { class: "vak landing-label" }, "🌅"),
+    h("span", { class: "vak landing-label" }, ic("zonsopgang")),
     h("span", { class: "titel" }, "Zachte landing", h("span", { class: "landing-wie" }, l.wie ? " · " + l.wie : " · wie?")),
     levendVak(() => { const n = T.inBlok(todos(), l.datum, l.start, l.soort).filter(t => !t.klaar).length; return n ? h("span", { class: "tab-teller", title: n + " to-do's" }, String(n)) : null; }));
 }
@@ -1334,7 +1340,7 @@ function afdrukKaart(dag, datum) {
   try { gedaan = JSON.parse(localStorage.getItem(sleutel) || "{}"); } catch (e) { gedaan = {}; }
   const zet = (k, v) => { gedaan[k] = v; try { localStorage.setItem(sleutel, JSON.stringify(gedaan)); } catch (e) { /* niet erg */ } };
   return h("div", { class: "kaart afdruklijst" },
-    h("h4", {}, "🖨️ Afdrukken en klaarleggen voor vandaag"),
+    h("h4", {}, ic("printer"), "Afdrukken en klaarleggen voor vandaag"),
     lessen.map(({ rij, items }) => h("div", { class: "afdruk-les" },
       h("div", { class: "afdruk-kop" }, h("span", { class: "tijd" }, W.tijdTekst(rij.start)), vakLabel(rij.vak), h("span", {}, lesTitel(rij))),
       h("ul", {}, items.map((m, i) => {
@@ -1357,7 +1363,7 @@ function dagKop(iso) {
 async function openInplanner(todo) {
   const lijst = h("div", { class: "slots" }, h("p", { class: "laden" }, "Vrije momenten zoeken…"));
   const venster = sluitbaarVenster([
-    h("h3", {}, "📅 Wanneer doe je dit?"),
+    h("h3", {}, ic("kalender"), "Wanneer doe je dit?"),
     h("p", { class: "todo-titel" }, todo.tekst),
     lijst,
     h("div", { class: "knoppen" },
@@ -1385,7 +1391,7 @@ async function openInplanner(todo) {
       const gekozen = todo.gepland && T.slotSleutel(todo.gepland) === T.slotSleutel(s);
       return h("button", { class: "slot " + s.soort + (gekozen ? " gekozen" : ""), onclick: () => { wijzigTodo(todo.id, x => { x.gepland = { ...s }; }); venster.sluit(); } },
         s.soort === "weekend" ? null : h("span", { class: "tijd" }, W.tijdTekst(s.start) + "–" + W.tijdTekst(s.eind)),
-        h("span", {}, s.soort === "landing" ? "🌅 Zachte landing" : s.soort === "avond" ? "🌙 Avond" : s.soort === "vrij" ? "LO (vrij)" : s.soort === "weekend" ? "🛋️ " + s.titel : s.soort === "woensdag" ? "🌤️ Namiddag" : s.titel),
+        h("span", {}, SOORT_ICOON[s.soort] ? ic(SOORT_ICOON[s.soort]) : null, s.soort === "landing" ? "Zachte landing" : s.soort === "avond" ? "Avond" : s.soort === "vrij" ? "LO (vrij)" : s.soort === "woensdag" ? "Namiddag" : s.titel),
         al ? h("span", { class: "slot-aantal", title: "Al gepland in dit blok" }, String(al)) : null);
     })))));
 }
@@ -1394,7 +1400,7 @@ async function openInplanner(todo) {
 async function toonTodo(doel) {
   const statusVak = levendVak(() => {
     const st = D.status();
-    return h("span", { class: "klein opslagstatus" }, st === "bezig" ? "Bezig met bewaren…" : st === "fout" ? "⚠️ Niet bewaard in je Drive, Coffee! probeert opnieuw" : st === "offline" ? "Niet verbonden: verbind opnieuw om te bewaren" : "Bewaard in je Drive (map Coffee!)");
+    return h("span", { class: "klein opslagstatus" }, st === "bezig" ? "Bezig met bewaren…" : st === "fout" ? [h("span", { class: "stip rood", "aria-hidden": "true" }, "!"), " Niet bewaard in je Drive, Coffee! probeert opnieuw"] : st === "offline" ? "Niet verbonden: verbind opnieuw om te bewaren" : "Bewaard in je Drive (map Coffee!)");
   });
   doel.replaceChildren(
     h("div", { class: "nu-kop" }, h("h2", {}, "To-do's"), statusVak),
@@ -1404,7 +1410,7 @@ async function toonTodo(doel) {
       const uit = [];
       uit.push(h("h3", { class: "sectie" }, "Nog in te plannen"));
       uit.push(g.teplannen.length ? h("ul", { class: "todolijst kaart" }, g.teplannen.map(t => todoItem(t)))
-        : h("p", { class: "klein" }, g.gemist.length ? "Geen nieuwe to-do's zonder moment." : "Alles heeft een moment gekregen. ☕"));
+        : h("p", { class: "klein" }, g.gemist.length ? "Geen nieuwe to-do's zonder moment." : "Alles heeft een moment gekregen."));
       if (g.gemist.length) {
         uit.push(h("h3", { class: "sectie gemist-kop" }, "Gemist ", h("span", { class: "teller-rood" }, String(g.gemist.length))));
         uit.push(h("p", { class: "klein" }, "Het blok is voorbij en de to-do is nog niet klaar. Plan hem opnieuw in of vink hem af."));
@@ -1481,7 +1487,7 @@ function toonEvaluatie(doel) {
   doel.replaceChildren(...[
     h("div", { class: "nu-kop" }, h("h2", {}, "Evaluatie"),
       h("div", { class: "knoppen" },
-        h("button", { class: "knop secundair", onclick: () => gaNaar("leerlingen") }, "👥 Leerlingen"),
+        h("button", { class: "knop secundair", onclick: () => gaNaar("leerlingen") }, ic("leerlingen"), "Leerlingen"),
         ll.length ? h("button", { class: "knop", onclick: () => openToetsVenster() }, "＋ Nieuwe toets") : null)),
     !ll.length ? h("div", { class: "kaart leeg-staat" },
       h("h3", {}, "Begin met je leerlingen"),
@@ -1502,7 +1508,7 @@ function toonEvaluatie(doel) {
             return h("button", { class: "toetsrij", onclick: () => gaNaar("toets", t.id) },
               h("span", { class: "tijd" }, datumKort(t.datum)),
               h("span", { class: "vak" }, E.VAKKEN[t.vak].naam),
-              h("span", { class: "toetsnaam" }, "📖 " + t.titel),
+              h("span", { class: "toetsnaam" }, ic("boek"), t.titel),
               h("span", { class: "klein" }, ws.ingevuld + "/" + ws.aantal + " ingevuld"),
               h("span", { class: "klein woordgem" }, ws.goed == null ? "–" : "gem. " + E.toonScore(ws.goed) + " goed/min"));
           }
@@ -1764,8 +1770,8 @@ function toonWoordleestoets(doel, toets) {
         h("button", { class: "knop secundair", onclick: async () => {
           try { await navigator.clipboard.writeText(E.alsTabel(D.data(), D.data().toetsen.find(x => x.id === toets.id))); toast("Gekopieerd", "Plak in Google Sheets, Docs of Excel"); }
           catch (e) { toast("Kopiëren lukte niet"); }
-        } }, "📋 Kopiëren"),
-        h("button", { class: "knop secundair", onclick: () => openToetsVenster(toets) }, "✏️ Aanpassen"))),
+        } }, ic("klembord"), "Kopiëren"),
+        h("button", { class: "knop secundair", onclick: () => openToetsVenster(toets) }, ic("potlood"), "Aanpassen"))),
     ...(ll.length ? [samenvatting, woordLegende(), h("div", { class: "tabelvak" }, tabel)]
       : [h("p", {}, "Er zitten nog geen leerlingen in de " + E.GROEPEN[toets.groep].toLowerCase() + ". ", h("button", { class: "linkknop", onclick: () => gaNaar("leerlingen") }, "Leerlingen beheren"))]),
     h("p", { class: "klein" }, "Typ het aantal woorden goed, Enter, het aantal fout, Enter: dan ga je naar de volgende leerling. a = afwezig, v = vrijgesteld (tellen niet mee in het gemiddelde). Alles wordt meteen bewaard."),
@@ -1851,8 +1857,8 @@ function toonToets(doel, toets) {
         h("button", { class: "knop secundair", onclick: async () => {
           try { await navigator.clipboard.writeText(E.alsTabel(D.data(), D.data().toetsen.find(x => x.id === toets.id))); toast("Gekopieerd", "Plak in Google Sheets, Docs of Excel"); }
           catch (e) { toast("Kopiëren lukte niet"); }
-        } }, "📋 Kopiëren"),
-        h("button", { class: "knop secundair", onclick: () => openToetsVenster(toets) }, "✏️ Aanpassen"))),
+        } }, ic("klembord"), "Kopiëren"),
+        h("button", { class: "knop secundair", onclick: () => openToetsVenster(toets) }, ic("potlood"), "Aanpassen"))),
     ...(ll.length ? [legende(), h("div", { class: "tabelvak" }, tabel)]
       : [h("p", {}, "Er zitten nog geen leerlingen in de " + E.GROEPEN[toets.groep].toLowerCase() + ". ", h("button", { class: "linkknop", onclick: () => gaNaar("leerlingen") }, "Leerlingen beheren"))]),
     h("p", { class: "klein" }, "Typ een score en druk op Enter om naar de volgende leerling te gaan. a = afwezig, v = vrijgesteld (telt niet mee). Alles wordt meteen bewaard."),
@@ -1921,7 +1927,7 @@ function woordKlasoverzicht(vak) {
   const voet = h("tr", {}, h("th", { class: "n", scope: "row" }, "Klasgemiddelde"),
     wo.stats.map(st => h("td", { class: "gem" }, st.goed == null ? "" : E.toonScore(st.goed), st.sd != null ? h("span", { class: "klein sd" }, " ±" + E.toonScore(st.sd)) : null)), h("td", {}));
   return h("section", { class: "woordoverzicht" },
-    h("h3", { class: "sectie" }, "📖 Woordlezen (woorden goed per minuut)"),
+    h("h3", { class: "sectie" }, ic("boek"), "Woordlezen (woorden goed per minuut)"),
     woordLegende(),
     h("div", { class: "tabelvak" }, h("table", { class: "klastabel" }, h("thead", {}, kop), h("tbody", {}, rijen), h("tfoot", {}, voet))),
     h("p", { class: "klein" }, "De kleur vergelijkt elke leerling met het gemiddelde van de groep op die toets, in standaardafwijkingen (± = SD van die toets). De trend vergelijkt het laatste aantal woorden goed met de vorige keren (5 woorden of meer verschil)."));
@@ -1947,7 +1953,7 @@ function toonLeerling(doel, l) {
           h("td", {}, res.procent != null ? procentStaaf(res.procent, toets.titel + ": " + res.procent + "%") : h("span", { class: "niveau niv-geen" }, procentTekst(res)))))))
         : h("p", { class: "klein" }, o.rijen.length || woordRijen(vak).length ? "" : "Nog geen toetsen."),
       woordRijen(vak).length ? h("div", { class: "woordleerling" },
-        h("h4", {}, "📖 Woordlezen", trendTeken(E.trend(woordRijen(vak).map(x => x.r.goed)))),
+        h("h4", {}, ic("boek"), "Woordlezen", trendTeken(E.trend(woordRijen(vak).map(x => x.r.goed)))),
         h("table", { class: "overzichttabel" },
           h("thead", {}, h("tr", {}, h("th", {}, "Datum"), h("th", {}, "Toets"), h("th", {}, "Goed / fout"), h("th", {}, "T.o.v. klas"))),
           h("tbody", {}, woordRijen(vak).map(({ t, r, st }) => h("tr", {},
@@ -2014,7 +2020,7 @@ function huiswerkRooster() {
   const kop = h("tr", {}, h("th", { class: "n", scope: "col" }, "Leerling"),
     kols.map(k => h("th", { scope: "col", class: k.weggevallen ? "weggevallen" : "" },
       h("button", { class: "linkknop kolomkop", onclick: () => openHuistaak(k), title: "Huistaak aanpassen" },
-        h("span", { class: "kolomdatum" }, datumKort(k.datum)), h("span", { class: "kolomtitel" }, (k.extra ? "➕ " : "") + H.kolomTitel(k) + (k.weggevallen ? " (valt weg)" : ""))))),
+        h("span", { class: "kolomdatum" }, datumKort(k.datum)), h("span", { class: "kolomtitel" }, k.extra ? ic("plus", "extra") : null, H.kolomTitel(k) + (k.weggevallen ? " (valt weg)" : ""))))),
     h("th", { scope: "col", class: "hw-som" }, "Te laat / open"));
   const rijen = ll.map(l => {
     const tel = H.telling(kols.filter(k => !k.weggevallen), l.id);
@@ -2228,10 +2234,10 @@ function toonStempels(doel) {
   doel.replaceChildren(
     h("div", { class: "nu-kop" }, h("h2", {}, "Stempelkaart"),
       h("div", { class: "knoppen" },
-        h("button", { class: "knop secundair", onclick: openWieDoetMee }, "👥 Wie doet mee?"),
+        h("button", { class: "knop secundair", onclick: openWieDoetMee }, ic("leerlingen"), "Wie doet mee?"),
         h("button", { class: "knop", title: "Overloopt alle kaarten, telkens in een andere volgorde",
           onclick: () => { const ll = S.schud(skLeerlingen()); if (ll.length) { sk.netGegeven = null; sk.ronde = ll.map(l => l.id); skGaNaar("kaart", ll[0].id); } } }, "▶ Ronde na de les"))),
-    h("p", { class: "klein sk-uitleg" }, "Tik op een leerling om de grote kaart te tonen (ook op het digibord), of geef meteen +1 of +2. Elk 5e vakje = een snoepje 🍬, een volle kaart = grabbelen in de verrassingsdoos 🎁."),
+    h("p", { class: "klein sk-uitleg" }, "Tik op een leerling om de grote kaart te tonen (ook op het digibord), of geef meteen +1 of +2. Elk 5e vakje = een snoepje, een volle kaart = grabbelen in de verrassingsdoos."),
     levendVak(() => startwaardenMelding()),
     levendVak(() => stempelRaster()),
     levendVak(() => stempelGeschiedenis(null)));
@@ -2244,7 +2250,7 @@ function startwaardenMelding() {
   return h("div", { class: "kaart sk-startmelding" },
     h("div", {}, h("strong", {}, "Hebben je leerlingen al stempels op hun papieren kaart?"),
       h("p", { class: "klein" }, "Vul eenmalig in hoeveel stempels elke leerling al heeft, dan start de pion op de juiste plaats.")),
-    h("button", { class: "knop", onclick: openStartwaarden }, "🔢 Startwaarden invullen"));
+    h("button", { class: "knop", onclick: openStartwaarden }, ic("nummers"), "Startwaarden invullen"));
 }
 
 function openStartwaarden() {
@@ -2317,10 +2323,10 @@ function stempelRaster() {
       h("button", { class: "sk-tegel-hoofd", onclick: () => { sk.netGegeven = null; sk.ronde = null; skGaNaar("kaart", l.id); }, title: "Grote kaart tonen" },
         pionBol(kaart),
         h("span", { class: "sk-tegel-tekst" }, h("strong", {}, l.naam),
-          h("span", { class: "klein" }, st.positie + "/" + S.VAKJES + (st.volle ? " · 🎁 " + st.volle + (st.volle === 1 ? " volle kaart" : " volle kaarten") : "")))),
+          h("span", { class: "klein" }, st.positie + "/" + S.VAKJES, st.volle ? [" · ", ic("cadeau"), st.volle + (st.volle === 1 ? " volle kaart" : " volle kaarten")] : null))),
       miniKaart(st.positie),
       h("div", { class: "sk-tegel-voet" },
-        h("span", { class: "klein" }, nog.snoep ? "nog " + nog.snoep + " tot 🍬" : st.positie === S.VAKJES ? "kaart vol 🎉" : "nog " + nog.doos + " tot 🎁"),
+        h("span", { class: "klein" }, nog.snoep ? ["nog " + nog.snoep + " tot ", ic("snoep", "snoepje")] : st.positie === S.VAKJES ? ["kaart vol ", ic("feest")] : ["nog " + nog.doos + " tot ", ic("cadeau", "verrassingsdoos")]),
         h("span", { class: "sk-snel" },
           h("button", { class: "knop klein secundair", onclick: snel(1), "aria-label": l.naam + ": 1 stempel" }, "+1"),
           h("button", { class: "knop klein secundair", onclick: snel(2), "aria-label": l.naam + ": 2 stempels" }, "+2"))));
@@ -2443,7 +2449,7 @@ function openWieDoetMee() {
         h("span", { class: "klein" }, " " + l.groepen.map(x => E.GROEPEN[x] ? E.GROEPEN[x].toLowerCase() : x).join(", "))));
     })),
     h("div", { class: "knoppen" },
-      h("button", { class: "knop secundair", onclick: () => { venster.sluit(); openStartwaarden(); } }, "🔢 Startwaarden aanpassen"),
+      h("button", { class: "knop secundair", onclick: () => { venster.sluit(); openStartwaarden(); } }, ic("nummers"), "Startwaarden aanpassen"),
       h("button", { class: "knop", onclick: () => venster.sluit() }, "Klaar"))
   ], { klein: true });
 }
@@ -2599,7 +2605,7 @@ function toonDoelen(doel) {
     if (!blokken.length) return null;
     const lijst = h("div", { class: "sugblokken" }, blokken.map(b => h("div", { class: "sugblok" },
       (!bouw || !b.bouw.length) ? h("div", { class: "bouwlabels" }, b.bouw.length ? b.bouw.map(x => h("span", { class: "bouwlabel", title: L.BOUW_NAAM[x] }, x)) : h("span", { class: "bouwlabel alle" }, "alle bouwen")) : null,
-      h("ul", {}, b.items.map(i => h("li", { class: (i.s ? "sug-" + i.s : "") + (i.n ? " sub" : "") }, i.s === "methode" ? "📘 " : "", ...markeer(i.t, termen)))))));
+      h("ul", {}, b.items.map(i => h("li", { class: (i.s ? "sug-" + i.s : "") + (i.n ? " sub" : "") }, i.s === "methode" ? ic("boek") : "", ...markeer(i.t, termen)))))));
     const aantal = blokken.reduce((n, b) => n + b.items.length, 0);
     const d = h("details", { class: "suggesties" }, h("summary", {}, "Suggesties" + (bouw ? " " + bouw : "") + " (" + aantal + ")"), lijst);
     if (zichtbaar) d.open = true;
@@ -2748,7 +2754,7 @@ function toonDoelen(doel) {
         h("button", { class: "knop klein secundair gevaar", onclick: () => { if (confirm("Thema “" + t.naam + "” verwijderen? De doelen tellen dan niet meer als behandeld.")) { D.wijzig(g => { const x = g.themas.find(y => y.id === t.id); Object.assign(x, { verwijderd: true, doelen: [], gewijzigd: Date.now() }); }); du.thema = null; } } }, "Verwijderen")) : null,
       lijst.length ? h("ul", { class: "kaderlijst" }, items) : h("p", { class: "klein kaderleeg" }, t ? "Nog geen doelen in dit thema. Vink doelen aan in de lijst." : "Vink hoofd- of tussendoelen aan; ze verschijnen hier."),
       lijst.length ? h("div", { class: "knoppen kolom" },
-        h("button", { class: "knop", onclick: kopieer }, "📋 Kopiëren (" + lijst.length + ")"),
+        h("button", { class: "knop", onclick: kopieer }, ic("klembord"), "Kopiëren (" + lijst.length + ")"),
         !t ? h("button", { class: "knop secundair", onclick: () => { du.selectie = new Set(); werkDoelenBij(); } }, "Selectie wissen") : null) : null,
       !t && lijst.length ? h("div", { class: "veld bewaar-thema" }, h("label", {}, "Bewaren als thema"), h("div", { class: "rij-invoer" }, naamVeld, h("button", { class: "knop secundair", onclick: bewaar }, "Bewaren"))) : null,
       h("p", { class: "klein" }, "Een doel in een bewaard thema telt als behandeld voor schooljaar " + ll.schooljaar + ".")].filter(Boolean));
@@ -2758,7 +2764,7 @@ function toonDoelen(doel) {
   werkDoelenBij = () => { if (!boom.isConnected) return; tekenKader(); werkRijenBij(); };
   levend.add({ el: boom, vul: () => werkDoelenBij() });
 
-  const dekKnop = h("button", { class: "knop secundair", onclick: () => openDekking(ll) }, "📊 Dekking");
+  const dekKnop = h("button", { class: "knop secundair", onclick: () => openDekking(ll) }, ic("grafiek"), "Dekking");
   doel.replaceChildren(
     h("div", { class: "nu-kop" }, h("div", {}, h("h2", {}, "Doelen"), h("p", { class: "klein" }, ll.titel)), h("div", { class: "knoppen" }, dekKnop)),
     h("div", { class: "doelen-balk" }, zoekveld, filters, teller),
@@ -2930,7 +2936,7 @@ function openDriveZoeker(gekozen) {
     if (e.key === "Escape") { e.stopPropagation(); venster.sluit(); }
   });
   const venster = sluitbaarVenster([
-    h("h3", {}, "📎 Drive-bestand koppelen"), veld, status, lijst,
+    h("h3", {}, ic("paperclip"), "Drive-bestand koppelen"), veld, status, lijst,
     h("div", { class: "knoppen" }, h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Annuleren"))
   ], { klein: true });
   setTimeout(() => veld.focus(), 0);
@@ -3007,7 +3013,7 @@ function openBewerker(rij) {
   const werkbalk = (el, extra) => h("div", { class: "werkbalk" },
     extra || [],
     knop("❗ rood", "Rode herinnering aan/uit", () => wisselKleur(el, "❗")),
-    knop("📎 Drive", "Drive-bestand koppelen (of typ @)", () => openDriveZoeker(f => voegInBijCursor(el, mdLink(f)))));
+    knop([ic("paperclip"), "Drive"], "Drive-bestand koppelen (of typ @)", () => openDriveZoeker(f => voegInBijCursor(el, mdLink(f)))));
 
   const opslaanKnop = h("button", { class: "knop" }, "Opslaan in Google Docs");
   let wegGooienGevraagd = false;
@@ -3064,7 +3070,7 @@ function openBewerker(rij) {
   // ----- Rechterkolom: vorige les van hetzelfde vak | voorbeeld -----
   const vorigePaneel = h("div", { class: "vorige-paneel" });
   const tabVorige = h("button", { type: "button", class: "paneel-tab actief" }, "Vorige les");
-  const tabZoeken = h("button", { type: "button", class: "paneel-tab", title: "Zoek in lessen die je al gaf om ze over te nemen" }, "🔍 Zoeken");
+  const tabZoeken = h("button", { type: "button", class: "paneel-tab", title: "Zoek in lessen die je al gaf om ze over te nemen" }, ic("zoeken"), "Zoeken");
   const tabVoorbeeld = h("button", { type: "button", class: "paneel-tab" }, "Voorbeeld");
   const zoekPaneel = h("div", { class: "vorige-paneel zoek-paneel" });
   const toonPaneel = (welk) => {
@@ -3112,7 +3118,7 @@ function openBewerker(rij) {
       h("div", { class: "vorige-nav" },
         h("button", { type: "button", class: "knop klein secundair", onclick: () => { zoekDetail.hidden = true; zoekLijst.hidden = false; zoekStatus.hidden = false; zoekVeld.hidden = false; zoekVeld.focus(); } }, "← Resultaten"),
         h("div", { class: "vorige-wanneer" }, h("strong", {}, hoofdletter(vakVoluit(l.rij.vak)) || "Les"), h("div", { class: "klein" }, wanneer),
-          l.week && l.week.extra ? h("div", { class: "klein" }, "📁 " + l.week.extra) : null)),
+          l.week && l.week.extra ? h("div", { class: "klein" }, ic("map"), l.week.extra) : null)),
       overneemKnoppen(bv, { alles: true }),
       lesKaart(t, { voorbeeld: true }));
     zoekLijst.hidden = true; zoekStatus.hidden = true; zoekVeld.hidden = true; zoekDetail.hidden = false;
@@ -3184,7 +3190,7 @@ function openBewerker(rij) {
     h("div", { class: "veld" }, h("label", {}, "Verloop"), werkbalk(verloopVeld), verloopVeld),
     h("div", { class: "veld" }, h("label", {}, "Materiaal"), werkbalk(materiaalVeld), materiaalVeld),
     h("div", { class: "veld" }, h("label", {}, "Extra therapie of afwezigheid ", h("span", { class: "klein" }, "(groen, onderaan in je agenda)")), therapieVeld),
-    h("div", { class: "veld" }, h("label", {}, "📝 Notitie voor de volgende les ", h("span", { class: "klein" }, "(enkel in Coffee!)")), notitieVeld),
+    h("div", { class: "veld" }, h("label", {}, ic("notitie"), "Notitie voor de volgende les ", h("span", { class: "klein" }, "(enkel in Coffee!)")), notitieVeld),
     h("p", { class: "klein" }, "Tip: typ - en een spatie voor een opsomming, Tab om in te springen, @ om een Drive-bestand te koppelen, --> voor →.")
   );
 
@@ -3235,7 +3241,7 @@ function zoekMappenKaart() {
     kaart.replaceChildren(
       h("h3", {}, "Extra lessenmappen (zoeken)"),
       melding,
-      h("p", { class: "klein" }, "Mappen met lesvoorbereidingen van vroeger, bv. je agendamap van vorig schooljaar. Coffee! zoekt er ook in (🔍 in Week en bij het voorbereiden van een les), maar gebruikt ze niet voor Nu, je weekoverzicht of de to-do's. Je kunt er niets in wijzigen. Bewaard in je gegevensbestand op Drive."),
+      h("p", { class: "klein" }, "Mappen met lesvoorbereidingen van vroeger, bv. je agendamap van vorig schooljaar. Coffee! zoekt er ook in (het vergrootglas in Week en bij het voorbereiden van een les), maar gebruikt ze niet voor Nu, je weekoverzicht of de to-do's. Je kunt er niets in wijzigen. Bewaard in je gegevensbestand op Drive."),
       mappen.length ? h("ul", { class: "zoekmappen" }, mappen.map(m => h("li", {},
         h("span", {}, h("strong", {}, m.pad), h("span", { class: "klein" }, " · schooljaar " + schooljaarTekst(m.schooljaar))),
         h("span", { class: "knoppen" },
@@ -3383,7 +3389,7 @@ async function toonGwp(doel) {
       vak.addEventListener("change", () => { staat.inst.gwp = { ...gwpOpties(), [k]: vak.checked }; bewaarInstellingen(); teken(); });
       return h("label", { class: "gwp-optie" }, vak, " ", tekst);
     }));
-  const alles = h("button", { class: "knop", disabled: true }, "📋 Alles kopiëren");
+  const alles = h("button", { class: "knop", disabled: true }, ic("klembord"), "Alles kopiëren");
   kop.appendChild(h("div", { class: "knoppen" }, alles));
   const lijst = h("div", { class: "gwp-vakken" });
   doel.replaceChildren(kop,
@@ -3413,7 +3419,7 @@ async function toonGwp(doel) {
     alles.onclick = () => { const r = GW.alsTekst(vakken, o, themasVoor, { titel }); kopieerOpmaak(r.tekst, r.html, "Alle vakken – plak in je groepswerkplan"); };
     lijst.replaceChildren(...vakken.map(v => {
       const kopieer = h("button", { class: "knop klein secundair", "aria-label": "Kopieer " + v.naam,
-        onclick: () => { const r = GW.alsTekst([v], o, themasVoor); kopieerOpmaak(r.tekst, r.html, v.naam + " – plak in je groepswerkplan"); } }, "📋 Kopiëren");
+        onclick: () => { const r = GW.alsTekst([v], o, themasVoor); kopieerOpmaak(r.tekst, r.html, v.naam + " – plak in je groepswerkplan"); } }, ic("klembord"), "Kopiëren");
       const themaKeuze = v.id === "wo" && o.codes && alleThemas.length ? h("div", { class: "gwp-themas" },
         h("span", { class: "klein" }, "Thema's uit Doelen in deze periode:"),
         alleThemas.map(t => h("button", { class: "filterknop" + (themaAan(t) ? " actief" : ""), "aria-pressed": themaAan(t) ? "true" : "false",
@@ -3431,29 +3437,29 @@ async function toonGwp(doel) {
 function kopbalk() {
   const knop = (id, tekst) => h("button", { class: "tab" + (staat.weergave === id ? " actief" : ""), onclick: () => { staat.weergave = id; toon(); } }, tekst);
   return h("header", { class: "balk" },
-    h("div", { class: "merk" }, h("span", { class: "merk-icoon", "aria-hidden": "true" }, "☕"), " Coffee!"),
+    h("div", { class: "merk" }, h("span", { class: "merk-icoon", "aria-hidden": "true" }, ic("koffie")), "Coffee!"),
     staat.testtijd ? h("button", { class: "testtijd", title: "Klik om terug te keren naar de echte tijd", onclick: () => { staat.testtijd = null; toon(); } },
       "Testtijd " + datumTekst(nu(), { weekday: "short", day: "numeric", month: "short" }) + " " + W.tijdTekst(W.minutenVan(nu())) + " ✕") : null,
     h("nav", {}, knop("nu", "Nu"), knop("week", "Week"), todoTab(knop), knop("huiswerk", "Huiswerk"), knop("stempels", "Stempels"), knop("evaluatie", "Evaluatie"), knop("doelen", "Doelen"), knop("gwp", "GWP"),
       h("button", { class: "tab thema-knop", title: THEMA_INFO[staat.inst.thema || "auto"][1] + " (klik om te wisselen)",
-        "aria-label": THEMA_INFO[staat.inst.thema || "auto"][1], onclick: volgendThema }, THEMA_INFO[staat.inst.thema || "auto"][0]),
-      knop("instellingen", "⚙︎"))
+        "aria-label": THEMA_INFO[staat.inst.thema || "auto"][1], onclick: volgendThema }, ic(THEMA_INFO[staat.inst.thema || "auto"][0])),
+      knop("instellingen", ic("tandwiel", "Instellingen")))
   );
 }
 
 // Gsm: menu onderaan met Nu, Week, To-do en Meer (de rest)
-const MEER = [["huiswerk", "📋", "Huiswerk"], ["stempels", "🍬", "Stempelkaart"], ["evaluatie", "📊", "Evaluatie"], ["doelen", "🎯", "Doelen"], ["gwp", "🗂️", "GWP"], ["instellingen", "⚙︎", "Instellingen"]];
+const MEER = [["huiswerk", "klembord", "Huiswerk"], ["stempels", "snoep", "Stempelkaart"], ["evaluatie", "grafiek", "Evaluatie"], ["doelen", "doel", "Doelen"], ["gwp", "mappen", "GWP"], ["instellingen", "tandwiel", "Instellingen"]];
 function onderbalk() {
   const ga = (id) => { sluitMeer(); staat.weergave = id; toon(); window.scrollTo(0, 0); };
   const knop = (id, icoon, tekst, extra) => h("button", { class: "onder-tab" + (staat.weergave === id ? " actief" : ""), "aria-current": staat.weergave === id ? "page" : null, onclick: () => ga(id) },
-    h("span", { class: "onder-icoon", "aria-hidden": "true" }, icoon), h("span", { class: "onder-tekst" }, tekst), extra || null);
+    h("span", { class: "onder-icoon", "aria-hidden": "true" }, ic(icoon)), h("span", { class: "onder-tekst" }, tekst), extra || null);
   const n = T.aantalOpen(todos(), nu());
   const inMeer = MEER.some(m => m[0] === staat.weergave);
   const meerKnop = h("button", { class: "onder-tab" + (inMeer ? " actief" : ""), "aria-haspopup": "true", "aria-expanded": "false", onclick: () => openMeer(meerKnop, ga) },
-    h("span", { class: "onder-icoon", "aria-hidden": "true" }, "☰"), h("span", { class: "onder-tekst" }, inMeer ? MEER.find(m => m[0] === staat.weergave)[2] : "Meer"));
+    h("span", { class: "onder-icoon", "aria-hidden": "true" }, ic("menu")), h("span", { class: "onder-tekst" }, inMeer ? MEER.find(m => m[0] === staat.weergave)[2] : "Meer"));
   return h("nav", { class: "onderbalk", "aria-label": "Hoofdmenu" },
-    knop("nu", "☕", "Nu"), knop("week", "🗓️", "Week"),
-    knop("todo", "✅", "To-do", h("span", { class: "tab-teller" + (n ? "" : " verborgen") }, n ? String(n) : "")),
+    knop("nu", "koffie", "Nu"), knop("week", "kalender", "Week"),
+    knop("todo", "afvinken", "To-do", h("span", { class: "tab-teller" + (n ? "" : " verborgen") }, n ? String(n) : "")),
     meerKnop);
 }
 function sluitMeer() { const m = document.querySelector(".meer-paneel"); if (m) m.remove(); document.querySelectorAll(".onderbalk [aria-expanded]").forEach(b => b.setAttribute("aria-expanded", "false")); }
@@ -3465,8 +3471,8 @@ function openMeer(knop, ga) {
     h("div", { class: "meer-achter", onclick: sluitMeer }),
     h("div", { class: "meer-blad" },
       MEER.map(([id, icoon, tekst]) => h("button", { class: "meer-knop" + (staat.weergave === id ? " actief" : ""), onclick: () => ga(id) },
-        h("span", { class: "onder-icoon", "aria-hidden": "true" }, icoon), tekst)),
-      h("button", { class: "meer-knop", onclick: () => { sluitMeer(); volgendThema(); } }, h("span", { class: "onder-icoon", "aria-hidden": "true" }, thema[0]), thema[1])));
+        h("span", { class: "onder-icoon", "aria-hidden": "true" }, ic(icoon)), tekst)),
+      h("button", { class: "meer-knop", onclick: () => { sluitMeer(); volgendThema(); } }, h("span", { class: "onder-icoon", "aria-hidden": "true" }, ic(thema[0])), thema[1])));
   document.body.appendChild(paneel);
   paneel.querySelector(".meer-knop").focus();
   const opEsc = (e) => { if (e.key === "Escape") { sluitMeer(); knop.focus(); document.removeEventListener("keydown", opEsc); } };
@@ -3503,7 +3509,7 @@ function toonFout(doel, e) {
     doel.replaceChildren(h("div", { class: "kaart start" },
       h("h3", {}, "Opnieuw verbinden"),
       h("p", {}, e.message + " Klik om opnieuw te verbinden met Google."),
-      h("button", { class: "knop groot", onclick: () => start(true) }, "Verbinden ☕")));
+      h("button", { class: "knop groot", onclick: () => start(true) }, ic("koffie"), "Verbinden")));
   } else {
     doel.replaceChildren(h("div", { class: "melding fout" }, "Er liep iets mis: " + (e.message || e)),
       h("button", { class: "knop", onclick: () => { staat.cache.clear(); toon(); } }, "Opnieuw proberen"));
@@ -3533,7 +3539,7 @@ function startScherm(boodschap) {
       h("h1", {}, "Coffee!"),
       h("p", {}, "Je lesdag in één oogopslag."),
       boodschap ? h("div", { class: "melding fout" }, boodschap) : null,
-      h("button", { class: "knop groot", onclick: () => start(true) }, G.wasAangemeld() ? "Verder met Coffee! ☕" : "Aanmelden met Google"),
+      h("button", { class: "knop groot", onclick: () => start(true) }, G.wasAangemeld() ? "Verder met Coffee!" : "Aanmelden met Google"),
       h("p", { class: "klein" }, h("a", { href: "#", onclick: (e) => { e.preventDefault(); staat.weergave = "instellingen"; toon(); } }, "Instellingen")))
   );
 }
@@ -3594,7 +3600,7 @@ function toonVerbindBalk() {
   document.body.appendChild(h("button", { class: "verbindbalk", onclick: async (e) => {
     e.stopPropagation();
     try { await G.meldAan(); verbergVerbindBalk(); if (staat.slaapt) wakker(); else toon(); } catch (x) { /* blijft staan */ }
-  } }, staat.slaapt ? "☕ Je ziet de bewaarde agenda. Klik ergens om te verbinden met Google." : "☕ Klik om verder te werken (je Google-verbinding is verlopen)"));
+  } }, ic("koffie"), staat.slaapt ? "Je ziet de bewaarde agenda. Klik ergens om te verbinden met Google." : "Klik om verder te werken (je Google-verbinding is verlopen)"));
 }
 setInterval(toonVerbindBalk, 60000);
 
@@ -3610,7 +3616,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       const reg = await navigator.serviceWorker.register("sw.js");
       const meldNieuw = (sw) => {
         if (!sw || !navigator.serviceWorker.controller || document.querySelector(".updatebalk")) return;
-        document.body.appendChild(h("button", { class: "updatebalk", onclick: () => sw.postMessage("nu-bijwerken") }, "☕ Klik om de nieuwe versie van Coffee! te laden"));
+        document.body.appendChild(h("button", { class: "updatebalk", onclick: () => sw.postMessage("nu-bijwerken") }, ic("koffie"), "Klik om de nieuwe versie van Coffee! te laden"));
       };
       if (reg.waiting) meldNieuw(reg.waiting);
       reg.addEventListener("updatefound", () => {
@@ -3630,7 +3636,7 @@ function installeerKaart() {
     h("h3", {}, "Coffee! als app"),
     isGeinstalleerd() ? h("p", { class: "klein" }, "✓ Je gebruikt Coffee! als app op dit toestel.")
       : installPrompt ? [h("p", { class: "klein" }, "Zet Coffee! op je beginscherm of in je taakbalk: eigen icoon, geen adresbalk en sneller starten. Je gegevens blijven op je Drive."),
-          h("button", { class: "knop", onclick: async () => { installPrompt.prompt(); try { await installPrompt.userChoice; } catch (e) { /* niets */ } installPrompt = null; toon(); } }, "📲 Installeren")]
+          h("button", { class: "knop", onclick: async () => { installPrompt.prompt(); try { await installPrompt.userChoice; } catch (e) { /* niets */ } installPrompt = null; toon(); } }, ic("installeren"), "Installeren")]
       : ios ? h("p", { class: "klein" }, "Op iPhone of iPad: open Coffee! in Safari, tik op de deelknop (□↑) en kies “Zet op beginscherm”.")
       : h("p", { class: "klein" }, "In Chrome of Edge: klik op het installeer-icoon in de adresbalk, of kies in het menu (⋮) “Coffee! installeren” / “App installeren”. Op Android: menu (⋮) → “Toevoegen aan startscherm”."));
 }

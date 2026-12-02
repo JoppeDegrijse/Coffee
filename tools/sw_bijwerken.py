@@ -4,7 +4,7 @@
 import hashlib, json, pathlib, re
 wortel = pathlib.Path(__file__).resolve().parent.parent
 bestanden = ["./", "index.html", "manifest.webmanifest"]
-for patroon in ["css/*.css", "js/*.js", "js/vendor/*.js", "fonts/*.woff2", "icons/*.png"]:
+for patroon in ["css/*.css", "js/*.js", "js/vendor/*.js", "fonts/*.woff2", "icons/*.png", "icons/i/*.svg"]:
     bestanden += sorted(str(p.relative_to(wortel)) for p in wortel.glob(patroon))
 h = hashlib.sha256()
 for b in bestanden:

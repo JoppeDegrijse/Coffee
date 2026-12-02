@@ -1,7 +1,7 @@
 // Coffee! – to-do's: model, samenvoegen tussen toestellen, vrije blokken om in te plannen.
 //
 // todo = { id, tekst, klaar, deadline: "YYYY-MM-DD" | null,
-//          gepland: null | { datum: "YYYY-MM-DD", start, eind, soort: "landing"|"perm"|"vrij"|"avond"|"woensdag"|"weekend", titel },
+//          gepland: null | { datum: "YYYY-MM-DD", start, eind, soort: "landing"|"perm"|"vrij"|"avond"|"woensdag"|"weekend"|"vrijedag", titel },
 //          aangemaakt, gewijzigd, verwijderd? }
 // gegevens = { versie: 1, todos: [todo] }
 
@@ -74,8 +74,13 @@ export function vrijeBlokken(dagenPerDatum, vanaf, aantalDagen, { zwemweek = nul
       }
     }
     const weekdag = (datum.getDay() + 6) % 7;
+    // vrije dag of vakantie: de hele dag, zonder uren
+    if (dag && dag.bijzonder && (dag.bijzonder.soort === "vrij" || dag.bijzonder.soort === "vakantie") && weekdag < 5) {
+      uit.push({ datum: iso, start: 0, eind: 24 * 60, soort: "vrijedag", titel: dag.bijzonder.titel || "Vrije dag" });
+      continue;
+    }
     // zachte landing op schooldagen (enkel als er die dag les is, dus niet in vakanties)
-    if (dag && weekdag < 5 && dag.rijen.some(r => r.start != null)) {
+    if (dag && weekdag < 5 && dag.rijen.some(r => r.start != null) && !(dag.bijzonder && dag.bijzonder.deel !== "nm")) {
       const l = landingVan(dag, datum);
       if (!(vandaag && l.eind <= nuMin)) uit.push(l);
     }

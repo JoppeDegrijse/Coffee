@@ -163,6 +163,15 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   bestaande rode/groene regels uit het Doc staan er al en zijn aan te passen of te wissen (blijft `v.herinnering` /
   `v.therapie`, dus het terugschrijven is ongewijzigd). **Notitie voor de volgende les** enkel bij lessen die bezig of
   voorbij zijn (of als er al een notitie is).
+- **Weken en bijzondere dagen:** knop **+ Nieuwe week** rechtsboven in Week → paneel met datum en twee keuzes:
+  **Standaard week** (kopie van het sjabloon, zoals vroeger) of **Vakantieweek** (geen document; elke dag "Vakantie",
+  to-do's plannen kan; "toch geen vakantie" maakt het ongedaan). Per weekdag de knop **⋯** naast de dagtitel:
+  gewone schooldag, **speciale dag** (op school, geen lessen: hele dag, voormiddag of namiddag; bv. Sinterklaas,
+  bosdag, schoolreis) of **vrije dag** (geen school, bv. feestdag of studiedag; to-do's plannen kan de hele dag,
+  slot-soort `vrijedag`). Alles in het gegevensbestand: `instellingen` → `{ id: "kalender", vakantieweken: [maandag-ISO],
+  dagen: { iso: { soort, titel, deel? } } }`. Het Google Doc wordt NIET aangepast; Coffee! verbergt de vervallen uren
+  (`echteDag`, `vervalt`: voormiddag = alles wat vóór 12 u. begint). Vervallen lessen tellen niet mee voor vorige les,
+  GWP en zoeken; vakantieweken niet voor huiswerk.
 - **GWP:** per periode van 2 maanden, per vak, enkel al gegeven lessen, zonder AI (vaste regels in
   `js/gwp.js`), enkel kopiëren (niets bewaren).
 

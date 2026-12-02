@@ -309,9 +309,22 @@ details.rij > .kaart { margin: 0 8px 8px; }
 .weekraster { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
 .weekdag h3 { margin: 0 0 8px; font-size: 1.15rem; font-weight: 800; }
 .weekdag.vandaag h3::after { content: " (vandaag)"; color: var(--karamel); font-size: .9rem; font-weight: 700; }
-.nieuwe-week { margin: 26px 0 0; display: flex; flex-direction: column; align-items: center; }
-.nieuwe-week > .knop { border-style: dashed; color: var(--tekst-zacht); }
-.nieuwe-week .kaart { margin-top: 10px; width: 100%; max-width: 440px; }
+/* nieuwe week: rechtsboven, met een klein paneel (standaard week of vakantieweek) */
+.weekkop { position: relative; }
+.nieuwe-week { position: absolute; right: 0; top: 4px; z-index: 6; }
+.nieuwe-week > .knop { margin: 0; }
+.nieuwe-week-paneel { position: absolute; right: 0; top: calc(100% + 6px); width: min(360px, calc(100vw - 32px)); padding: 14px 16px;
+  background: var(--oppervlak); border: 1px solid var(--lijn); border-radius: var(--r-groot); box-shadow: var(--schaduw); }
+.nieuwe-week-paneel[hidden] { display: none; }
+.nieuwe-week-paneel h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.nieuwe-week-paneel .knoppen .knop { margin-top: 10px; }
+.nieuwe-week-paneel .klein { margin: 10px 0 0; }
+@media (max-width: 700px) {
+  .weeknav { padding-right: 44px; }
+  .nieuwe-week > .knop { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .nieuwe-week > .knop .ic { margin: 0; }
+  .nieuwe-week-tekst { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
 
 /* ---------- Vensters (bewerken, Drive zoeken) ---------- */
 body.geen-scroll { overflow: hidden; }
@@ -1096,3 +1109,33 @@ textarea.groeit { resize: none; overflow: hidden; min-height: 44px; }
 .opmaakbalk .opmaakknop[aria-pressed="true"] { background: var(--accent); color: var(--oppervlak); border-color: var(--accent); }
 .opmaakbalk .opmaakknop:disabled { opacity: .4; }
 .opsom-teken { font-weight: 800; margin-right: 2px; }
+
+/* ---------- Vakantie, vrije en speciale dagen ---------- */
+.weekdag-kop { display: flex; align-items: flex-start; gap: 6px; }
+.weekdag-kop h3 { flex: 1; min-width: 0; }
+.dagmenu-knop { flex: none; width: 32px; height: 28px; margin-top: -2px; border: 0; border-radius: var(--r-klein); background: none; color: var(--tekst-zacht);
+  font: inherit; font-size: 1.15rem; font-weight: 800; line-height: 1; cursor: pointer; opacity: .55; }
+@media (hover: hover) { .weekdag:hover .dagmenu-knop { opacity: 1; } .dagmenu-knop:hover { background: var(--oppervlak-2); color: var(--tekst); } }
+.dagmenu-knop:focus-visible { opacity: 1; }
+button.rij.compact.dag-tegel { align-items: center; gap: 10px; min-height: 64px; padding: 12px 14px; }
+button.rij.compact.dag-tegel .ic { width: 1.4rem; height: 1.4rem; margin: 0; flex: none; }
+button.rij.compact.dag-tegel .titel { display: flex; flex-direction: column; -webkit-line-clamp: unset; }
+button.rij.compact.dag-tegel.vakantie, button.rij.compact.dag-tegel.vrij { background: var(--groen-zacht); border-color: transparent; color: var(--tekst); }
+button.rij.compact.dag-tegel.speciaal { background: var(--perm); border-color: var(--perm-lijn); color: var(--tekst); }
+.weekdag.bijzonder.vakantie .daglijst, .weekdag.bijzonder.vrij .daglijst { min-height: 100%; }
+.dag-tegel-sub { margin-top: 2px; }
+.vakantie-sub { display: inline-flex; align-items: center; gap: 2px; }
+.vakantie-sub .linkknop { font-size: inherit; }
+.kaart.dag-bijzonder { background: var(--perm); border-color: var(--perm-lijn); }
+.kaart.dag-bijzonder h3 .klein { font-family: var(--lees); font-weight: 400; }
+.kaart.dag-bijzonder p { margin: 4px 0 0; }
+.nu-links > .dag-bijzonder { order: 0; }
+.dagsoorten { display: grid; gap: 6px; margin: 4px 0 12px; }
+.dagsoort { display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 52px; border: 1.5px solid var(--lijn); border-radius: var(--r);
+  background: var(--oppervlak); color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
+.dagsoort .ic { width: 1.3rem; height: 1.3rem; margin: 0; flex: none; }
+.dagsoort > span { display: flex; flex-direction: column; }
+.dagsoort.gekozen { border-color: var(--accent); background: var(--accent-zacht); }
+.dagmenu-detail label { margin-top: 4px; }
+.voorstellen { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+.slot.vrijedag { background: var(--groen-zacht); }

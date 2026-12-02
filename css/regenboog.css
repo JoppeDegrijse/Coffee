@@ -214,7 +214,6 @@
 :root[data-stijl="regenboog"] .weeknav .knop.pijl { background: var(--achtergrond); }
 :root[data-stijl="regenboog"] .zoekknop { background: var(--oppervlak); border-color: transparent; color: var(--tekst); }
 :root[data-stijl="regenboog"] .lesresultaat { background: var(--oppervlak); border-color: transparent; }
-:root[data-stijl="regenboog"] .nieuwe-week > .knop { color: var(--tekst-zacht); }
 
 /* ---------- Overal: vinkjes in inkt, vensters op een neutrale achtergrond ---------- */
 :root[data-stijl="regenboog"] input[type=checkbox], :root[data-stijl="regenboog"] input[type=radio] { accent-color: var(--tekst); }
@@ -278,3 +277,12 @@
 :root[data-stijl="regenboog"] .opmaakvak .r.fase { color: var(--tekst); }
 :root[data-stijl="regenboog"] .opmaakvak .link-stuk { background: var(--achtergrond); }
 :root[data-stijl="regenboog"] .opmaakbalk .opmaakknop[aria-pressed="true"] { background: var(--tekst); color: var(--achtergrond); border-color: var(--tekst); }
+
+/* vakantie, vrije en speciale dagen */
+:root[data-stijl="regenboog"] .nieuwe-week-paneel { background: var(--achtergrond); box-shadow: none; }
+:root[data-stijl="regenboog"] button.rij.compact.dag-tegel.vakantie, :root[data-stijl="regenboog"] button.rij.compact.dag-tegel.vrij { background: var(--t3-bg); box-shadow: none; }
+:root[data-stijl="regenboog"] button.rij.compact.dag-tegel.speciaal { background: var(--t2-bg); box-shadow: none; }
+:root[data-stijl="regenboog"] .kaart.dag-bijzonder { background: var(--t2-bg); }
+:root[data-stijl="regenboog"] .dagsoort { background: var(--achtergrond); border-color: var(--lijn); }
+:root[data-stijl="regenboog"] .dagsoort.gekozen { border-color: var(--tekst); background: var(--oppervlak); }
+:root[data-stijl="regenboog"] .slot.vrijedag { background: var(--t3-bg); }

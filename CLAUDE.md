@@ -118,6 +118,8 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
     (zachte pastels `--t1`…`--t6`). Huidig lesuur = witte tegel met een smalle band in de vakkleur. Tijdlijn van de dag:
     blokjes in de vakkleur, even hoog als ze lang duren. Geen handgeschreven letters, geen hoofdletterlabels.
     Espresso = warme houtskooltinten (pagina #1F1E1D, tegel #2A2927, tekst #F1EFE8). Titels Gabarito (OFL, `fonts/`).
+    Confetti bij afgevinkte to-do's: in Latte koffietinten met ☕/🤎, in Flat White en Espresso de heldere vakpastels
+    (`REGENBOOG_KLEUREN`) met ✨ ⭐ ✓.
     Logo: in alle thema's het kopje van Latte (`ic("koffie")`, kleurt mee met de tekst).
   - Proefpagina met de oorspronkelijke drie richtingen: `tools/stijlproef.html` (enkel ter info).
 - Lettertypes: Atkinson Hyperlegible (tekst, alle thema's); titels Bricolage Grotesque (Latte) of Gabarito (Flat White, Espresso).

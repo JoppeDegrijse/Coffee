@@ -1353,6 +1353,13 @@ const AANMOEDIGING = [
 ];
 const DEELTJES = ["☕", "✨", "⭐", "🤎", "✓"];
 const KLEUREN = ["#c08a55", "#6b4226", "#e9c49a", "#f7e7bf", "#3d7a37", "#d9a46c"];
+// Flat White en Espresso: confetti in de zachte vakkleuren (hemelblauw, boter, mint, lila, perzik, roze), geen koffietinten.
+// Ook in Espresso de heldere tinten, zodat ze oplichten op de donkere achtergrond.
+const REGENBOOG_KLEUREN = ["#a9cdec", "#e6d38a", "#a8d6ba", "#c6b8e6", "#ebc3a1", "#e8b4c2"];
+function feestKleuren() {
+  if (document.documentElement.getAttribute("data-stijl") !== "regenboog") return { deeltjes: DEELTJES, kleuren: KLEUREN };
+  return { deeltjes: ["✨", "⭐", "✓"], kleuren: REGENBOOG_KLEUREN };
+}
 
 // niveau 0 = gewone to-do, 1 = blok leeg, 2 = alles van vandaag klaar
 function vier(bron, niveau, aantalVandaag) {
@@ -1361,7 +1368,8 @@ function vier(bron, niveau, aantalVandaag) {
   const x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
   if (!minderBeweging) {
     bron.classList.remove("pop"); void bron.offsetWidth; bron.classList.add("pop");
-    strooi(x0, y0, niveau, DEELTJES, KLEUREN);
+    const f = feestKleuren();
+    strooi(x0, y0, niveau, f.deeltjes, f.kleuren);
   }
   const tekst = niveau === 2 ? "Alles van vandaag is klaar! 🎉"
     : niveau === 1 ? "Dit blok is helemaal klaar! 🙌"

@@ -48,7 +48,9 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 |---|---|
 | `index.html` | pagina + CSP |
 | `manifest.webmanifest`, `sw.js`, `icons/` | installeerbare app, cache van eigen code |
-| `css/app.css` | volledige opmaak (thema's latte/espresso) |
+| `css/app.css` | volledige opmaak, thema Latte |
+| `css/regenboog.css` | thema's Flat White en Espresso (bovenop app.css) |
+| `css/iconen.css` | iconen (`ic("naam")`), svg's in `icons/i/` |
 | `js/app.js` | schermen en interactie |
 | `js/google.js` | aanmelden (OAuth) + Drive/Docs-verzoeken |
 | `js/parser.js` | weekagenda uitlezen (Google Docs én Word .docx via JSZip) |
@@ -99,10 +101,19 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   -grootte van het document blijven behouden.
 
 ## Uitzicht
-- Sfeer warme koffiebar. Thema **latte** (crema #F5EDE1, melkschuim #FFFBF5, espresso #2B1D14,
-  gebrande koffie #6B4226, karamel #C08A55) en **espresso** (#1A1310 / #241A15, tekst #F2E7DA,
-  accent #D9A46C). Standaard volgt het thema het toestel.
-- Lettertypes: Bricolage Grotesque (titels, klok, tijden), Atkinson Hyperlegible (tekst).
+- **Drie thema's**, te kiezen in Instellingen → Uitzicht (en met de knop in de kopbalk), plus "Zoals mijn toestel"
+  (standaard: Flat White, of Espresso in de donkere stand). Bewaard als `inst.thema` = `latte` | `flatwhite` |
+  `espresso` | `auto` (oude waarden licht/donker worden omgezet in `laadInstellingen` en `js/thema-vroeg.js`).
+  - **Latte**: het oorspronkelijke, warme thema (enkel licht) uit `css/app.css`: crema #F5EDE1, melkschuim #FFFBF5,
+    espresso #2B1D14, gebrande koffie #6B4226, karamel #C08A55. Titels Bricolage Grotesque.
+  - **Flat White** (licht) en **Espresso** (donker): `css/regenboog.css`, actief via `<html data-stijl="regenboog">`.
+    Strakke bento: lichtgrijze tegels (#F4F5F7) op wit, inkt #262A33, geen schaduwen; kleur komt enkel van de vakken
+    (zachte pastels `--t1`…`--t6`). Huidig lesuur = witte tegel met een smalle band in de vakkleur. Tijdlijn van de dag:
+    blokjes in de vakkleur, even hoog als ze lang duren. Geen handgeschreven letters, geen hoofdletterlabels.
+    Espresso = warme houtskooltinten (pagina #1F1E1D, tegel #2A2927, tekst #F1EFE8). Titels Gabarito (OFL, `fonts/`).
+    Logo: bento-blokje met kopje.
+  - Proefpagina met de oorspronkelijke drie richtingen: `tools/stijlproef.html` (enkel ter info).
+- Lettertypes: Atkinson Hyperlegible (tekst, alle thema's); titels Bricolage Grotesque (Latte) of Gabarito (Flat White, Espresso).
 - Vakken in koffietinten; kleur betekent in de evaluatie enkel "resultaatniveau".
   Elk vak heeft een vaste tint (`VAKTINTEN` in `js/app.js`, tokens `--t1`…`--t6`), enkel via `vakLabel` in de
   agenda (Nu, Week, zoeken); nooit in evaluatie of huiswerk.

@@ -21,26 +21,33 @@ function laadInstellingen() {
   // overnemen van de testpagina
   if (!inst.clientId && localStorage.getItem("lkd_client_id")) inst.clientId = localStorage.getItem("lkd_client_id");
   if (!inst.map) { try { inst.map = JSON.parse(localStorage.getItem("coffee_agendamap") || "null"); } catch (e) { /* leeg */ } }
+  // oude themakeuze (licht/donker + proefstijl) omzetten naar de drie thema's
+  if (inst.thema === "licht") inst.thema = inst.stijl === "regenboog" ? "flatwhite" : "latte";
+  else if (inst.thema === "donker") inst.thema = "espresso";
+  delete inst.stijl;
   return inst;
 }
 function bewaarInstellingen() { localStorage.setItem(INST_SLEUTEL, JSON.stringify(staat.inst)); }
 
-// ---------- Thema: auto (volgt toestel), licht of donker ----------
-const THEMA_VOLGORDE = ["auto", "licht", "donker"];
-const THEMA_INFO = { auto: ["contrast", "Thema volgt je toestel"], licht: ["zon", "Licht thema"], donker: ["maan", "Donker thema"] };
+// ---------- Thema: Latte (oorspronkelijk, licht), Flat White (licht), Espresso (donker) of volgens je toestel ----------
+// Flat White en Espresso gebruiken de opmaak uit css/regenboog.css (data-stijl="regenboog"); Latte de gewone opmaak.
+const THEMA_VOLGORDE = ["auto", "latte", "flatwhite", "espresso"];
+const THEMA_INFO = { auto: ["contrast", "Thema volgt je toestel (Flat White of Espresso)", "Zoals mijn toestel"],
+  latte: ["koffie", "Thema Latte", "Latte"], flatwhite: ["zon", "Thema Flat White", "Flat White"], espresso: ["maan", "Thema Espresso", "Espresso"] };
 function pasThemaToe() {
-  const t = staat.inst.thema || "auto";
-  // nieuwe stijl (proef): enkel het uitzicht verandert
-  if (staat.inst.stijl === "regenboog") document.documentElement.setAttribute("data-stijl", "regenboog");
-  else document.documentElement.removeAttribute("data-stijl");
-  if (t === "auto") document.documentElement.removeAttribute("data-thema");
-  else document.documentElement.setAttribute("data-thema", t);
-  const donker = t === "donker" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  const t = THEMA_INFO[staat.inst.thema] ? staat.inst.thema : "auto";
+  const html = document.documentElement;
+  if (t === "latte") { html.removeAttribute("data-stijl"); html.setAttribute("data-thema", "licht"); }
+  else {
+    html.setAttribute("data-stijl", "regenboog");
+    if (t === "auto") html.removeAttribute("data-thema"); else html.setAttribute("data-thema", t === "espresso" ? "donker" : "licht");
+  }
+  const donker = t === "espresso" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", staat.inst.stijl === "regenboog" ? (donker ? "#111318" : "#ffffff") : (donker ? "#120d0a" : "#2b1d14"));
+  if (meta) meta.setAttribute("content", t === "latte" ? "#2b1d14" : donker ? "#1f1e1d" : "#ffffff");
 }
 function volgendThema() {
-  const i = THEMA_VOLGORDE.indexOf(staat.inst.thema || "auto");
+  const i = Math.max(0, THEMA_VOLGORDE.indexOf(staat.inst.thema || "auto"));
   staat.inst.thema = THEMA_VOLGORDE[(i + 1) % THEMA_VOLGORDE.length];
   bewaarInstellingen(); pasThemaToe(); toon();
 }
@@ -886,17 +893,14 @@ function toonInstellingen(doel) {
     zoekMappenKaart(),
     h("section", { class: "kaart" },
       h("h3", {}, "Thema"),
-      h("p", { class: "klein" }, staat.inst.stijl === "regenboog" ? "Kies licht, donker of laat Coffee! je toestel volgen." : "Kies licht (latte), donker (espresso) of laat Coffee! je toestel volgen."),
-      h("div", { class: "knoppen" }, THEMA_VOLGORDE.map(t => h("button", {
-        class: "knop" + ((inst.thema || "auto") === t ? "" : " secundair"),
-        onclick: () => { inst.thema = t; bewaarInstellingen(); pasThemaToe(); toon(); } },
-        ic(THEMA_INFO[t][0]), { auto: "Zoals mijn toestel", licht: "Licht", donker: "Donker" }[t]))),
-      h("h3", { style: "margin-top:16px" }, "Nieuwe stijl (proef)"),
-      h("p", { class: "klein" }, "Probeer de nieuwe stijl \u201cRegenboog\u201d. Enkel het uitzicht verandert; je kan altijd terug."),
-      h("div", { class: "knoppen" },
-        [["", "Huidige stijl"], ["regenboog", "Regenboog (proef)"]].map(([id, naam]) => h("button", {
-          class: "knop" + ((inst.stijl || "") === id ? "" : " secundair"), "aria-pressed": (inst.stijl || "") === id ? "true" : "false",
-          onclick: () => { if (id) inst.stijl = id; else delete inst.stijl; bewaarInstellingen(); pasThemaToe(); toon(); } }, id ? ic("regenboog") : null, naam)))
+      h("p", { class: "klein" }, "Latte: het oorspronkelijke, warme thema. Flat White: licht, met een zachte kleur per vak. Espresso: donker. " +
+        "Of laat Coffee! je toestel volgen: overdag Flat White, in de donkere stand Espresso."),
+      h("div", { class: "knoppen" }, THEMA_VOLGORDE.map(t => {
+        const gekozen = (THEMA_INFO[inst.thema] ? inst.thema : "auto") === t;
+        return h("button", { class: "knop" + (gekozen ? "" : " secundair"), "aria-pressed": gekozen ? "true" : "false",
+          onclick: () => { inst.thema = t; bewaarInstellingen(); pasThemaToe(); toon(); } },
+          ic(THEMA_INFO[t][0]), THEMA_INFO[t][2]);
+      }))
     ),
     h("section", { class: "kaart" },
       h("h3", {}, "Zwemmen (½ P)"),

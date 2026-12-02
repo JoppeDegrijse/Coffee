@@ -1,12 +1,12 @@
-/* Coffee! – nieuwe stijl "Regenboog" (proef)
-   Werkt enkel als in Instellingen "Regenboog (proef)" gekozen is: <html data-stijl="regenboog">.
+/* Coffee! – opmaak van de thema's Flat White (licht) en Espresso (donker)
+   Werkt enkel met <html data-stijl="regenboog"> (thema Flat White, Espresso of "zoals mijn toestel"); Latte gebruikt app.css.
    Strakke bento op wit: lichtgrijze tegels, kleur komt enkel van de vakken (zachte pastels).
    Geen schaduwen, geen kaders als versiering. Titels in Gabarito, tekst in Atkinson Hyperlegible. */
 
 @font-face { font-family: "Gabarito"; font-weight: 600; font-display: swap; src: url(../fonts/gabarito-latin-600-normal.woff2) format("woff2"); }
 @font-face { font-family: "Gabarito"; font-weight: 800; font-display: swap; src: url(../fonts/gabarito-latin-800-normal.woff2) format("woff2"); }
 
-/* ---------- Kleuren: licht ---------- */
+/* ---------- Kleuren: Flat White (licht) ---------- */
 :root[data-stijl="regenboog"] {
   color-scheme: light;
   --titel: "Gabarito", "Trebuchet MS", system-ui, sans-serif;
@@ -47,47 +47,47 @@
   --geen-bg: #eceef1;  --geen-tekst: #5d6372;
 }
 
-/* ---------- Kleuren: donker ---------- */
+/* ---------- Kleuren: Espresso (donker) – warme houtskooltinten ---------- */
 :root[data-stijl="regenboog"][data-thema="donker"] {
   color-scheme: dark;
-  --achtergrond: #111318; --oppervlak: #1a1d24; --oppervlak-2: #23262e; --lijn: #2b2f39;
-  --tekst: #eceef3; --tekst-zacht: #a5abb8;
-  --accent: #eceef3; --accent-zacht: #23262e; --karamel: #eceef3;
-  --kopbalk: #111318; --kopbalk-tekst: #eceef3; --link: #b8c8ec;
-  --perm: #111318; --perm-tekst: #c3c8d3; --perm-lijn: #3a3f4b;
-  --vrij: #1a1d24; --vrij-tekst: #a5abb8;
-  --rood: #f4a3b3; --rood-zacht: #3e252c; --rood-lijn: #5c3540;
-  --groen: #a9dcbd; --groen-zacht: #22392b; --info: #23262e; --focus: #eceef3;
-  --veld: #111318; --zweef: rgba(236, 238, 243, .05);
-  --t1-bg: #233140; --t1: #eceef3; --t2-bg: #35321f; --t2: #eceef3; --t3-bg: #22332a; --t3: #eceef3;
-  --t4-bg: #2d2a3f; --t4: #eceef3; --t5-bg: #3a2e25; --t5: #eceef3; --t6-bg: #3a282e; --t6: #eceef3;
-  --t1-band: #4f6f92; --t2-band: #847a4a; --t3-band: #4f7d62; --t4-band: #6e6396; --t5-band: #8c6a52; --t6-band: #8a5a68;
-  --sterk-bg: #22392b; --sterk-tekst: #a9dcbd; --sterk-lijn: #3d6a4f; --sterk-vul: #6fbf8f;
-  --goed-bg: #1f2a23;  --goed-tekst: #b9d6c2;  --goed-lijn: #34473a;  --goed-vul: #4f8a63;
-  --aandacht-bg: #3a3320; --aandacht-tekst: #ecd38e; --aandacht-lijn: #665a32; --aandacht-vul: #c9a443;
-  --zorg-bg: #3e252c;  --zorg-tekst: #f4b3c1;  --zorg-lijn: #6a3a47;  --zorg-vul: #c7647d;
-  --geen-bg: #23262e;  --geen-tekst: #a5abb8;
+  --achtergrond: #1f1e1d; --oppervlak: #2a2927; --oppervlak-2: #33322f; --lijn: #3d3b38;
+  --tekst: #f1efe8; --tekst-zacht: #aba79e;
+  --accent: #f1efe8; --accent-zacht: #33322f; --karamel: #f1efe8;
+  --kopbalk: #1f1e1d; --kopbalk-tekst: #f1efe8; --link: #e3d3bd;
+  --perm: #1f1e1d; --perm-tekst: #cdc9bf; --perm-lijn: #4b4944;
+  --vrij: #2a2927; --vrij-tekst: #aba79e;
+  --rood: #f2a59b; --rood-zacht: #42292a; --rood-lijn: #64403e;
+  --groen: #addbb8; --groen-zacht: #27352c; --info: #33322f; --focus: #f1efe8;
+  --veld: #1f1e1d; --zweef: rgba(241, 239, 232, .05);
+  --t1-bg: #2b3440; --t1: #f1efe8; --t2-bg: #3b3524; --t2: #f1efe8; --t3-bg: #29352b; --t3: #f1efe8;
+  --t4-bg: #332e3d; --t4: #f1efe8; --t5-bg: #3e3127; --t5: #f1efe8; --t6-bg: #3e2c30; --t6: #f1efe8;
+  --t1-band: #5d7390; --t2-band: #8d7d4d; --t3-band: #5a7c62; --t4-band: #776a99; --t5-band: #97734f; --t6-band: #966373;
+  --sterk-bg: #27392d; --sterk-tekst: #addbb8; --sterk-lijn: #42654d; --sterk-vul: #73ba88;
+  --goed-bg: #252d26;  --goed-tekst: #bfd8c4;  --goed-lijn: #38473b;  --goed-vul: #54875f;
+  --aandacht-bg: #3d3522; --aandacht-tekst: #ecd391; --aandacht-lijn: #685b34; --aandacht-vul: #c9a443;
+  --zorg-bg: #42292c;  --zorg-tekst: #f4b5bd;  --zorg-lijn: #6b3e45;  --zorg-vul: #c76878;
+  --geen-bg: #33322f;  --geen-tekst: #aba79e;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-stijl="regenboog"]:not([data-thema="licht"]) {
     color-scheme: dark;
-    --achtergrond: #111318; --oppervlak: #1a1d24; --oppervlak-2: #23262e; --lijn: #2b2f39;
-    --tekst: #eceef3; --tekst-zacht: #a5abb8;
-    --accent: #eceef3; --accent-zacht: #23262e; --karamel: #eceef3;
-    --kopbalk: #111318; --kopbalk-tekst: #eceef3; --link: #b8c8ec;
-    --perm: #111318; --perm-tekst: #c3c8d3; --perm-lijn: #3a3f4b;
-    --vrij: #1a1d24; --vrij-tekst: #a5abb8;
-    --rood: #f4a3b3; --rood-zacht: #3e252c; --rood-lijn: #5c3540;
-    --groen: #a9dcbd; --groen-zacht: #22392b; --info: #23262e; --focus: #eceef3;
-    --veld: #111318; --zweef: rgba(236, 238, 243, .05);
-    --t1-bg: #233140; --t1: #eceef3; --t2-bg: #35321f; --t2: #eceef3; --t3-bg: #22332a; --t3: #eceef3;
-    --t4-bg: #2d2a3f; --t4: #eceef3; --t5-bg: #3a2e25; --t5: #eceef3; --t6-bg: #3a282e; --t6: #eceef3;
-    --t1-band: #4f6f92; --t2-band: #847a4a; --t3-band: #4f7d62; --t4-band: #6e6396; --t5-band: #8c6a52; --t6-band: #8a5a68;
-    --sterk-bg: #22392b; --sterk-tekst: #a9dcbd; --sterk-lijn: #3d6a4f; --sterk-vul: #6fbf8f;
-    --goed-bg: #1f2a23;  --goed-tekst: #b9d6c2;  --goed-lijn: #34473a;  --goed-vul: #4f8a63;
-    --aandacht-bg: #3a3320; --aandacht-tekst: #ecd38e; --aandacht-lijn: #665a32; --aandacht-vul: #c9a443;
-    --zorg-bg: #3e252c;  --zorg-tekst: #f4b3c1;  --zorg-lijn: #6a3a47;  --zorg-vul: #c7647d;
-    --geen-bg: #23262e;  --geen-tekst: #a5abb8;
+    --achtergrond: #1f1e1d; --oppervlak: #2a2927; --oppervlak-2: #33322f; --lijn: #3d3b38;
+    --tekst: #f1efe8; --tekst-zacht: #aba79e;
+    --accent: #f1efe8; --accent-zacht: #33322f; --karamel: #f1efe8;
+    --kopbalk: #1f1e1d; --kopbalk-tekst: #f1efe8; --link: #e3d3bd;
+    --perm: #1f1e1d; --perm-tekst: #cdc9bf; --perm-lijn: #4b4944;
+    --vrij: #2a2927; --vrij-tekst: #aba79e;
+    --rood: #f2a59b; --rood-zacht: #42292a; --rood-lijn: #64403e;
+    --groen: #addbb8; --groen-zacht: #27352c; --info: #33322f; --focus: #f1efe8;
+    --veld: #1f1e1d; --zweef: rgba(241, 239, 232, .05);
+    --t1-bg: #2b3440; --t1: #f1efe8; --t2-bg: #3b3524; --t2: #f1efe8; --t3-bg: #29352b; --t3: #f1efe8;
+    --t4-bg: #332e3d; --t4: #f1efe8; --t5-bg: #3e3127; --t5: #f1efe8; --t6-bg: #3e2c30; --t6: #f1efe8;
+    --t1-band: #5d7390; --t2-band: #8d7d4d; --t3-band: #5a7c62; --t4-band: #776a99; --t5-band: #97734f; --t6-band: #966373;
+    --sterk-bg: #27392d; --sterk-tekst: #addbb8; --sterk-lijn: #42654d; --sterk-vul: #73ba88;
+    --goed-bg: #252d26;  --goed-tekst: #bfd8c4;  --goed-lijn: #38473b;  --goed-vul: #54875f;
+    --aandacht-bg: #3d3522; --aandacht-tekst: #ecd391; --aandacht-lijn: #685b34; --aandacht-vul: #c9a443;
+    --zorg-bg: #42292c;  --zorg-tekst: #f4b5bd;  --zorg-lijn: #6b3e45;  --zorg-vul: #c76878;
+    --geen-bg: #33322f;  --geen-tekst: #aba79e;
   }
 }
 
@@ -220,7 +220,7 @@
 
 /* ---------- Overal: vinkjes in inkt, vensters op een neutrale achtergrond ---------- */
 :root[data-stijl="regenboog"] input[type=checkbox], :root[data-stijl="regenboog"] input[type=radio] { accent-color: var(--tekst); }
-:root[data-stijl="regenboog"] .venster { background: rgba(17, 19, 24, .45); }
+:root[data-stijl="regenboog"] .venster { background: rgba(20, 19, 18, .45); }
 :root[data-stijl="regenboog"] .venster-inhoud { box-shadow: 0 0 0 1px var(--lijn); }
 :root[data-stijl="regenboog"] .venster.klein .venster-inhoud { background: var(--achtergrond); }
 :root[data-stijl="regenboog"] .paneel-tab.actief { border-bottom-color: var(--tekst); }

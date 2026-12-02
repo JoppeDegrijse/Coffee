@@ -67,6 +67,7 @@
   --aandacht-bg: #3d3522; --aandacht-tekst: #ecd391; --aandacht-lijn: #685b34; --aandacht-vul: #c9a443;
   --zorg-bg: #42292c;  --zorg-tekst: #f4b5bd;  --zorg-lijn: #6b3e45;  --zorg-vul: #c76878;
   --geen-bg: #33322f;  --geen-tekst: #aba79e;
+  --hw-rood: #e0665c; --hw-groen: #5fae6a; --hw-oranje: #e9973a; --hw-inkt: #1f1e1d;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-stijl="regenboog"]:not([data-thema="licht"]) {
@@ -88,6 +89,7 @@
     --aandacht-bg: #3d3522; --aandacht-tekst: #ecd391; --aandacht-lijn: #685b34; --aandacht-vul: #c9a443;
     --zorg-bg: #42292c;  --zorg-tekst: #f4b5bd;  --zorg-lijn: #6b3e45;  --zorg-vul: #c76878;
     --geen-bg: #33322f;  --geen-tekst: #aba79e;
+    --hw-rood: #e0665c; --hw-groen: #5fae6a; --hw-oranje: #e9973a; --hw-inkt: #1f1e1d;
   }
 }
 

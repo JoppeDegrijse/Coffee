@@ -1,6 +1,6 @@
 /* Coffee! – opmaak
-   Twee thema's: "latte" (licht) en "espresso" (donker).
-   Standaard volgt Coffee! je toestel; met de knop in de kopbalk kies je zelf. */
+   Dit bestand is het thema Latte (licht) én de basis voor alle schermen.
+   Flat White en Espresso staan in css/regenboog.css (bovenop dit bestand). */
 
 /* ---------- Kleuren: latte (licht) ---------- */
 :root {
@@ -34,62 +34,6 @@
   --t4-bg: #ecd5cc; --t4: #7c3626;   /* mokka */
   --t5-bg: #e0d8cf; --t5: #4a3a2e;   /* cacao */
   --t6-bg: #f2d9c6; --t6: #8a3f1a;   /* kaneel */
-}
-
-/* ---------- Kleuren: espresso (donker) ---------- */
-:root[data-thema="donker"] {
-  color-scheme: dark;
-  --achtergrond: #1a1310;
-  --oppervlak: #241a15;
-  --oppervlak-2: #2f231c;
-  --lijn: #3a2b22;
-  --tekst: #f2e7da;
-  --tekst-zacht: #b4a08c;
-  --accent: #d9a46c;
-  --accent-zacht: #3a2a1f;
-  --karamel: #d9a46c;
-  --kopbalk: #120d0a;
-  --kopbalk-tekst: #f2e7da;
-  --link: #e3b583;
-  --perm: #3a2f17;  --perm-tekst: #f0cf7e;  --perm-lijn: #6d5720;
-  --vrij: #26211e;  --vrij-tekst: #9b8f84;
-  --pauze: #2a201a;
-  --rood: #ff9d90;  --rood-zacht: #3b1f1b;  --rood-lijn: #6a2e27;
-  --groen: #a5d69a; --groen-zacht: #1f2f1d;
-  --info: #31251d;
-  --schaduw: 0 1px 0 rgba(0, 0, 0, .3), 0 8px 22px -12px rgba(0, 0, 0, .7);
-  --focus: #d9a46c;
-  --veld: #1f1713; --zweef: rgba(242, 231, 218, .05);
-  --t1-bg: #3a2a1f; --t1: #e3b583;  --t2-bg: #3d2b17; --t2: #f0c084;  --t3-bg: #302d20; --t3: #d6cc9c;
-  --t4-bg: #3b231e; --t4: #eda690;  --t5-bg: #2d2622; --t5: #cdbcab;  --t6-bg: #3e2617; --t6: #f3a878;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-thema="licht"]) {
-    color-scheme: dark;
-    --achtergrond: #1a1310;
-    --oppervlak: #241a15;
-    --oppervlak-2: #2f231c;
-    --lijn: #3a2b22;
-    --tekst: #f2e7da;
-    --tekst-zacht: #b4a08c;
-    --accent: #d9a46c;
-    --accent-zacht: #3a2a1f;
-    --karamel: #d9a46c;
-    --kopbalk: #120d0a;
-    --kopbalk-tekst: #f2e7da;
-    --link: #e3b583;
-    --perm: #3a2f17;  --perm-tekst: #f0cf7e;  --perm-lijn: #6d5720;
-    --vrij: #26211e;  --vrij-tekst: #9b8f84;
-    --pauze: #2a201a;
-    --rood: #ff9d90;  --rood-zacht: #3b1f1b;  --rood-lijn: #6a2e27;
-    --groen: #a5d69a; --groen-zacht: #1f2f1d;
-    --info: #31251d;
-    --schaduw: 0 1px 0 rgba(0, 0, 0, .3), 0 8px 22px -12px rgba(0, 0, 0, .7);
-    --focus: #d9a46c;
-    --veld: #1f1713; --zweef: rgba(242, 231, 218, .05);
-    --t1-bg: #3a2a1f; --t1: #e3b583;  --t2-bg: #3d2b17; --t2: #f0c084;  --t3-bg: #302d20; --t3: #d6cc9c;
-    --t4-bg: #3b231e; --t4: #eda690;  --t5-bg: #2d2622; --t5: #cdbcab;  --t6-bg: #3e2617; --t6: #f3a878;
-  }
 }
 
 /* ---------- Lettertypes (staan in Coffee! zelf, niet bij Google Fonts) ---------- */
@@ -574,22 +518,6 @@ select { width: 100%; min-height: 40px; padding: 8px 11px; border: 1px solid var
   --zorg-bg: #f5dad2;  --zorg-tekst: #93301f;  --zorg-lijn: #e2a797;  --zorg-vul: #c25a43;
   --geen-bg: #ece6df;  --geen-tekst: #74695f;
 }
-:root[data-thema="donker"] {
-  --sterk-bg: #233a20; --sterk-tekst: #acd8a0; --sterk-lijn: #4f7f46; --sterk-vul: #7fb672;
-  --goed-bg: #1e2c1b;  --goed-tekst: #9cc690;  --goed-lijn: #36502f;  --goed-vul: #5d8a52;
-  --aandacht-bg: #3a2f14; --aandacht-tekst: #f0cf7e; --aandacht-lijn: #6d5720; --aandacht-vul: #c99a35;
-  --zorg-bg: #3d1f1a;  --zorg-tekst: #ffa596;  --zorg-lijn: #6e3227;  --zorg-vul: #c96652;
-  --geen-bg: #2a2420;  --geen-tekst: #a59585;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-thema="licht"]) {
-    --sterk-bg: #233a20; --sterk-tekst: #acd8a0; --sterk-lijn: #4f7f46; --sterk-vul: #7fb672;
-    --goed-bg: #1e2c1b;  --goed-tekst: #9cc690;  --goed-lijn: #36502f;  --goed-vul: #5d8a52;
-    --aandacht-bg: #3a2f14; --aandacht-tekst: #f0cf7e; --aandacht-lijn: #6d5720; --aandacht-vul: #c99a35;
-    --zorg-bg: #3d1f1a;  --zorg-tekst: #ffa596;  --zorg-lijn: #6e3227;  --zorg-vul: #c96652;
-    --geen-bg: #2a2420;  --geen-tekst: #a59585;
-  }
-}
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .niveau {
   display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px; border-radius: 999px; border: 1px solid transparent;
@@ -696,8 +624,6 @@ button.rij.compact.bezig .titel { font-weight: 700; }
 
 /* ---------- Huiswerk ---------- */
 :root { --hw-rood: #c8423a; --hw-groen: #4d9a3f; --hw-oranje: #e08a1e; --hw-inkt: #fff; }
-:root[data-thema="donker"] { --hw-rood: #d9574d; --hw-groen: #5fae4f; --hw-oranje: #e9973a; --hw-inkt: #1a1310; }
-@media (prefers-color-scheme: dark) { :root:not([data-thema="licht"]) { --hw-rood: #d9574d; --hw-groen: #5fae4f; --hw-oranje: #e9973a; --hw-inkt: #1a1310; } }
 .hw-bol {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 30px; height: 30px; border-radius: 50%; font-family: var(--titel); font-weight: 800; font-size: .95rem; line-height: 1;

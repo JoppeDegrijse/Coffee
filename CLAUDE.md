@@ -86,6 +86,9 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 
 ### Weekagenda-formaat
 - Agendamap → map per maand (maand van de eerste dag van de week) → document "Week [d] [maand]".
+  Maandmappen heten **"1. september", "2. oktober" … "4. december"** (nummer volgens het schooljaar, september = 1;
+  `maandMapNaam` in `js/google.js` volgt de stijl van de bestaande mappen). Een map zonder nummer wordt bij de
+  volgende nieuwe week van die maand hernoemd.
   Nieuwe week = kopie van het document met "sjabloon" in de naam.
 - Per dag: titel "DAG D MAAND" + tabel Uur | Vak | Inhoud | Materiaal. Samengevoegde rijen = pauzes.
 - **(P)** = permanentie; **½ P** = om de week permanentie/zwemmen (instelbaar ritme); **LO** = vrij.
@@ -169,8 +172,12 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   gewone schooldag, **speciale dag** (op school, geen lessen: hele dag, voormiddag of namiddag; bv. Sinterklaas,
   bosdag, schoolreis) of **vrije dag** (geen school, bv. feestdag of studiedag; to-do's plannen kan de hele dag,
   slot-soort `vrijedag`). Alles in het gegevensbestand: `instellingen` → `{ id: "kalender", vakantieweken: [maandag-ISO],
-  dagen: { iso: { soort, titel, deel? } } }`. Het Google Doc wordt NIET aangepast; Coffee! verbergt de vervallen uren
-  (`echteDag`, `vervalt`: voormiddag = alles wat vóór 12 u. begint). Vervallen lessen tellen niet mee voor vorige les,
+  dagen: { iso: { soort, titel, deel? } } }`. Coffee! verbergt de vervallen uren (`echteDag`, `vervalt`: voormiddag =
+  alles wat vóór 12 u. begint). Met het vinkje **"Ook aanpassen in mijn Google Doc"** (standaard aan, `G.zetBijzondereDag`):
+  vrije dag → tweede regel onder de dagtitel "- pedagogische studiedag" (zachte regeleinde, lessen blijven staan);
+  speciale dag → de rijen van dat dagdeel worden één samengevoegde grijze rij "08.40 u. - 11.55 u." | "SINT"
+  (zachte landing en middagpauze blijven; waarschuwing als er lessen met inhoud verdwijnen; niet ongedaan te maken).
+  Een dagtitel met zo'n tweede regel in het Doc = vrije dag, ook zonder kalender-item (`staat.docDagen`). Vervallen lessen tellen niet mee voor vorige les,
   GWP en zoeken; vakantieweken niet voor huiswerk.
 - **GWP:** per periode van 2 maanden, per vak, enkel al gegeven lessen, zonder AI (vaste regels in
   `js/gwp.js`), enkel kopiëren (niets bewaren).

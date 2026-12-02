@@ -185,8 +185,8 @@ function bijzondereDag(datum) {
   if (!datum) return null;
   const k = kalender();
   if (k.vakantieweken.includes(W.isoDatum(W.maandagVan(datum))) && weekdagVan(datum) < 5) return { soort: "vakantie", titel: "Vakantie", deel: "dag" };
-  const d = k.dagen[W.isoDatum(datum)];
-  return d ? { deel: "dag", ...d } : null;
+  const d = k.dagen[W.isoDatum(datum)] || (staat.docDagen && staat.docDagen.get(W.isoDatum(datum)));
+  return d && d.soort !== "gewoon" ? { deel: "dag", ...d } : null;
 }
 const isVrijeDag = (b) => !!b && (b.soort === "vrij" || b.soort === "vakantie");
 const deelTekst = (b) => b.deel === "vm" ? "voormiddag" : b.deel === "nm" ? "namiddag" : "";
@@ -247,7 +247,18 @@ async function wakker() {
   try { await D.laad(); if (staat.inst.map) await laadWeken(); } catch (e) { console.warn(e); }
   toon();
 }
+// "WOENSDAG 2 DECEMBER" + "- pedagogische studiedag" in het Doc = een vrije dag (ook zonder dat je hem in Coffee! zette)
+function registreerDocDagen(week, dagen) {
+  staat.docDagen = staat.docDagen || new Map();
+  for (const d of dagen) {
+    if (d.weekdag < 0 || d.weekdag > 4) continue;
+    const iso = W.isoDatum(W.plusDagen(week.maandag, d.weekdag));
+    if (d.titelExtra) staat.docDagen.set(iso, { soort: "vrij", titel: hoofdletter(d.titelExtra), deel: "dag", uitDoc: true });
+    else staat.docDagen.delete(iso);
+  }
+}
 function annoteer(week, dagen) {
+  registreerDocDagen(week, dagen);
   dagen.forEach((d, i) => d.rijen.forEach((r, j) => { r.plaats = { dagIndex: i, rijIndex: j }; r.week = week; r.dagTitel = d.titel;
     r.datum = d.weekdag >= 0 ? W.plusDagen(week.maandag, d.weekdag) : null; }));
   return dagen;
@@ -272,6 +283,7 @@ function dagenVan(week) {
           for (const d of dagen) { d.weekdag = week.dag; if (d.titel.startsWith("(")) d.titel = titel; }
         }
         try { sluimerBewaren(week, dagen); } catch (e) { /* niet erg */ }
+        registreerDocDagen(week, dagen);
         dagen.forEach((d, i) => d.rijen.forEach((r, j) => { r.plaats = { dagIndex: i, rijIndex: j }; r.week = week; r.dagTitel = d.titel;
           r.datum = d.weekdag >= 0 ? W.plusDagen(week.maandag, d.weekdag) : null; }));
         return dagen;
@@ -782,24 +794,24 @@ async function toonWeek(doel) {
       h("div", { class: "weekdag-kop" },
         h("h3", {}, titel, vandaag ? h("span", { class: "vandaag-label" }, "Vandaag") : null),
         !week.vakantie && dagRuw.weekdag >= 0 && dagRuw.weekdag < 5 ? h("button", { type: "button", class: "dagmenu-knop", title: "Speciale of vrije dag",
-          "aria-label": "Soort dag kiezen voor " + titel, onclick: () => openDagMenu(dagRuw, datum) }, "⋯") : null),
+          "aria-label": "Soort dag kiezen voor " + titel, onclick: () => openDagMenu(dagRuw, datum, week, dagen.indexOf(dagRuw)) }, "⋯") : null),
       (() => {
         const lijst = dagLijst(dag, datum, vandaag ? W.minutenVan(n) : null, { compact: true });
         const l = !b || b.deel === "nm" ? landingVoorDag(dag, datum) : null;
         if (l && !dag.rijen.some(r => /zachte\s*landing/i.test((r.titel || "") + " " + (r.onderwerp || "")))) lijst.prepend(landingKnop(l));
-        if (b) { const tegel = bijzondereTegel(b, datum, dagRuw); if (b.deel === "nm") lijst.append(tegel); else lijst.prepend(tegel); }
+        if (b) { const tegel = bijzondereTegel(b, datum, dagRuw, week, dagen.indexOf(dagRuw)); if (b.deel === "nm") lijst.append(tegel); else lijst.prepend(tegel); }
         return lijst; })()));
   }
   weekdeel.appendChild(raster);
 }
 
 // Een vakantiedag, vrije of speciale dag in het weekoverzicht: één tegel, een klik opent de to-do's van die dag
-function bijzondereTegel(b, datum, dagRuw) {
+function bijzondereTegel(b, datum, dagRuw, week, dagIndex) {
   const iso = W.isoDatum(datum);
   const vrij = isVrijeDag(b);
   const aantal = vrij ? todos().filter(t => !t.verwijderd && !t.klaar && t.gepland && t.gepland.datum === iso).length : 0;
   return h("button", { type: "button", class: "rij compact dag-tegel " + b.soort,
-    onclick: () => vrij ? openVrijeDag(b, datum) : (dagRuw.weekdag >= 0 && !b.soort.startsWith("vak") ? openDagMenu(dagRuw, datum) : null) },
+    onclick: () => vrij ? openVrijeDag(b, datum) : (dagRuw.weekdag >= 0 && !b.soort.startsWith("vak") ? openDagMenu(dagRuw, datum, week, dagIndex) : null) },
     ic(b.soort === "vakantie" ? "zon" : vrij ? "zetel" : "ster"),
     h("span", { class: "titel" }, h("strong", {}, b.titel), b.deel !== "dag" ? h("span", { class: "klein" }, " · " + deelTekst(b)) : null,
       vrij ? h("span", { class: "klein dag-tegel-sub" }, aantal ? aantal + (aantal === 1 ? " to-do gepland" : " to-do's gepland") : "To-do's plannen") : null));
@@ -816,9 +828,14 @@ function openVrijeDag(b, datum) {
 
 // Een weekdag omzetten: gewone dag, speciale dag (op school, geen lessen) of vrije dag (geen school, to-do's mogelijk)
 const DAG_VOORSTELLEN = { speciaal: ["Sinterklaas", "Bosdag", "Schoolreis", "Sportdag"], vrij: ["Feestdag", "Pedagogische studiedag", "Facultatieve vrije dag"] };
-function openDagMenu(dagRuw, datum) {
+function openDagMenu(dagRuw, datum, week, dagIndex) {
   const iso = W.isoDatum(datum);
-  const huidig = kalender().dagen[iso] || null;
+  const uitDoc = staat.docDagen && staat.docDagen.get(iso);
+  const eigen = kalender().dagen[iso];
+  const huidig = eigen && eigen.soort !== "gewoon" ? eigen : !eigen && uitDoc ? uitDoc : null;
+  const kanDoc = !!(week && !week.vakantie && week.bestand.mimeType === G.DOC_TYPE && dagIndex >= 0);
+  const docVink = h("input", { type: "checkbox", checked: kanDoc });
+  docVink.addEventListener("change", () => teken());
   const keuze = { soort: huidig ? huidig.soort : "gewoon", titel: huidig ? huidig.titel : "", deel: huidig && huidig.deel ? huidig.deel : "dag" };
   const lessen = dagRuw.rijen.filter(r => r.soort === "les" && (weergaveRij(r).onderwerp || "").trim()).length;
   const naamVeld = h("input", { type: "text", value: keuze.titel, placeholder: "Naam van de dag", "aria-label": "Naam van de dag" });
@@ -841,18 +858,44 @@ function openDagMenu(dagRuw, datum) {
       keuze.soort === "speciaal" ? [h("label", {}, "Wanneer"), h("div", { class: "voorstellen" }, [["dag", "Hele dag"], ["vm", "Voormiddag"], ["nm", "Namiddag"]].map(([id, t]) =>
         h("button", { type: "button", class: "filterknop" + (keuze.deel === id ? " actief" : ""), "aria-pressed": keuze.deel === id ? "true" : "false",
           onclick: () => { keuze.deel = id; teken(); } }, t)))] : null,
-      lessen ? h("p", { class: "klein" }, "In je weekagenda staan " + lessen + (lessen === 1 ? " les" : " lessen") + " op deze dag. Coffee! toont die " +
-        (keuze.soort === "speciaal" && keuze.deel !== "dag" ? "in de " + (keuze.deel === "vm" ? "voormiddag" : "namiddag") + " " : "") + "niet; in je Google Doc blijven ze staan.") : null
+      docUitleg()
     ].flat().filter(Boolean));
+  };
+  // Wat er in het Google Doc gebeurt
+  const metInhoud = (deel) => dagRuw.rijen.filter(r => r.soort === "les" && (deel === "dag" || (r.start != null && (deel === "vm" ? r.start < MIDDAG : r.start >= MIDDAG))) &&
+    ((weergaveRij(r).onderwerp || "").trim() || (r.regels || []).some(x => x.tekst.trim() && !/^(lesonderwerp|doelen|verloop):?$/i.test(x.tekst.trim())))).length;
+  const docUitleg = () => {
+    if (!kanDoc) return keuze.soort === "gewoon" ? null : h("p", { class: "klein" }, "Coffee! toont deze dag zo; je weekagenda blijft zoals ze is.");
+    const deelNaam = keuze.deel === "vm" ? "de voormiddag" : keuze.deel === "nm" ? "de namiddag" : "de hele dag";
+    const n = keuze.soort === "speciaal" ? metInhoud(keuze.deel) : 0;
+    const wat = keuze.soort === "vrij" ? "De dagtitel krijgt een tweede regel \u201c- " + (keuze.titel.trim().toLowerCase() || "…") + "\u201d. De lessen blijven staan."
+      : keuze.soort === "speciaal" ? "De uren van " + deelNaam + " worden één grijze rij \u201c" + (keuze.titel.trim().toUpperCase() || "…") + "\u201d (zachte landing en middagpauze blijven)."
+      : huidig && huidig.soort === "vrij" ? "De tweede regel onder de dagtitel verdwijnt." : huidig && huidig.soort === "speciaal" ? "Lessen die al uit je Doc verdwenen, komen niet vanzelf terug." : null;
+    if (!wat) return null;
+    return [h("label", { class: "doc-vink" }, docVink, h("span", {}, h("strong", {}, "Ook aanpassen in mijn Google Doc"), h("span", { class: "klein" }, " " + wat))),
+      docVink.checked && n ? h("p", { class: "melding fout" }, "Let op: " + n + (n === 1 ? " les met inhoud verdwijnt" : " lessen met inhoud verdwijnen") + " dan uit je Google Doc.") : null];
   };
   const soorten = h("div", { class: "dagsoorten" });
   const melding = h("div", { class: "melding" });
-  const bewaar = h("button", { class: "knop", onclick: () => {
+  const bewaar = h("button", { class: "knop", onclick: async () => {
     if (keuze.soort !== "gewoon" && !keuze.titel.trim()) { melding.className = "melding fout"; melding.textContent = "Geef de dag een naam, bv. " + DAG_VOORSTELLEN[keuze.soort][0] + "."; naamVeld.focus(); return; }
+    const inDoc = kanDoc && docVink.checked && docUitleg() != null;
     zetKalender(k => {
-      if (keuze.soort === "gewoon") delete k.dagen[iso];
+      // staat de vrije dag in het Doc en pas je dat niet aan, dan onthoudt Coffee! dat het toch een gewone dag is
+      if (keuze.soort === "gewoon") { if (uitDoc && !inDoc) k.dagen[iso] = { soort: "gewoon" }; else delete k.dagen[iso]; }
       else k.dagen[iso] = { soort: keuze.soort, titel: keuze.titel.trim(), ...(keuze.soort === "speciaal" && keuze.deel !== "dag" ? { deel: keuze.deel } : {}) };
     });
+    if (inDoc) {
+      bewaar.disabled = true; bewaar.textContent = "Bezig met je Google Doc…";
+      try {
+        await G.zetBijzondereDag(week.bestand, dagIndex, dagRuw.weekdag, keuze);
+        staat.cache.delete(week.bestand.id);
+      } catch (e) {
+        bewaar.disabled = false; bewaar.textContent = "Bewaren";
+        melding.className = "melding fout"; melding.textContent = "In Coffee! is de dag aangepast, maar je Google Doc niet: " + (e.message || e);
+        return;
+      }
+    }
     venster.sluit(); toon();
   } }, "Bewaren");
   const venster = sluitbaarVenster([

@@ -1139,3 +1139,6 @@ button.rij.compact.dag-tegel.speciaal { background: var(--perm); border-color: v
 .dagmenu-detail label { margin-top: 4px; }
 .voorstellen { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
 .slot.vrijedag { background: var(--groen-zacht); }
+.doc-vink { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0 4px; font-weight: 400; color: var(--tekst); cursor: pointer; }
+.doc-vink input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
+.doc-vink > span { display: flex; flex-direction: column; gap: 2px; }

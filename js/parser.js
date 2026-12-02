@@ -83,8 +83,19 @@ const LEEG = { tekst: "", regels: [], groen: [], rood: [], links: [], bereik: nu
 function verwerkDagtabel(rijen, dag) {
   if (!rijen.length || !rijen[0].length) return false;
   if (!rijen[0][0].inhoud.tekst.toLowerCase().startsWith("uur")) return false;
-  for (const cellen of rijen.slice(1)) {
+  for (let k = 1; k < rijen.length; k++) {
+    const cellen = rijen[k];
     if (!cellen.length) continue;
+    const voor = dag.rijen.length;
+    verwerkRij(cellen, dag);
+    // plaats in de tabel (om een speciale dag in het Doc te zetten)
+    for (const r of dag.rijen.slice(voor)) { r.tabelRij = k; r.uurTekst = cellen[0].inhoud.tekst; r.cellen = cellen.length; }
+  }
+  return true;
+}
+
+function verwerkRij(cellen, dag) {
+  {
     const tijd = leesUren(cellen[0].inhoud.tekst);
     const tweede = cellen[1];
     if (!tweede || tweede.span > 1 || cellen.length < 3) {
@@ -134,12 +145,14 @@ function verwerkDagtabel(rijen, dag) {
       dag.rijen.push(rij);
     }
   }
-  return true;
 }
 
-function nieuweDag(titel) {
+function nieuweDag(volledig) {
+  // een dagtitel kan een tweede regel hebben, bv. "WOENSDAG 2 DECEMBER" + "- pedagogische studiedag"
+  const [titel, ...rest] = volledig.split(/[\u000b\n]+/).map(x => x.trim());
   const m = titel.match(DAGEN);
-  return { titel, weekdag: m ? WEEKDAGEN.indexOf(m[1].toUpperCase()) : -1, rijen: [] };
+  const extra = rest.join(" ").replace(/^[-–\s]+/, "").trim();
+  return { titel, weekdag: m ? WEEKDAGEN.indexOf(m[1].toUpperCase()) : -1, rijen: [], ...(extra ? { titelExtra: extra } : {}) };
 }
 
 // Ontbrekende eindtijden aanvullen met de start van de volgende rij
@@ -233,6 +246,8 @@ export function verzamelDagen(doc) {
         const t = (el.paragraph.elements || []).map(pe => (pe.textRun && pe.textRun.content) || "").join("").trim();
         if (DAGEN.test(t) && t.split(/\s+/).length > 1) {
           huidigeDag = nieuweDag(t);
+          huidigeDag.titelBron = { start: el.startIndex, end: el.endIndex,
+            tekst: (el.paragraph.elements || []).map(pe => (pe.textRun && pe.textRun.content) || "").join("") };
           dagen.push(huidigeDag);
         }
       } else if (el.table) {
@@ -240,6 +255,7 @@ export function verzamelDagen(doc) {
           span: (c.tableCellStyle && c.tableCellStyle.columnSpan) || 1, inhoud: leesCel(c)
         })));
         const doel = huidigeDag || nieuweDag("(dag onbekend)");
+        if (doel.tabelStart == null && el.startIndex != null && rijen[0] && rijen[0][0] && rijen[0][0].inhoud.tekst.toLowerCase().startsWith("uur")) doel.tabelStart = el.startIndex;
         if (verwerkDagtabel(rijen, doel) && !huidigeDag) { huidigeDag = doel; dagen.push(doel); }
       }
     }

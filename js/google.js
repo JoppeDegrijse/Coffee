@@ -241,6 +241,99 @@ async function schrijfLesMet(bestand, plaats, verwacht, velden, gekozen, chips) 
   await postJson(DOCS + bestand.id + ":batchUpdate", { requests, writeControl: { requiredRevisionId: doc.revisionId } });
 }
 
+// ---------- Speciale en vrije dagen in het Doc ----------
+// Vrije dag: de dagtitel krijgt een tweede regel "- feestdag" (de lessen blijven staan).
+// Speciale dag: de uren van dat dagdeel worden één rij: "08.40 u. - 11.55 u." | "SINT" (grijs, over de hele breedte).
+// Zachte landing en middagpauze blijven staan. dagIndex = plaats van de dag in het document.
+// keuze = { soort: "gewoon"|"vrij"|"speciaal", titel, deel: "dag"|"vm"|"nm" }
+const GRIJS = { red: 0.718, green: 0.718, blue: 0.718 };
+const MIDDAG = 12 * 60;
+function zoekDag(doc, dagIndex, weekdag) {
+  const dag = verzamelDagen(doc)[dagIndex];
+  if (!dag || dag.weekdag !== weekdag) throw new ConflictFout("Deze dag staat niet meer op dezelfde plaats in je Google Doc. Herlaad Coffee! en probeer opnieuw.");
+  return dag;
+}
+const celInhoud = (doc, tabelStart, rij, kolom) => {
+  const tabel = doc.body.content.find(el => el.table && el.startIndex === tabelStart);
+  const cel = tabel && tabel.table.tableRows[rij] && tabel.table.tableRows[rij].tableCells[kolom];
+  return cel ? { start: cel.content[0].startIndex, end: cel.content[cel.content.length - 1].endIndex } : null;
+};
+// "08.40 u.\n-\n09.30 u." + "11.05 u. - 11.55 u." → "08.40 u.\n-\n11.55 u." (zelfde schrijfwijze als in je Doc)
+function samenUur(eerste, laatste, start, eind) {
+  const a = (eerste || "").match(/^([\s\S]*?\d{1,2}[.:u]\d{2}[^\n-–]*?)(\s*[-–]\s*)[\s\S]*$/);
+  const b = (laatste || "").match(/[-–]\s*([\s\S]*\d{1,2}[.:u]\d{2}[\s\S]*)$/);
+  if (a && b) return a[1].trim() + a[2] + b[1].trim();
+  const t = (m) => String(Math.floor(m / 60)).padStart(2, "0") + "." + String(m % 60).padStart(2, "0") + " u.";
+  return t(start) + " - " + t(eind);
+}
+export async function zetBijzondereDag(bestand, dagIndex, weekdag, keuze) {
+  let doc = await json(DOCS + bestand.id);
+  let dag = zoekDag(doc, dagIndex, weekdag);
+  // 1. de tweede regel van de dagtitel (enkel voor een vrije dag)
+  if (dag.titelBron) {
+    const tb = dag.titelBron;
+    const breuk = tb.tekst.search(/[\u000b]/);
+    const gewenst = keuze.soort === "vrij" ? "- " + keuze.titel.trim().toLowerCase() : null;
+    const huidig = breuk >= 0 ? tb.tekst.slice(breuk + 1).replace(/\n$/, "") : null;
+    if (gewenst !== huidig) {
+      const requests = [];
+      if (breuk >= 0) requests.push({ deleteContentRange: { range: { startIndex: tb.start + breuk, endIndex: tb.end - 1 } } });
+      if (gewenst) requests.push({ insertText: { location: { index: breuk >= 0 ? tb.start + breuk : tb.end - 1 }, text: "\u000b" + gewenst } });
+      await postJson(DOCS + bestand.id + ":batchUpdate", { requests, writeControl: { requiredRevisionId: doc.revisionId } });
+      doc = await json(DOCS + bestand.id);
+      dag = zoekDag(doc, dagIndex, weekdag);
+    }
+  }
+  if (keuze.soort !== "speciaal" || dag.tabelStart == null) return;
+  // 2. speciale dag: de uren van het dagdeel samen in één rij
+  const titel = keuze.titel.trim().toUpperCase();
+  const blijft = (r) => r.soort === "blok" && /zachte\s*landing|middag/i.test(r.titel || "");
+  const valt = (r) => r.start != null && !blijft(r) && (keuze.deel === "dag" || (keuze.deel === "vm" ? r.start < MIDDAG : r.start >= MIDDAG));
+  // aaneengesloten stukken (van onder naar boven verwerken, zodat de rijnummers erboven kloppen)
+  const stukken = [];
+  for (const r of dag.rijen) {
+    if (!valt(r)) { if (stukken.length && !stukken[stukken.length - 1].dicht) stukken[stukken.length - 1].dicht = true; continue; }
+    const laatste = stukken[stukken.length - 1];
+    if (laatste && !laatste.dicht && r.tabelRij <= laatste.tot + 1) { laatste.tot = Math.max(laatste.tot, r.tabelRij); laatste.rijen.push(r); }
+    else stukken.push({ van: r.tabelRij, tot: r.tabelRij, rijen: [r] });
+  }
+  for (const stuk of stukken.reverse()) {
+    const eerste = stuk.rijen[0], laatste = stuk.rijen[stuk.rijen.length - 1];
+    const tabel = { index: dag.tabelStart };
+    const uur = samenUur(eerste.uurTekst, laatste.uurTekst, eerste.start, laatste.eind);
+    // a. rijen weg en de eerste rij over de hele breedte samenvoegen
+    const a = [];
+    for (let r = stuk.tot; r > stuk.van; r--) a.push({ deleteTableRow: { tableCellLocation: { tableStartLocation: tabel, rowIndex: r, columnIndex: 0 } } });
+    if ((eerste.cellen || 0) > 2) a.push({ mergeTableCells: { tableRange: { tableCellLocation: { tableStartLocation: tabel, rowIndex: stuk.van, columnIndex: 1 }, rowSpan: 1, columnSpan: eerste.cellen - 1 } } });
+    if (a.length) {
+      await postJson(DOCS + bestand.id + ":batchUpdate", { requests: a, writeControl: { requiredRevisionId: doc.revisionId } });
+      doc = await json(DOCS + bestand.id);
+      dag = zoekDag(doc, dagIndex, weekdag);
+    }
+    // b. tekst in de twee cellen (achterste eerst) en de grijze achtergrond
+    const inhoud = celInhoud(doc, dag.tabelStart, stuk.van, 1), uurCel = celInhoud(doc, dag.tabelStart, stuk.van, 0);
+    if (!inhoud || !uurCel) throw new Error("De rij voor de speciale dag werd niet gevonden.");
+    const b = [];
+    const vervang = (c, tekst, opmaak) => {
+      if (c.end - 1 > c.start) b.push({ deleteContentRange: { range: { startIndex: c.start, endIndex: c.end - 1 } } });
+      b.push({ insertText: { location: { index: c.start }, text: tekst } });
+      if (opmaak) {
+        b.push({ updateTextStyle: { range: { startIndex: c.start, endIndex: c.start + tekst.length }, textStyle: { bold: true, italic: false, underline: false, foregroundColor: { color: { rgbColor: { red: 0, green: 0, blue: 0 } } } },
+          fields: "bold,italic,underline,foregroundColor,link" } });
+        b.push({ updateParagraphStyle: { range: { startIndex: c.start, endIndex: c.start + tekst.length + 1 }, paragraphStyle: { alignment: "CENTER" }, fields: "alignment" } });
+        b.push({ deleteParagraphBullets: { range: { startIndex: c.start, endIndex: c.start + tekst.length + 1 } } });
+      }
+    };
+    vervang(inhoud, titel, true);
+    vervang(uurCel, uur, false);
+    b.push({ updateTableCellStyle: { tableRange: { tableCellLocation: { tableStartLocation: { index: dag.tabelStart }, rowIndex: stuk.van, columnIndex: 1 }, rowSpan: 1, columnSpan: 1 },
+      tableCellStyle: { backgroundColor: { color: { rgbColor: GRIJS } }, contentAlignment: "MIDDLE" }, fields: "backgroundColor,contentAlignment" } });
+    await postJson(DOCS + bestand.id + ":batchUpdate", { requests: b, writeControl: { requiredRevisionId: doc.revisionId } });
+    doc = await json(DOCS + bestand.id);
+    dag = zoekDag(doc, dagIndex, weekdag);
+  }
+}
+
 // ---------- Drive doorzoeken (voor @-koppelingen) ----------
 export async function zoekBestanden(term) {
   const veilig = term.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
@@ -257,17 +350,37 @@ export async function zoekBestanden(term) {
 // ---------- Nieuwe week uit het sjabloon ----------
 const MAANDNAMEN = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
 
+// Naam voor een nieuwe maandmap, in dezelfde stijl als de bestaande: "1. september", "2. oktober" … (nummer volgens het
+// schooljaar, september = 1) of zonder nummer als je mappen er geen hebben. Hoofdletter zoals de andere mappen.
+export function maandMapNaam(mappen, maandIndex) {
+  const maand = MAANDNAMEN[maandIndex];
+  const plaats = (m) => (m - 8 + 12) % 12 + 1;            // september = 1, oktober = 2 … augustus = 12
+  let verschuiving = null;
+  for (const m of mappen) {
+    const x = m.name.trim().match(/^(\d{1,2})\s*[.)-]?\s*([a-zA-Zà-ÿ]+)/);
+    const i = x ? MAANDNAMEN.indexOf(x[2].toLowerCase()) : -1;
+    if (i >= 0) { verschuiving = parseInt(x[1], 10) - plaats(i); break; }
+  }
+  const voorbeeld = mappen.map(m => m.name.trim().replace(/^\d+\s*[.)-]?\s*/, "")).filter(Boolean);
+  const hoofdletter = voorbeeld.some(n => /^[A-Z]/.test(n)) && !voorbeeld.some(n => /^[a-z]/.test(n));
+  const naam = hoofdletter ? maand.charAt(0).toUpperCase() + maand.slice(1) : maand;
+  return verschuiving == null ? naam : (plaats(maandIndex) + verschuiving) + ". " + naam;
+}
+
 export async function maakNieuweWeek(mapId, maandag, sjabloon) {
   const maand = MAANDNAMEN[maandag.getMonth()];
   const naam = "Week " + maandag.getDate() + " " + maand;
   // maandmap zoeken of aanmaken (zelfde schrijfwijze als de bestaande mappen)
   const mappen = await submappen(mapId);
   let maandMap = mappen.find(m => m.name.toLowerCase().includes(maand));
+  const gewenst = maandMapNaam(mappen, maandag.getMonth());
   if (!maandMap) {
-    const hoofdletter = mappen.some(m => /^[A-Z]/.test(m.name)) && !mappen.some(m => /^[a-z]/.test(m.name));
-    const mapNaam = hoofdletter ? maand.charAt(0).toUpperCase() + maand.slice(1) : maand;
     maandMap = await postJson(DRIVE + "files?supportsAllDrives=true&fields=id,name",
-      { name: mapNaam, mimeType: MAP_TYPE, parents: [mapId] });
+      { name: gewenst, mimeType: MAP_TYPE, parents: [mapId] });
+  } else if (gewenst !== maandMap.name && /^[a-zà-ÿ]+$/i.test(maandMap.name.trim()) && /^\d/.test(gewenst)) {
+    // een maandmap zonder nummer (bv. "december") krijgt het nummer zoals de andere ("4. december")
+    try { maandMap = await json(DRIVE + "files/" + maandMap.id + "?supportsAllDrives=true&fields=id,name", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: gewenst }) }); }
+    catch (e) { /* hernoemen lukt niet: dan gewoon in de bestaande map */ }
   }
   // bestaat de week al?
   const bestaand = await lijstAlles("'" + maandMap.id + "' in parents and trashed = false", "id,name");

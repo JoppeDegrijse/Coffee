@@ -181,6 +181,12 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   (zachte landing en middagpauze blijven; waarschuwing als er lessen met inhoud verdwijnen; niet ongedaan te maken).
   Een dagtitel met zo'n tweede regel in het Doc = vrije dag, ook zonder kalender-item (`staat.docDagen`). Vervallen lessen tellen niet mee voor vorige les,
   GWP en zoeken; vakantieweken niet voor huiswerk.
+- **Probleem melden:** driehoekje rechtsonder op elk scherm (op gsm boven het menu). Coffee! stuurt zelf niets door:
+  Joppe beschrijft het probleem, Coffee! zet er technische gegevens bij (versie uit `sw.js`, scherm, thema, toestel,
+  verbinding, laatste foutmeldingen; geen namen of inhoud) en **Kopiëren voor Claude** zet alles op het klembord.
+  De melding wordt ook bewaard (`instellingen` → `{ id: "melding-…", soort: "melding", tijd, tekst, opgelost? }`) en staat
+  in Instellingen → Uitproberen → **Gemelde problemen** (kopiëren / opgelost). Plakt Joppe een "Probleemmelding Coffee!"
+  in de chat: probeer het na te bootsen met de nagebootste agenda, los het op en zeg wat hij moet testen.
 - **GWP:** per periode van 2 maanden, per vak, enkel al gegeven lessen, zonder AI (vaste regels in
   `js/gwp.js`), enkel kopiëren (niets bewaren).
 

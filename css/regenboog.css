@@ -286,3 +286,4 @@
 :root[data-stijl="regenboog"] .dagsoort { background: var(--achtergrond); border-color: var(--lijn); }
 :root[data-stijl="regenboog"] .dagsoort.gekozen { border-color: var(--tekst); background: var(--oppervlak); }
 :root[data-stijl="regenboog"] .slot.vrijedag { background: var(--t3-bg); }
+:root[data-stijl="regenboog"] .meld-knop { background: var(--achtergrond); }

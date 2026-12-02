@@ -1188,6 +1188,7 @@ function toonInstellingen(doel) {
           h("button", { class: "knop", onclick: () => { if (!veld.value) return; inst.huiswerkVanaf = veld.value; bewaarInstellingen(); zeg("ok", "Opgeslagen."); } }, "Opslaan"));
       })()
     ),
+    meldingenKaart(),
     h("section", { class: "kaart" },
       h("h3", {}, "Testtijd"),
       h("p", { class: "klein" }, "Doe alsof het een ander moment is, om het dashboard 's avonds of in het weekend uit te proberen."),
@@ -1208,7 +1209,7 @@ const INSTEL_GROEPEN = [
   ["klas", "grafiek", "Evaluatie en huiswerk", ["Evaluatie: grenzen", "Woordleestoets: grenzen", "Huiswerk"]],
   ["uitzicht", "palet", "Uitzicht", ["Thema"]],
   ["google", "slot", "Google en privacy", ["Google-koppeling", "Coffee! als app", "Privacy"]],
-  ["andere", "proef", "Uitproberen", ["Testtijd"]]
+  ["andere", "proef", "Uitproberen", ["Gemelde problemen", "Testtijd"]]
 ];
 function groepeerInstellingen(doel) {
   const kaarten = [...doel.querySelectorAll(":scope > section.kaart")];
@@ -3775,6 +3776,103 @@ function openBewerker(rij) {
   setTimeout(() => onderwerpVeld.focus(), 0);
 }
 
+// ---------- Probleem melden (driehoekje rechtsonder) ----------
+// Coffee! stuurt zelf niets door (privacy). Je schrijft wat er misliep, Coffee! zet er technische gegevens bij
+// (scherm, thema, versie, toestel, foutmeldingen; geen namen of inhoud) en je kopieert het naar je chat met Claude.
+// De melding wordt ook bewaard in je gegevensbestand (instellingen: { id: "melding-…", soort: "melding", tijd, tekst, opgelost? }),
+// zodat je ze later op een ander toestel kan kopiëren (Instellingen → Gemelde problemen).
+const FOUTEN = [];
+const bewaarFout = (tekst) => { FOUTEN.push({ tijd: new Date(), tekst: String(tekst).slice(0, 300) }); if (FOUTEN.length > 8) FOUTEN.shift(); };
+window.addEventListener("error", (e) => bewaarFout((e.message || "fout") + (e.filename ? " (" + e.filename.split("/").pop() + ":" + e.lineno + ")" : "")));
+window.addEventListener("unhandledrejection", (e) => bewaarFout("Onafgehandeld: " + ((e.reason && (e.reason.message || e.reason)) || "onbekend")));
+const SCHERMNAMEN = { nu: "Nu", week: "Week", todo: "To-do", huiswerk: "Huiswerk", stempels: "Stempelkaart", evaluatie: "Evaluatie", doelen: "Doelen", gwp: "GWP", instellingen: "Instellingen" };
+async function technischeGegevens() {
+  let versie = "?";
+  try { const t = await (await fetch("sw.js", { cache: "no-store" })).text(); versie = (t.match(/VERSIE = "([^"]+)"/) || [])[1] || "?"; } catch (e) { /* offline */ }
+  const ua = navigator.userAgent;
+  const browser = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "andere browser";
+  const os = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "iOS/iPadOS" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : /CrOS/.test(ua) ? "Chromebook" : /Linux/.test(ua) ? "Linux" : "ander systeem";
+  const scherm = SCHERMNAMEN[staat.weergave] || staat.weergave;
+  const week = staat.weergave === "week" && staat.weekIndex != null && staat.weken[staat.weekIndex] ? " (week van " + datumTekst(staat.weken[staat.weekIndex].maandag, { day: "numeric", month: "long" }) + ")" : "";
+  const venster = document.querySelector(".venster:last-of-type h2");
+  return [
+    "Versie: " + versie,
+    "Scherm: " + scherm + week + (venster ? " – venster \u201c" + venster.textContent.trim().slice(0, 40) + "\u201d" : ""),
+    "Thema: " + ((THEMA_INFO[staat.inst.thema] || THEMA_INFO.auto)[2]) + (matchMedia("(prefers-color-scheme: dark)").matches ? " (toestel in donkere stand)" : ""),
+    "Toestel: " + os + ", " + browser + ", " + window.innerWidth + "×" + window.innerHeight + (isGeinstalleerd() ? ", als app" : ", in de browser"),
+    "Verbinding met Google: " + (staat.slaapt ? "sluimerstand (bewaarde agenda)" : G.isAangemeld() ? "verbonden" : "niet verbonden") + (navigator.onLine ? "" : ", geen internet"),
+    staat.testtijd ? "Testtijd: " + staat.testtijd.toLocaleString("nl-BE") : null,
+    FOUTEN.length ? "Foutmeldingen in Coffee!:\n" + FOUTEN.map(f => "- " + f.tijd.toLocaleTimeString("nl-BE") + " " + f.tekst).join("\n") : "Foutmeldingen in Coffee!: geen"
+  ].filter(Boolean).join("\n");
+}
+const meldingen = () => (D.data().instellingen || []).filter(i => i.soort === "melding" && !i.verwijderd && !i.opgelost).sort((a, b) => b.tijd - a.tijd);
+async function kopieerTekst(tekst) {
+  try { await navigator.clipboard.writeText(tekst); return true; }
+  catch (e) {
+    const vak = h("textarea", { style: "position:fixed;opacity:0" }, tekst); document.body.appendChild(vak); vak.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (x) { ok = false; }
+    vak.remove(); return ok;
+  }
+}
+function meldKnop() {
+  return h("button", { type: "button", class: "meld-knop", title: "Probleem melden", "aria-label": "Probleem melden", onclick: openMelden });
+}
+async function openMelden() {
+  if (document.querySelector(".melden-venster")) return;
+  const tech = await technischeGegevens();
+  const veld = h("textarea", { rows: 4, class: "groeit", placeholder: "Wat deed je, en wat ging er mis? Bv. \u201cIk klikte op Opslaan bij een les en kreeg een foutmelding.\u201d", "aria-label": "Wat ging er mis?" });
+  groeiMee(veld);
+  const melding = h("div", { class: "melding" });
+  const tekstVoorClaude = () => "Probleemmelding Coffee!\nWanneer: " + new Date().toLocaleString("nl-BE", { dateStyle: "long", timeStyle: "short" }) +
+    "\n\nWat ging er mis:\n" + veld.value.trim() + "\n\nTechnische gegevens:\n" + tech;
+  const bewaar = () => {
+    const id = "melding-" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36));
+    const tekst = tekstVoorClaude();
+    D.wijzig(g => { g.instellingen = g.instellingen || []; g.instellingen.push({ id, soort: "melding", tijd: Date.now(), tekst, gewijzigd: Date.now() }); });
+    return tekst;
+  };
+  const leeg = () => { if (veld.value.trim()) return false; melding.className = "melding fout"; melding.textContent = "Schrijf eerst kort wat er misliep."; veld.focus(); return true; };
+  const venster = sluitbaarVenster([
+    h("h2", {}, h("span", { class: "meld-teken", "aria-hidden": "true" }), "Probleem melden"),
+    h("p", { class: "klein" }, "Beschrijf wat er misliep. Coffee! stuurt zelf niets door: met \u201cKopiëren voor Claude\u201d zet je de melding op je klembord en plak je ze in je chat met Claude."),
+    veld,
+    h("details", { class: "meld-details" }, h("summary", {}, "Wat Coffee! erbij zet"), h("pre", {}, tech)),
+    h("p", { class: "klein" }, "Kijk even na dat er geen namen van leerlingen in je beschrijving staan."),
+    melding,
+    h("div", { class: "knoppen" },
+      h("button", { class: "knop", onclick: async () => {
+        if (leeg()) return;
+        const tekst = bewaar();
+        const ok = await kopieerTekst(tekst);
+        venster.sluit();
+        toast(ok ? "Gekopieerd" : "Bewaard", ok ? "Plak het nu in je chat met Claude" : "Kopieer het later via Instellingen → Gemelde problemen");
+      } }, ic("klembord"), "Kopiëren voor Claude"),
+      h("button", { class: "knop secundair", onclick: () => { if (leeg()) return; bewaar(); venster.sluit(); toast("Bewaard", "Later kopiëren via Instellingen → Gemelde problemen"); } }, "Bewaren voor later"),
+      h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Annuleren"))
+  ], { klein: true });
+  venster.element.classList.add("melden-venster");
+  setTimeout(() => veld.focus(), 0);
+}
+function meldingenKaart() {
+  const kaart = h("section", { class: "kaart" });
+  const teken = () => {
+    const lijst = meldingen();
+    kaart.replaceChildren(...[
+      h("h3", {}, "Gemelde problemen"),
+      h("p", { class: "klein" }, lijst.length ? "Meldingen die je met het driehoekje rechtsonder maakte. Kopieer ze naar je chat met Claude; klik op \u201cOpgelost\u201d als het in orde is."
+        : "Nog niets gemeld. Loopt er iets mis? Klik op het driehoekje rechtsonder."),
+      lijst.length ? h("ul", { class: "zoekmappen" }, lijst.map(m => h("li", {},
+        h("span", {}, h("strong", {}, new Date(m.tijd).toLocaleString("nl-BE", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })), " ",
+          ((m.tekst.split("Wat ging er mis:\n")[1] || "").split("\n")[0] || "").slice(0, 80)),
+        h("span", { class: "knoppen" },
+          h("button", { class: "knop klein secundair", onclick: async () => toast(await kopieerTekst(m.tekst) ? "Gekopieerd" : "Kopiëren lukte niet", "Plak het in je chat met Claude") }, ic("klembord"), "Kopiëren"),
+          h("button", { class: "knop klein secundair", onclick: () => { D.wijzig(g => { const x = g.instellingen.find(i => i.id === m.id); if (x) { x.opgelost = true; x.gewijzigd = Date.now(); } }); teken(); } }, ic("vink"), "Opgelost"))))) : null,
+      lijst.length > 1 ? h("button", { class: "knop secundair", onclick: async () => toast(await kopieerTekst(lijst.map(m => m.tekst).join("\n\n---\n\n")) ? "Alles gekopieerd" : "Kopiëren lukte niet", lijst.length + " meldingen") }, ic("klembord"), "Alles kopiëren") : null].filter(Boolean));
+  };
+  teken();
+  return kaart;
+}
+
 // ---------- Instellingen: extra lessenmappen ----------
 function zoekMappenKaart() {
   const kaart = h("section", { class: "kaart" });
@@ -4230,6 +4328,7 @@ function installeerKaart() {
 }
 
 pasThemaToe();
+document.body.appendChild(meldKnop());
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", pasThemaToe);
 
 // Testtijd via de adresbalk: ?nu=2026-11-17T09:45

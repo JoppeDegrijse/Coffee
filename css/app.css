@@ -1142,3 +1142,18 @@ button.rij.compact.dag-tegel.speciaal { background: var(--perm); border-color: v
 .doc-vink { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0 4px; font-weight: 400; color: var(--tekst); cursor: pointer; }
 .doc-vink input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
 .doc-vink > span { display: flex; flex-direction: column; gap: 2px; }
+
+/* ---------- Probleem melden: driehoekje rechtsonder ---------- */
+:root { --driehoek: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E"); }
+.meld-knop { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 35; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%;
+  background: var(--oppervlak); box-shadow: 0 0 0 1px var(--lijn); color: var(--tekst-zacht); cursor: pointer; opacity: .75; transition: opacity .15s, color .15s; }
+.meld-knop::before { content: ""; position: absolute; inset: 9px; background: currentColor; -webkit-mask: var(--driehoek) center / contain no-repeat; mask: var(--driehoek) center / contain no-repeat; }
+@media (hover: hover) { .meld-knop:hover { opacity: 1; color: var(--tekst); } }
+.meld-knop:focus-visible { opacity: 1; }
+.meld-teken { display: inline-block; width: 1em; height: 1em; margin-right: .4em; vertical-align: -.12em; background: currentColor; -webkit-mask: var(--driehoek) center / contain no-repeat; mask: var(--driehoek) center / contain no-repeat; }
+.meld-details { margin: 10px 0 0; }
+.meld-details summary { cursor: pointer; font-size: .9rem; font-weight: 700; color: var(--tekst-zacht); }
+.meld-details pre { white-space: pre-wrap; font: inherit; font-size: .85rem; color: var(--tekst-zacht); background: var(--oppervlak-2); border-radius: var(--r-klein); padding: 8px 10px; margin: 6px 0 0; }
+.melden-venster textarea { margin-top: 6px; }
+@media (max-width: 700px) { .meld-knop { right: 10px; bottom: calc(84px + env(safe-area-inset-bottom)); width: 36px; height: 36px; } .meld-knop::before { inset: 8px; } }
+@media print { .meld-knop { display: none; } }

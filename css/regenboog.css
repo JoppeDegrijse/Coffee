@@ -274,3 +274,7 @@
 :root[data-stijl="regenboog"] .extra-menu { background: var(--achtergrond); border-color: var(--lijn); }
 :root[data-stijl="regenboog"] .extra-rij input { background: var(--achtergrond); }
 :root[data-stijl="regenboog"] .rood > .extra-teken { background: var(--rood); color: var(--achtergrond); }
+:root[data-stijl="regenboog"] .opmaakvak:focus { background: var(--achtergrond); }
+:root[data-stijl="regenboog"] .opmaakvak .r.fase { color: var(--tekst); }
+:root[data-stijl="regenboog"] .opmaakvak .link-stuk { background: var(--achtergrond); }
+:root[data-stijl="regenboog"] .opmaakbalk .opmaakknop[aria-pressed="true"] { background: var(--tekst); color: var(--achtergrond); border-color: var(--tekst); }

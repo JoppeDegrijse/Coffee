@@ -96,9 +96,10 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 - Vakafkortingen: T = taal, Func. T = functionele taal, Func. W = functionele wiskunde, GO = godsdienst,
   P = permanentie, PROJ = project, W = wiskunde. In hokjes afgekort, in zinnen voluit.
   **WO, SOVA, CREA en LO blijven altijd afgekort.**
-- Bewerkvenster: aparte velden **Niet vergeten** (rode regels) en **Extra therapie of afwezigheid** (groene
-  regels). Bij het inlezen gaan alle rode en groene regels van de inhoudscel naar die velden; bij het
-  terugschrijven komen ze onderaan de cel: eerst rood, dan groen. Geen ❗-knop meer in de werkbalk.
+- Bewerkvenster: alle rode en groene regels van de inhoudscel gaan bij het inlezen naar **+ Extra**
+  (herinneringen en therapieën/afwezigheden); bij het terugschrijven komen ze onderaan de cel: eerst rood, dan groen.
+- **Opmaak in het verloop:** vet, cursief en onderlijnd worden ingelezen (`mdOpmaak` in de parser, als `<b>`/`<i>`/`<u>`)
+  en teruggeschreven. Inl/Kern/Slot hebben altijd hun vaste opmaak (onderlijnd), ook als je er iets anders op zet.
 - Terugschrijven: echte opsommingstekens (createParagraphBullets, ● ○ ■), vette labels, onderlijnde
   Inl/Kern/Slot, Drive-bestanden als smart chips (insertRichLink, anders gewone link). Lettertype en
   -grootte van het document blijven behouden.
@@ -152,7 +153,12 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   keuze; volle kaart = grabbelen. Bovenaan kies je de groep: Klasgroep (iedereen met een kaart), Taalgroep of
   Wiskundegroep (`inst.skGroep`, per toestel); "Wie doet mee?" bepaalt wie een kaart heeft. De knop
   "Volgende: naam →" staat er altijd (onzichtbaar tot er gestempeld is), zodat niets verspringt.
-- **Bewerkvenster (lesuur):** tekstvakken groeien mee (`groeiMee`, niet zelf slepen). Herinneringen (rood) en
+- **Bewerkvenster (lesuur):** het **verloop** is een opmaakvak (`opmaakVak` in `js/app.js`): je ziet vet, cursief,
+  onderlijnd en opsommingen meteen; knoppen B, I, U en Opsomming (+ Ctrl+B/I/U), geen Drive-knop (@ werkt wel).
+  De knoppen werken niet op Inl/Kern/Slot. Plakken neemt enkel de tekst over en zet opsommingstekens uit Word
+  (●, o, ▪, -, 1. …) om naar onze opsomming met het juiste niveau. Achter de schermen blijft het verloop dezelfde
+  tekstregels (`• …`, 4 spaties per niveau, `[tekst](url)`) plus `<b>`/`<i>`/`<u>`.
+  De andere tekstvakken groeien mee (`groeiMee`, niet zelf slepen). Herinneringen (rood) en
   therapieën/afwezigheden (groen) staan niet als losse vakken maar onder de knop **+ Extra**: één rij per regel,
   bestaande rode/groene regels uit het Doc staan er al en zijn aan te passen of te wissen (blijft `v.herinnering` /
   `v.therapie`, dus het terugschrijven is ongewijzigd). **Notitie voor de volgende les** enkel bij lessen die bezig of

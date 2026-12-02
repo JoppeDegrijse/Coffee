@@ -7,6 +7,7 @@
 //   ❗ iets         rode herinnering
 //   Inl / Kern / Slot   onderlijnde kopjes
 //   [tekst](url)    link
+//   <b>…</b> <i>…</i> <u>…</u>   vet, cursief, onderlijnd (enkel in het verloop; Inl/Kern/Slot houden hun vaste opmaak)
 // Therapieën/afwezigheden (groene regels) en herinneringen (rode regels) staan elk in een apart veld
 // en komen onderaan de inhoudscel: eerst de herinneringen (rood), dan de therapieën (groen).
 // In Google Docs worden opsommingen echte opsommingstekens (met niveaus).
@@ -23,11 +24,33 @@ export const INSPRING = "    ";
 export const LEEG_VERLOOP = "Inl\n• \nKern\n• \nSlot\n• ";
 export function opsommingTeken(niveau) { const n = Math.max(0, Math.min(niveau, 2)); return INSPRING.repeat(n) + SYMBOLEN[n] + " "; }
 
-function regelNaarMarkup(r, metGroen = true) {
+function regelNaarMarkup(r, metGroen = true, opmaak = false) {
   const opsomming = r.niveau >= 0 ? opsommingTeken(r.niveau) : "";
   const kleur = r.kleur === "rood" ? ROOD + " " : (r.kleur === "groen" && metGroen) ? GROEN + " " : "";
-  return opsomming + kleur + (r.md != null ? r.md : r.tekst).trim();
+  const md = opmaak && r.mdOpmaak != null ? r.mdOpmaak : r.md;
+  return opsomming + kleur + (md != null ? md : r.tekst).trim();
 }
+
+// ---------- Opmaak in een regel: <b>, <i>, <u> en links ----------
+// Geeft stukken: { tekst, b, i, u } of { tekst, url } (een link, zonder opmaak)
+const OPMAAK_RE = /<(\/?)([biu])>|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|https?:\/\/[^\s)<]+/g;
+export function opmaakStukken(md) {
+  const uit = [];
+  const stijl = { b: 0, i: 0, u: 0 };
+  let laatste = 0, m;
+  const tekst = (t) => { if (t) uit.push({ tekst: t, b: stijl.b > 0, i: stijl.i > 0, u: stijl.u > 0 }); };
+  OPMAAK_RE.lastIndex = 0;
+  while ((m = OPMAAK_RE.exec(md || ""))) {
+    tekst(md.slice(laatste, m.index));
+    if (m[2]) stijl[m[2]] = Math.max(0, stijl[m[2]] + (m[1] ? -1 : 1));
+    else uit.push({ tekst: m[3] != null ? m[3] : m[0], url: m[3] != null ? m[4] : m[0] });
+    laatste = m.index + m[0].length;
+  }
+  tekst((md || "").slice(laatste));
+  return uit;
+}
+export const zonderOpmaak = (md) => (md || "").replace(/<\/?[biu]>/g, "");
+export const isFase = (tekst) => /^(Inl|Kern|Slot)\.?$/i.test((tekst || "").trim());
 
 function trimLeeg(lijnen) {
   while (lijnen.length && !lijnen[0].trim()) lijnen.shift();
@@ -54,7 +77,7 @@ export function rijNaarVelden(rij) {
       if (kop[2]) delen[huidig].push(kop[2]);
       continue;
     }
-    delen[huidig].push(t ? regelNaarMarkup(r) : "");
+    delen[huidig].push(t ? regelNaarMarkup(r, true, huidig !== "doelen") : "");
   }
   if (!hadLabel && !onderwerp && rij.onderwerp) onderwerp = rij.onderwerp;
   const verloop = trimLeeg(delen.voor.concat(delen.voor.some(l => l.trim()) && delen.verloop.length ? [""] : [], delen.verloop));
@@ -102,7 +125,7 @@ function ontleedLinks(md, verschuiving = 0, chips = false) {
   return { tekst, links, chips: chipLijst };
 }
 
-export function lijnNaarRegel(lijn, { chips = false } = {}) {
+export function lijnNaarRegel(lijn, { chips = false, opmaak = false } = {}) {
   let rest = lijn.replace(/\s+$/, "");
   let opsomming = -1;
   const op = rest.match(/^([ \t]*)([-–•◦▪])(?:\s+(.*))?$/);
@@ -117,13 +140,28 @@ export function lijnNaarRegel(lijn, { chips = false } = {}) {
   else if (rest.startsWith(GROEN)) { kleur = "groen"; rest = rest.slice(GROEN.length).trim(); }
   // echte opsomming in Docs: tabs vooraan bepalen het niveau (createParagraphBullets haalt ze weg)
   const voorvoegsel = opsomming >= 0 ? "\t".repeat(opsomming) : "";
+  const metOpmaak = opmaak ? rest : null;
+  if (opmaak) rest = zonderOpmaak(rest);
   const { tekst, links, chips: chipLijst } = ontleedLinks(rest, voorvoegsel.length, chips);
   const text = voorvoegsel + tekst;
-  const fase = opsomming < 0 && /^(Inl|Kern|Slot)\.?$/i.test(tekst);
+  const fase = opsomming < 0 && isFase(tekst);
+  const bold = [], italic = [], underline = fase ? [[0, text.length]] : [];
+  // vet / cursief / onderlijnd (Inl, Kern en Slot behouden altijd hun vaste opmaak)
+  if (metOpmaak && !fase) {
+    let pos = voorvoegsel.length;
+    for (const st of opmaakStukken(metOpmaak)) {
+      if (st.url) { if (!(chips && isDriveLink(st.url))) pos += st.tekst.length; continue; }
+      const e = pos + st.tekst.length;
+      if (st.b) bold.push([pos, e]);
+      if (st.i) italic.push([pos, e]);
+      if (st.u) underline.push([pos, e]);
+      pos = e;
+    }
+  }
   return {
-    text, bold: [], underline: fase ? [[0, text.length]] : [], kleur, kleurStart: voorvoegsel.length, links, chips: chipLijst, opsomming,
+    text, bold, italic, underline, kleur, kleurStart: voorvoegsel.length, links, chips: chipLijst, opsomming,
     // voor het voorbeeld
-    md: rest, niveau: opsomming, platteTekst: tekst
+    md: rest, mdOpmaak: metOpmaak && !fase ? metOpmaak : undefined, niveau: opsomming, platteTekst: tekst
   };
 }
 
@@ -132,6 +170,7 @@ const lijnen = (s) => (s || "").split("\n");
 export function veldenNaarRegels(v, { chips = false } = {}) {
   const inhoud = [];
   const lijnNaarRegel_ = (l) => lijnNaarRegel(l, { chips });
+  const verloopRegel_ = (l) => lijnNaarRegel(l, { chips, opmaak: true });
   const ond = ontleedLinks(v.onderwerp.trim(), LABEL.length + 1, chips);
   const label = { text: LABEL + (v.onderwerp.trim() ? " " + ond.tekst : ""), bold: [[0, LABEL.length]],
                   underline: [], kleur: null, links: ond.links, chips: ond.chips, opsomming: -1 };
@@ -148,7 +187,7 @@ export function veldenNaarRegels(v, { chips = false } = {}) {
   }
   if (verloop.length || v.hadVerloop) {
     inhoud.push(leeg(), kop("Verloop:"));
-    verloop.forEach(l => inhoud.push(l.trim() ? lijnNaarRegel_(l) : leeg()));
+    verloop.forEach(l => inhoud.push(zonderOpmaak(l).trim() ? verloopRegel_(l) : leeg()));
   }
   // herinneringen: rood, onderaan de cel (boven de therapieën)
   for (const t of herinnering) {
@@ -169,11 +208,11 @@ export function veldenNaarRegels(v, { chips = false } = {}) {
   };
 }
 
-const isLegeOpsomming = (l) => /^[ \t]*[-–•◦▪][ \t]*$/.test(l);
+const isLegeOpsomming = (l) => /^[ \t]*[-–•◦▪][ \t]*$/.test(zonderOpmaak(l));
 function zonderLegeOpsomming(ls) { return trimLeeg(ls.filter(l => !isLegeOpsomming(l))); }
 // "Inl", "Kern" of "Slot" zonder iets eronder valt weg
 function zonderLegeFasen(ls) {
-  const fase = (l) => /^\s*(Inl|Kern|Slot)\.?\s*$/i.test(l);
+  const fase = (l) => /^\s*(Inl|Kern|Slot)\.?\s*$/i.test(zonderOpmaak(l));
   const uit = ls.filter((l, i) => {
     if (!fase(l)) return true;
     for (let j = i + 1; j < ls.length && !fase(ls[j]); j++) if (ls[j].trim()) return true;
@@ -221,6 +260,7 @@ export function celVerzoeken(bereik, regels, { stijlHerstellen = true, kleuren =
     const n = regel.text.length;
     if (n) {
       for (const [s, e] of regel.bold) if (e > s) reqs.push({ updateTextStyle: { range: r(pos + s, pos + e), textStyle: { bold: true }, fields: "bold" } });
+      for (const [s, e] of regel.italic || []) if (e > s) reqs.push({ updateTextStyle: { range: r(pos + s, pos + e), textStyle: { italic: true }, fields: "italic" } });
       for (const [s, e] of regel.underline) if (e > s) reqs.push({ updateTextStyle: { range: r(pos + s, pos + e), textStyle: { underline: true }, fields: "underline" } });
       if (regel.kleur) {
         const kleur = kleuren[regel.kleur] || STANDAARD_KLEUR[regel.kleur];
@@ -256,7 +296,7 @@ export function celVerzoeken(bereik, regels, { stijlHerstellen = true, kleuren =
 // ---------- Voorbeeld (zelfde vorm als een rij uit de parser) ----------
 export function voorbeeldRij(v, rij) {
   const regels = veldenNaarRegels(v);
-  const naarParser = (x) => ({ tekst: x.platteTekst != null ? x.platteTekst : x.text, md: x.md != null ? x.md : x.text, niveau: x.opsomming, kleur: x.kleur });
+  const naarParser = (x) => ({ tekst: x.platteTekst != null ? x.platteTekst : x.text, md: x.md != null ? x.md : x.text, mdOpmaak: x.mdOpmaak, niveau: x.opsomming, kleur: x.kleur });
   const inhoud = regels.inhoud.map(naarParser);
   const materiaal = regels.materiaal.map(naarParser);
   const alle = inhoud.concat(materiaal);

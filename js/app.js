@@ -116,6 +116,18 @@ function linkKnop(url, label) {
     ic(linkIcoon(url)), h("span", {}, label));
 }
 
+// Tekst met opmaak (<b>, <i>, <u>) en klikbare links
+function metOpmaak(md) {
+  return B.opmaakStukken(md).map(st => {
+    if (st.url) return linkKnop(st.url, st.tekst === st.url ? linkLabel(st.url) : st.tekst);
+    let el = document.createTextNode(st.tekst);
+    if (st.u) el = h("u", {}, el);
+    if (st.i) el = h("em", {}, el);
+    if (st.b) el = h("strong", {}, el);
+    return el;
+  });
+}
+
 // Tekst met klikbare links (als knopjes)
 function metLinks(tekst) {
   const delen = [];
@@ -288,10 +300,13 @@ function regelsWeergave(rij) {
     const kop = t.match(/^(Doelen|Verloop):\s*(.*)$/i);
     if (kop) { wrap.appendChild(h("div", { class: "kop" + kleur }, h("strong", {}, kop[1] + ":"), " ", ...metLinks(kop[2]))); continue; }
     if (/^(Inl|Kern|Slot)\b\.?$/i.test(t)) { wrap.appendChild(h("div", { class: "fase" }, t)); continue; }
+    // met opmaak (vet, cursief, onderlijnd) als de regel niet ingekort werd
+    const ongewijzigd = t === (r.md != null ? r.md : r.tekst).replace(/\s+/g, " ").trim();
+    const inhoud = r.mdOpmaak && ongewijzigd ? metOpmaak(r.mdOpmaak.replace(/\s+/g, " ").trim()) : metLinks(t);
     if (r.niveau >= 0) {
-      wrap.appendChild(h("div", { class: "punt" + kleur, style: "--niveau:" + r.niveau }, ...metLinks(t)));
+      wrap.appendChild(h("div", { class: "punt" + kleur, style: "--niveau:" + r.niveau }, ...inhoud));
     } else {
-      wrap.appendChild(h("div", { class: "tekst" + kleur }, ...metLinks(t)));
+      wrap.appendChild(h("div", { class: "tekst" + kleur }, ...inhoud));
     }
   }
   return wrap;
@@ -2961,6 +2976,288 @@ function openDriveZoeker(gekozen) {
 
 const mdLink = (f) => "[" + f.name.replace(/[\[\]]/g, "") + "](" + f.webViewLink + ")";
 
+// ---------- Opmaakvak voor het verloop (vet, cursief, onderlijnd, opsomming) ----------
+// Je ziet de opmaak meteen. Achter de schermen blijft het dezelfde tekst als vroeger, één regel per lijn:
+// "• iets" (opsomming, niveaus met 4 spaties), "Inl"/"Kern"/"Slot" (vaste kopjes), [tekst](url) en <b>/<i>/<u>.
+// Inl, Kern en Slot krijgen altijd hun vaste opmaak: de knoppen werken daar niet. Plakken neemt enkel de tekst over.
+const PLAK_OPSOMMING = /^([ \t ]*)([•◦▪●○■·∙‣⁃\-–*o§➢►✓]|\d{1,2}[.)])[ \t ]+/;
+function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart }) {
+  const vak = h("div", { class: "opmaakvak", contenteditable: "true", role: "textbox", "aria-multiline": "true", spellcheck: "true",
+    "aria-label": "Verloop", "data-plaats": plaatshouder || "" });
+  try { document.execCommand("defaultParagraphSeparator", false, "div"); document.execCommand("styleWithCSS", false, false); } catch (e) { /* oudere browser */ }
+
+  // --- van tekst naar regels op het scherm ---
+  const maakRegel = (niveau, inhoud) => {
+    const r = h("div", { class: "r" });
+    if (niveau >= 0) r.dataset.niveau = String(niveau);
+    for (const st of B.opmaakStukken(inhoud || "")) {
+      if (st.url) { r.appendChild(linkStuk(st.url, st.tekst)); continue; }
+      let el = document.createTextNode(st.tekst);
+      if (st.u) el = h("u", {}, el);
+      if (st.i) el = h("i", {}, el);
+      if (st.b) el = h("b", {}, el);
+      r.appendChild(el);
+    }
+    if (!r.firstChild) r.appendChild(h("br"));
+    return r;
+  };
+  const linkStuk = (url, tekst) => h("span", { class: "link-stuk", contenteditable: "false", "data-url": url, title: url }, ic(linkIcoon(url)), tekst === url ? linkLabel(url) : tekst);
+  const zet = (tekst) => {
+    vak.replaceChildren(...(tekst || "").split("\n").map(l => {
+      const m = l.match(/^([ \t]*)([-–•◦▪])(?:\s+(.*))?$/);
+      return m ? maakRegel(niveauVan(m[1]), m[3] || "") : maakRegel(-1, l.trim());
+    }));
+    if (!vak.firstChild) vak.appendChild(maakRegel(-1, ""));
+    markeer();
+  };
+
+  // --- van het scherm terug naar tekst ---
+  const regelTekst = (r) => {
+    const stukken = [];
+    (function loop(n, st) {
+      for (const k of n.childNodes) {
+        if (k.nodeType === 3) { stukken.push({ tekst: k.nodeValue.replace(/ /g, " ").replace(/[​﻿]/g, ""), ...st }); continue; }
+        if (k.nodeType !== 1) continue;
+        if (k.classList.contains("link-stuk")) { stukken.push({ link: "[" + k.textContent.replace(/[\[\]]/g, "") + "](" + k.dataset.url + ")" }); continue; }
+        if (k.tagName === "BR") continue;
+        const tag = k.tagName, css = k.style || {};
+        loop(k, {
+          b: st.b || tag === "B" || tag === "STRONG" || /^(bold|[6-9]00)$/.test(css.fontWeight || ""),
+          i: st.i || tag === "I" || tag === "EM" || css.fontStyle === "italic",
+          u: st.u || tag === "U" || /underline/.test(css.textDecoration || css.textDecorationLine || "")
+        });
+      }
+    })(r, { b: false, i: false, u: false });
+    let uit = "", vorige = null;
+    const sluit = () => { if (vorige) uit += (vorige.u ? "</u>" : "") + (vorige.i ? "</i>" : "") + (vorige.b ? "</b>" : ""); vorige = null; };
+    for (const st of stukken) {
+      if (st.link) { sluit(); uit += st.link; continue; }
+      if (!st.tekst) continue;
+      const zelfde = vorige && vorige.b === st.b && vorige.i === st.i && vorige.u === st.u;
+      if (!zelfde) { sluit(); if (st.b || st.i || st.u) { uit += (st.b ? "<b>" : "") + (st.i ? "<i>" : "") + (st.u ? "<u>" : ""); vorige = st; } }
+      uit += st.tekst;
+    }
+    sluit();
+    // witruimte aan de randen hoort niet bij de opmaak
+    return uit.replace(/^\s+|\s+$/g, "").replace(/<([biu])>\s*<\/\1>/g, "");
+  };
+  const regels = () => { netjes(); return [...vak.children]; };
+  const lees = () => regels().map(r => {
+    const t = regelTekst(r);
+    if (r.classList.contains("fase")) return B.zonderOpmaak(t);
+    return r.dataset.niveau != null ? B.opsommingTeken(Number(r.dataset.niveau)) + t : t;
+  }).join("\n");
+
+  // losse tekst of <br> rechtstreeks in het vak (bv. na alles wissen) in een regel stoppen
+  const netjes = () => {
+    for (const k of [...vak.childNodes]) {
+      if (k.nodeType === 1 && k.tagName === "DIV") { if (!k.classList.contains("r")) k.classList.add("r"); continue; }
+      if (k.nodeType === 3 && !k.nodeValue.trim()) { k.remove(); continue; }
+      const r = h("div", { class: "r" }); vak.insertBefore(r, k); r.appendChild(k);
+    }
+    if (!vak.firstChild) vak.appendChild(maakRegel(-1, ""));
+  };
+  // Inl/Kern/Slot herkennen; daar mag geen eigen opmaak staan
+  const markeer = () => {
+    for (const r of vak.children) {
+      const fase = r.dataset.niveau == null && B.isFase(r.textContent);
+      r.classList.toggle("fase", fase);
+      if (fase && r.querySelector("b,i,u,strong,em,span:not(.link-stuk)")) {
+        const t = r.textContent; r.replaceChildren(document.createTextNode(t));
+        const sel = getSelection(); if (sel.rangeCount && r.contains(sel.anchorNode)) { const rg = document.createRange(); rg.selectNodeContents(r); rg.collapse(false); sel.removeAllRanges(); sel.addRange(rg); }
+      }
+    }
+    vak.classList.toggle("leeg", !vak.textContent.trim() && vak.children.length <= 1 && !vak.querySelector("[data-niveau]"));
+  };
+
+  // --- hulpjes voor de cursor ---
+  const regelVan = (n) => { while (n && n !== vak && !(n.parentNode === vak)) n = n.parentNode; return n && n !== vak ? n : null; };
+  const huidigeRegel = () => { const s = getSelection(); return s.rangeCount ? regelVan(s.anchorNode) : null; };
+  const gekozenRegels = () => {
+    const s = getSelection(); if (!s.rangeCount) return [];
+    const a = regelVan(s.getRangeAt(0).startContainer), b = regelVan(s.getRangeAt(0).endContainer);
+    if (!a || !b) return [];
+    const alle = [...vak.children]; const i = alle.indexOf(a), j = alle.indexOf(b);
+    return alle.slice(Math.min(i, j), Math.max(i, j) + 1);
+  };
+  const tekstVoorCursor = (r) => { const s = getSelection(); const rg = document.createRange(); rg.selectNodeContents(r); rg.setEnd(s.getRangeAt(0).startContainer, s.getRangeAt(0).startOffset); return rg.toString(); };
+  const cursorAanEinde = (r) => { const rg = document.createRange(); rg.selectNodeContents(r); rg.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(rg); };
+  const cursorAanBegin = (r) => { const rg = document.createRange(); rg.selectNodeContents(r); rg.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(rg); };
+  const zetNiveauR = (r, n) => { if (n < 0) delete r.dataset.niveau; else r.dataset.niveau = String(Math.min(2, n)); };
+  const gewijzigd = () => { markeer(); bijInvoer(); };
+
+  // nieuwe regel na de cursor; de rest van de regel gaat mee
+  const splits = (r) => {
+    const s = getSelection(); const rg = s.getRangeAt(0);
+    if (!rg.collapsed) rg.deleteContents();
+    const rest = document.createRange(); rest.setStart(rg.startContainer, rg.startOffset); rest.setEnd(r, r.childNodes.length);
+    const stuk = rest.extractContents();
+    const nieuw = h("div", { class: "r" }); nieuw.appendChild(stuk);
+    if (!nieuw.textContent && !nieuw.querySelector(".link-stuk")) nieuw.replaceChildren(h("br"));
+    if (!r.textContent && !r.querySelector(".link-stuk")) r.replaceChildren(h("br"));
+    r.after(nieuw);
+    return nieuw;
+  };
+
+  vak.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
+    const r = huidigeRegel(); if (!r) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && !e.altKey && ["b", "i", "u"].includes(e.key.toLowerCase())) { e.preventDefault(); opmaak({ b: "bold", i: "italic", u: "underline" }[e.key.toLowerCase()]); return; }
+    if (mod || e.altKey) return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const leeg = !r.textContent.trim() && !r.querySelector(".link-stuk");
+      if (r.dataset.niveau != null && leeg && !e.shiftKey) {        // lege opsomming: niveau terug of stoppen
+        zetNiveauR(r, Number(r.dataset.niveau) - 1); gewijzigd(); return;
+      }
+      const nieuw = splits(r);
+      if (e.shiftKey) delete nieuw.dataset.niveau;
+      else if (r.dataset.niveau != null) nieuw.dataset.niveau = r.dataset.niveau;
+      else if (r.classList.contains("fase")) nieuw.dataset.niveau = "0";   // na Inl/Kern/Slot meteen een opsomming
+      cursorAanBegin(nieuw); gewijzigd(); return;
+    }
+    if (e.key === "Tab" && gekozenRegels().some(x => x.dataset.niveau != null)) {
+      e.preventDefault();
+      for (const x of gekozenRegels()) if (x.dataset.niveau != null) zetNiveauR(x, Number(x.dataset.niveau) + (e.shiftKey ? -1 : 1));
+      gewijzigd(); return;
+    }
+    if (e.key === "Backspace" && r.dataset.niveau != null && getSelection().isCollapsed && tekstVoorCursor(r) === "") {
+      e.preventDefault(); zetNiveauR(r, Number(r.dataset.niveau) - 1); gewijzigd();
+    }
+  });
+
+  vak.addEventListener("input", (e) => {
+    netjes();
+    const r = huidigeRegel();
+    if (r && e.inputType === "insertText") {
+      const voor = tekstVoorCursor(r);
+      // "- " of "* " vooraan = opsomming
+      if (r.dataset.niveau == null && /^[-*] $/.test(voor.replace(/ /g, " "))) {
+        const s = getSelection(); const rg = s.getRangeAt(0); rg.setStart(rg.startContainer, Math.max(0, rg.startOffset - 2)); rg.deleteContents();
+        r.dataset.niveau = "0"; if (!r.firstChild) r.appendChild(h("br"));
+      }
+      // --> of -> wordt een pijl
+      else if (e.data === ">" && /-{1,2}>$/.test(voor)) {
+        const n = voor.match(/-{1,2}>$/)[0].length;
+        const s = getSelection(); const rg = s.getRangeAt(0);
+        if (rg.startContainer.nodeType === 3 && rg.startOffset >= n) { rg.setStart(rg.startContainer, rg.startOffset - n); rg.deleteContents(); document.execCommand("insertText", false, "→"); }
+      }
+      // @ = Drive-bestand koppelen
+      else if (e.data === "@" && /(^|\s)@$/.test(voor)) {
+        const s = getSelection(); const plek = s.getRangeAt(0).cloneRange();
+        bijApenstaart((f) => {
+          vak.focus(); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(plek);
+          const rg = sel.getRangeAt(0);
+          if (rg.startContainer.nodeType === 3 && rg.startOffset > 0 && rg.startContainer.nodeValue[rg.startOffset - 1] === "@") { rg.setStart(rg.startContainer, rg.startOffset - 1); rg.deleteContents(); }
+          voegLinkIn(f.webViewLink || f.url, f.name);
+        });
+      }
+    }
+    gewijzigd();
+  });
+
+  // Plakken: enkel de tekst, in onze opmaak (opsommingen herkennen, rare tekens en lege regels weg)
+  vak.addEventListener("paste", async (e) => {
+    e.preventDefault();
+    const tekst = ((e.clipboardData || window.clipboardData).getData("text/plain") || "").replace(/\r\n?/g, "\n");
+    if (!tekst) return;
+    const enkel = tekst.trim();
+    if (/^https?:\/\/\S+$/.test(enkel)) {
+      const plek = getSelection().getRangeAt(0).cloneRange();
+      const naam = B.isDriveLink(enkel) ? await G.driveNaam(enkel) : null;
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(plek);
+      voegLinkIn(enkel, naam || linkLabel(enkel)); return;
+    }
+    const lijnen = tekst.replace(/[​﻿­]/g, "").split("\n").map(l => {
+      const m = l.match(PLAK_OPSOMMING);
+      if (!m) return { niveau: -1, tekst: l.replace(/[ \t]/g, " ").replace(/\s+/g, " ").trim() };
+      const ruimte = m[1].replace(/\t/g, "    ").replace(/ /g, " ").length;
+      let niveau = ruimte >= 8 ? 2 : ruimte >= 2 ? 1 : 0;
+      if (/[○◦o]/.test(m[2])) niveau = Math.max(niveau, 1);
+      if (/[■▪§]/.test(m[2])) niveau = 2;
+      return { niveau, tekst: l.slice(m[0].length).replace(/[ \t]/g, " ").replace(/\s+/g, " ").trim() };
+    }).filter((l, i, alle) => l.tekst || l.niveau >= 0 || (alle[i - 1] && (alle[i - 1].tekst || alle[i - 1].niveau >= 0)));
+    while (lijnen.length && !lijnen[lijnen.length - 1].tekst && lijnen[lijnen.length - 1].niveau < 0) lijnen.pop();
+    if (!lijnen.length) return;
+    const r = huidigeRegel() || vak.lastElementChild;
+    if (lijnen.length === 1 && lijnen[0].niveau < 0) { document.execCommand("insertText", false, lijnen[0].tekst); gewijzigd(); return; }
+    // meerdere regels: de eerste komt op de cursor, de rest als nieuwe regels.
+    // Staat de cursor achteraan een regel met tekst, dan begint wat je plakt op een nieuwe regel.
+    let naRest = splits(r);
+    let eerste;
+    if (tekstVoorCursor(r).trim() && !naRest.textContent.trim() && !naRest.querySelector(".link-stuk")) {
+      naRest.remove();
+      const leeg = maakRegel(lijnen[0].niveau, ""); r.after(leeg);
+      naRest = h("div", { class: "r" }); leeg.after(naRest);
+      eerste = lijnen.shift();
+      if (eerste.tekst) leeg.replaceChildren(document.createTextNode(eerste.tekst));
+      let na = leeg;
+      for (const l of lijnen) { const nr = maakRegel(l.niveau, ""); nr.replaceChildren(l.tekst ? document.createTextNode(l.tekst) : h("br")); na.after(nr); na = nr; }
+      naRest.remove();
+      cursorAanEinde(na); gewijzigd(); return;
+    }
+    eerste = lijnen.shift();
+    if (eerste.tekst) { const lr = document.createRange(); lr.selectNodeContents(r); lr.collapse(false); const br = r.querySelector("br"); if (br && !r.textContent) br.remove(); r.appendChild(document.createTextNode(eerste.tekst)); }
+    if (eerste.niveau >= 0 && !tekstVoorCursor(r).trim()) zetNiveauR(r, eerste.niveau);
+    let na = r;
+    for (const l of lijnen) { const nr = maakRegel(l.niveau, ""); nr.replaceChildren(l.tekst ? document.createTextNode(l.tekst) : h("br")); na.after(nr); na = nr; }
+    // de rest van de oorspronkelijke regel plakt aan de laatste nieuwe regel
+    if (naRest.textContent || naRest.querySelector(".link-stuk")) { na.append(...naRest.childNodes); }
+    naRest.remove();
+    cursorAanEinde(na); gewijzigd();
+  });
+
+  const voegLinkIn = (url, naam) => {
+    const sel = getSelection(); if (!sel.rangeCount) { vak.focus(); cursorAanEinde(vak.lastElementChild); }
+    const rg = getSelection().getRangeAt(0); rg.deleteContents();
+    const stuk = linkStuk(url, naam || linkLabel(url)), spatie = document.createTextNode(" ");
+    rg.insertNode(spatie); rg.insertNode(stuk);
+    const na = document.createRange(); na.setStartAfter(spatie); na.collapse(true); sel.removeAllRanges(); sel.addRange(na);
+    gewijzigd();
+  };
+
+  // Opmaakknoppen: niet op Inl/Kern/Slot
+  const opmaak = (cmd) => {
+    vak.focus();
+    if (gekozenRegels().every(r => r.classList.contains("fase"))) { toast("Inl, Kern en Slot hebben een vaste opmaak"); return; }
+    document.execCommand(cmd, false, null);
+    gewijzigd(); werkStaat();
+  };
+  const opsomming = () => {
+    vak.focus();
+    const rs = gekozenRegels().filter(r => !r.classList.contains("fase"));
+    if (!rs.length) { toast("Inl, Kern en Slot hebben een vaste opmaak"); return; }
+    const alleOpsomming = rs.every(r => r.dataset.niveau != null);
+    rs.forEach(r => zetNiveauR(r, alleOpsomming ? -1 : Math.max(0, Number(r.dataset.niveau || 0))));
+    gewijzigd(); werkStaat();
+  };
+  const knop = (inhoud, label, actie) => h("button", { type: "button", class: "knop klein secundair opmaakknop", title: label, "aria-label": label, "aria-pressed": "false",
+    onmousedown: (e) => e.preventDefault(), onclick: actie }, inhoud);
+  const kB = knop(h("b", {}, "B"), "Vetgedrukt (Ctrl+B)", () => opmaak("bold"));
+  const kI = knop(h("i", {}, "I"), "Cursief (Ctrl+I)", () => opmaak("italic"));
+  const kU = knop(h("u", {}, "U"), "Onderlijnd (Ctrl+U)", () => opmaak("underline"));
+  const kO = knop([h("span", { class: "opsom-teken", "aria-hidden": "true" }, "•"), "Opsomming"], "Opsomming aan/uit", opsomming);
+  const werkStaat = () => {
+    if (!vak.contains(getSelection().anchorNode)) return;
+    const vast = gekozenRegels().length > 0 && gekozenRegels().every(r => r.classList.contains("fase"));
+    for (const [k, cmd] of [[kB, "bold"], [kI, "italic"], [kU, "underline"]]) {
+      let aan = false; try { aan = !vast && document.queryCommandState(cmd); } catch (x) { /* niets */ }
+      k.setAttribute("aria-pressed", aan ? "true" : "false"); k.disabled = vast;
+    }
+    kO.setAttribute("aria-pressed", gekozenRegels().length && gekozenRegels().every(r => r.dataset.niveau != null) ? "true" : "false");
+    kO.disabled = vast;
+  };
+  document.addEventListener("selectionchange", werkStaat);
+  const balk = h("div", { class: "werkbalk opmaakbalk", role: "toolbar", "aria-label": "Opmaak van het verloop" }, kB, kI, kU, kO);
+
+  Object.defineProperty(vak, "value", { get: lees, set: zet });
+  vak.groei = () => {};
+  vak.werkbalk = balk;
+  zet(waarde);
+  return vak;
+}
+
 function openBewerker(rij) {
   const origineel = B.rijNaarVelden(rij);
   const v = { ...origineel };
@@ -3002,7 +3299,9 @@ function openBewerker(rij) {
     return el;
   };
   const doelenVeld = tekstvak("doelen", 2, "Ik kan …  (één doel per lijn)");
-  const verloopVeld = tekstvak("verloop", 6, "Inl\n• …\nKern\n• …\nSlot\n• …");
+  const verloopVeld = opmaakVak({ waarde: v.verloop, plaatshouder: "Inl, Kern, Slot …",
+    bijInvoer: () => { v.verloop = verloopVeld.value; ververs(); },
+    bijApenstaart: (kies) => openDriveZoeker(f => kies({ url: f.webViewLink, webViewLink: f.webViewLink, name: f.name })) });
   const materiaalVeld = tekstvak("materiaal", 2, "• werkbundel\n• @ om een Drive-bestand te koppelen");
 
   // ----- Extra: herinneringen (rood) en therapieën/afwezigheden (groen) -----
@@ -3244,12 +3543,12 @@ function openBewerker(rij) {
       h("div", { class: "veld" }, h("label", {}, "Lesonderwerp"), onderwerpVeld)),
     vorigeNotitieVak,
     h("div", { class: "veld" }, h("label", {}, "Doelen"), doelenVeld),
-    h("div", { class: "veld" }, h("label", {}, "Verloop"), werkbalk(verloopVeld), verloopVeld),
+    h("div", { class: "veld" }, h("label", { onclick: () => verloopVeld.focus() }, "Verloop"), verloopVeld.werkbalk, verloopVeld),
     h("div", { class: "veld" }, h("label", {}, "Materiaal"), werkbalk(materiaalVeld), materiaalVeld),
     h("div", { class: "veld extra-veld" }, h("div", { class: "extra-kop" }, extraKnop,
         h("span", { class: "klein" }, "Herinneringen en therapieën (onderaan in je agenda)")), extraMenu, extraLijst),
     toonNotitieVeld ? h("div", { class: "veld" }, h("label", {}, ic("notitie"), "Notitie voor de volgende les ", h("span", { class: "klein" }, "(enkel in Coffee!)")), notitieVeld) : null,
-    h("p", { class: "klein" }, "Tip: typ - en een spatie voor een opsomming, Tab om in te springen, @ om een Drive-bestand te koppelen, --> voor →.")
+    h("p", { class: "klein" }, "Tip: typ - en een spatie voor een opsomming, Tab om in te springen, Ctrl+B / I / U voor vet, cursief en onderlijnd, @ om een Drive-bestand te koppelen, --> voor →.")
   );
 
   const venster = sluitbaarVenster([

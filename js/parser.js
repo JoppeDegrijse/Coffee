@@ -43,13 +43,15 @@ function maakCelInhoud(ruw, links, bereik) {
   const gekleurd = (k) => ruw.map(r => (r.kleurTekst[k] || "").replace(/\s+/g, " ").trim()).filter(Boolean);
   const regels = ruw.map(r => {
     let tekst = r.tekst.replace(/\s+$/, ""), md = r.md.replace(/\s+$/, ""), niveau = r.niveau;
+    let mdOpmaak = r.mdOpmaak != null ? r.mdOpmaak.replace(/\s+$/, "") : null;
     // streepje als gewone tekst ("- iets") = opsomming
     if (niveau < 0 && STREEPJE.test(tekst)) {
       tekst = tekst.replace(STREEPJE, ""); md = md.replace(STREEPJE, "");
+      if (mdOpmaak != null) mdOpmaak = mdOpmaak.replace(/^(\s*(?:<[biu]>)*)\s*[-–•]\s+/, "$1");
       niveau = r.inspringing >= 30 ? 1 : 0;
     }
     const kleur = (r.kleurTekst.rood || "").trim() ? "rood" : (r.kleurTekst.groen || "").trim() ? "groen" : null;
-    return { tekst, md, niveau, kleur };
+    return mdOpmaak != null && mdOpmaak !== md ? { tekst, md, mdOpmaak, niveau, kleur } : { tekst, md, niveau, kleur };
   });
   while (regels.length && !regels[0].tekst.trim()) regels.shift();
   while (regels.length && !regels[regels.length - 1].tekst.trim()) regels.pop();
@@ -164,13 +166,26 @@ function mdToevoegen(md, stuk, url, vorigeUrl) {
 }
 
 // ---------- Google Docs (Docs API) ----------
+// Tekst met opmaak voor het bewerkvenster: <b>…</b>, <i>…</i>, <u>…</u> (links blijven [tekst](url), zonder opmaak)
+function opmaakStuk(stuk, ts) {
+  const einde = stuk.endsWith("\n") ? "\n" : "";
+  const kern = einde ? stuk.slice(0, -1) : stuk;
+  if (!kern.trim() || !ts) return stuk;
+  let uit = kern;
+  if (ts.underline) uit = "<u>" + uit + "</u>";
+  if (ts.italic) uit = "<i>" + uit + "</i>";
+  if (ts.bold) uit = "<b>" + uit + "</b>";
+  return uit + einde;
+}
+const opmaakSamen = (md) => md.replace(/<\/b><b>/g, "").replace(/<\/i><i>/g, "").replace(/<\/u><u>/g, "");
+
 function leesCel(cel) {
   const ruw = [];
   const links = [];
   (function loop(content) {
     for (const el of content || []) {
       if (el.paragraph) {
-        let tekst = "", md = "", vorigeUrl = null;
+        let tekst = "", md = "", mdOpmaak = "", vorigeUrl = null;
         const kleurTekst = {};
         for (const pe of el.paragraph.elements || []) {
           const tr = pe.textRun;
@@ -179,6 +194,7 @@ function leesCel(cel) {
             const url = tr.content.trim() ? (tr.textStyle && tr.textStyle.link && tr.textStyle.link.url) : null;
             tekst += tr.content;
             md = mdToevoegen(md, tr.content, url, vorigeUrl);
+            mdOpmaak = url ? mdToevoegen(mdOpmaak, tr.content, url, vorigeUrl) : mdOpmaak + opmaakStuk(tr.content, tr.textStyle);
             vorigeUrl = url || null;
             const k = kleurSoort(tr.textStyle);
             if (k) kleurTekst[k] = (kleurTekst[k] || "") + tr.content;
@@ -188,6 +204,7 @@ function leesCel(cel) {
             const rp = pe.richLink.richLinkProperties;
             tekst += rp.title || "";
             md += rp.uri ? "[" + (rp.title || "link") + "](" + rp.uri + ")" : (rp.title || "");
+            mdOpmaak += rp.uri ? "[" + (rp.title || "link") + "](" + rp.uri + ")" : (rp.title || "");
             if (rp.uri) links.push(rp.uri);
             vorigeUrl = null;
           }
@@ -195,7 +212,7 @@ function leesCel(cel) {
         const ps = el.paragraph.paragraphStyle || {};
         const inspringing = (ps.indentStart && ps.indentStart.magnitude) || 0;
         const niveau = el.paragraph.bullet ? (el.paragraph.bullet.nestingLevel || 0) : -1;
-        ruw.push({ tekst: tekst.replace(/\n$/, ""), md: md.replace(/\n$/, ""), niveau, kleurTekst, inspringing });
+        ruw.push({ tekst: tekst.replace(/\n$/, ""), md: md.replace(/\n$/, ""), mdOpmaak: opmaakSamen(mdOpmaak.replace(/\n$/, "")), niveau, kleurTekst, inspringing });
       } else if (el.table) {
         for (const rij of el.table.tableRows || []) for (const c of rij.tableCells || []) loop(c.content);
       }

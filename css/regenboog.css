@@ -202,3 +202,72 @@
 :root[data-stijl="regenboog"] .todo-vandaag .tijd.nu { color: var(--tekst); }
 :root[data-stijl="regenboog"] .minichip { background: var(--achtergrond); }
 :root[data-stijl="regenboog"] .kaart.landing { background: var(--oppervlak); }
+
+/* ---------- Week ---------- */
+:root[data-stijl="regenboog"] .weekdag.vandaag { background: transparent; outline: 2px solid var(--tekst); }
+:root[data-stijl="regenboog"] .vandaag-label { background: var(--tekst); color: var(--achtergrond); }
+:root[data-stijl="regenboog"] button.rij.compact { border: 0; }
+:root[data-stijl="regenboog"] button.rij.compact.blok { background: transparent; border: 0; }
+:root[data-stijl="regenboog"] button.rij.compact.blok.bewaking { background: var(--rood-zacht); }
+:root[data-stijl="regenboog"] button.rij.compact.perm { background: var(--achtergrond); box-shadow: inset 0 0 0 1.5px var(--perm-lijn); }
+:root[data-stijl="regenboog"] button.rij.compact.vrij { background: var(--oppervlak); }
+:root[data-stijl="regenboog"] button.rij.compact.landing-rij { background: var(--achtergrond); box-shadow: inset 0 0 0 1.5px var(--lijn); }
+:root[data-stijl="regenboog"] .rij.bezig { border-color: transparent; box-shadow: inset 0 0 0 2.5px var(--tekst); }
+:root[data-stijl="regenboog"] .weeknav .knop.pijl { background: var(--achtergrond); }
+:root[data-stijl="regenboog"] .zoekknop { background: var(--oppervlak); border-color: transparent; color: var(--tekst); }
+:root[data-stijl="regenboog"] .lesresultaat { background: var(--oppervlak); border-color: transparent; }
+:root[data-stijl="regenboog"] .nieuwe-week > .knop { color: var(--tekst-zacht); }
+
+/* ---------- Overal: vinkjes in inkt, vensters op een neutrale achtergrond ---------- */
+:root[data-stijl="regenboog"] input[type=checkbox], :root[data-stijl="regenboog"] input[type=radio] { accent-color: var(--tekst); }
+:root[data-stijl="regenboog"] .venster { background: rgba(17, 19, 24, .45); }
+:root[data-stijl="regenboog"] .venster-inhoud { box-shadow: 0 0 0 1px var(--lijn); }
+:root[data-stijl="regenboog"] .venster.klein .venster-inhoud { background: var(--achtergrond); }
+:root[data-stijl="regenboog"] .paneel-tab.actief { border-bottom-color: var(--tekst); }
+:root[data-stijl="regenboog"] .slot { background: var(--achtergrond); }
+:root[data-stijl="regenboog"] .slot.perm { box-shadow: inset 0 0 0 1px var(--perm-lijn); }
+:root[data-stijl="regenboog"] .slot.avond, :root[data-stijl="regenboog"] .slot.landing { background: var(--t4-bg); }
+:root[data-stijl="regenboog"] .slot.woensdag { background: var(--t3-bg); }
+:root[data-stijl="regenboog"] .slot.weekend { background: var(--t5-bg); }
+:root[data-stijl="regenboog"] .slot.gekozen { outline-color: var(--tekst); }
+:root[data-stijl="regenboog"] .slot-aantal { background: var(--tekst); color: var(--achtergrond); }
+:root[data-stijl="regenboog"] .filterknop { background: var(--oppervlak); border-color: transparent; }
+:root[data-stijl="regenboog"] .filterknop.actief { background: var(--tekst); color: var(--achtergrond); }
+:root[data-stijl="regenboog"] .tabelvak { background: var(--oppervlak); border: 0; }
+:root[data-stijl="regenboog"] .toetsrij { background: var(--oppervlak); border-color: transparent; }
+@media (hover: hover) { :root[data-stijl="regenboog"] .toetsrij:hover, :root[data-stijl="regenboog"] .lesresultaat:hover { border-color: var(--tekst-zacht); } }
+:root[data-stijl="regenboog"] .staaf > span { background: var(--tekst-zacht); }
+:root[data-stijl="regenboog"] mark { background: var(--t2-band); }
+:root[data-stijl="regenboog"] .teller-rood { background: var(--rood); color: var(--achtergrond); }
+:root[data-stijl="regenboog"] .gemist-lijst { border-left: 0; box-shadow: inset 4px 0 0 var(--rood); }
+:root[data-stijl="regenboog"] .slotgroep { background: var(--oppervlak); border: 0; }
+:root[data-stijl="regenboog"] .slotgroep.perm { background: var(--achtergrond); box-shadow: inset 0 0 0 1.5px var(--perm-lijn); }
+
+/* ---------- Instellingen: groepstitels in gewone letters ---------- */
+:root[data-stijl="regenboog"] .instel-groepkop { text-transform: none; letter-spacing: -.01em; font-size: 1.15rem; color: var(--tekst); }
+:root[data-stijl="regenboog"] .instel-index a { background: var(--oppervlak); border-color: transparent; }
+:root[data-stijl="regenboog"] .zoekmappen li { background: var(--achtergrond); border-color: var(--lijn); }
+
+/* ---------- Stempelkaart (overzicht): tegels zoals de rest; het bord zelf blijft de papieren kaart ---------- */
+:root[data-stijl="regenboog"] .sk-tegel { background: var(--oppervlak); border: 0; }
+:root[data-stijl="regenboog"] .sk-startmelding { background: var(--t1-bg); border: 0; }
+:root[data-stijl="regenboog"] .sk-snel .knop, :root[data-stijl="regenboog"] .sk-tegel .knop.secundair { background: var(--achtergrond); }
+:root[data-stijl="regenboog"] .sk-keuze-pionnen button { background: var(--achtergrond); }
+
+/* ---------- Doelen en GWP ---------- */
+:root[data-stijl="regenboog"] details.domein, :root[data-stijl="regenboog"] .doelen-kader { background: var(--oppervlak); border: 0; }
+:root[data-stijl="regenboog"] .doelen-balk { background: var(--achtergrond); }
+:root[data-stijl="regenboog"] .doelnr { color: var(--tekst-zacht); }
+:root[data-stijl="regenboog"] .tussendoel.treffer { border-left-color: var(--tekst); }
+:root[data-stijl="regenboog"] .bouwlabel { background: var(--tekst); color: var(--achtergrond); }
+:root[data-stijl="regenboog"] .sugblok, :root[data-stijl="regenboog"] details.doel.extra { background: var(--achtergrond); }
+:root[data-stijl="regenboog"] details.domein > summary::before { color: var(--tekst-zacht); }
+:root[data-stijl="regenboog"] .gwp-reeks { text-decoration-color: var(--t2-band); }
+:root[data-stijl="regenboog"] .gwp-codes { color: var(--tekst-zacht); }
+:root[data-stijl="regenboog"] .woord-samenvatting { background: var(--oppervlak); border: 0; }
+:root[data-stijl="regenboog"] .woord-kerngetal strong { color: var(--tekst); }
+
+/* vakkleuren winnen altijd in de daglijsten (week en tijdlijn) */
+:root[data-stijl="regenboog"] button.rij.compact.les.tint-1 { background: var(--t1-bg); } :root[data-stijl="regenboog"] button.rij.compact.les.tint-2 { background: var(--t2-bg); }
+:root[data-stijl="regenboog"] button.rij.compact.les.tint-3 { background: var(--t3-bg); } :root[data-stijl="regenboog"] button.rij.compact.les.tint-4 { background: var(--t4-bg); }
+:root[data-stijl="regenboog"] button.rij.compact.les.tint-5 { background: var(--t5-bg); } :root[data-stijl="regenboog"] button.rij.compact.les.tint-6 { background: var(--t6-bg); }

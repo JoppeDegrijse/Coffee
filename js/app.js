@@ -886,13 +886,13 @@ function toonInstellingen(doel) {
     zoekMappenKaart(),
     h("section", { class: "kaart" },
       h("h3", {}, "Thema"),
-      h("p", { class: "klein" }, "Kies licht (latte), donker (espresso) of laat Coffee! je toestel volgen."),
+      h("p", { class: "klein" }, staat.inst.stijl === "regenboog" ? "Kies licht, donker of laat Coffee! je toestel volgen." : "Kies licht (latte), donker (espresso) of laat Coffee! je toestel volgen."),
       h("div", { class: "knoppen" }, THEMA_VOLGORDE.map(t => h("button", {
         class: "knop" + ((inst.thema || "auto") === t ? "" : " secundair"),
         onclick: () => { inst.thema = t; bewaarInstellingen(); pasThemaToe(); toon(); } },
         ic(THEMA_INFO[t][0]), { auto: "Zoals mijn toestel", licht: "Licht", donker: "Donker" }[t]))),
       h("h3", { style: "margin-top:16px" }, "Nieuwe stijl (proef)"),
-      h("p", { class: "klein" }, "Probeer de nieuwe stijl \u201cRegenboog\u201d. Enkel het uitzicht verandert; je kan altijd terug. Nog niet elk scherm is af."),
+      h("p", { class: "klein" }, "Probeer de nieuwe stijl \u201cRegenboog\u201d. Enkel het uitzicht verandert; je kan altijd terug."),
       h("div", { class: "knoppen" },
         [["", "Huidige stijl"], ["regenboog", "Regenboog (proef)"]].map(([id, naam]) => h("button", {
           class: "knop" + ((inst.stijl || "") === id ? "" : " secundair"), "aria-pressed": (inst.stijl || "") === id ? "true" : "false",

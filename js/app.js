@@ -496,6 +496,7 @@ function openLesVenster(rij, datum) {
     kaart
   ], { lezen: true });
   venster.element.addEventListener("click", (e) => { if (e.target === venster.element) sluit(); });
+  venster.element.terug = sluit;
   setTimeout(() => { const k = venster.element.querySelector(".venster-kop .knop:last-child"); if (k) k.focus(); }, 0);
 }
 
@@ -1552,6 +1553,7 @@ function openLanding(l) {
   const opEsc = (e) => { if (e.key === "Escape" && document.querySelectorAll(".venster").length === 1) sluit(); };
   document.addEventListener("keydown", opEsc);
   venster.element.addEventListener("click", (e) => { if (e.target === venster.element) sluit(); });
+  venster.element.terug = sluit;
 }
 function landingKnop(l) {
   return h("button", { type: "button", class: "rij compact landing-rij", onclick: () => openLanding(l), title: "To-do's voor de zachte landing" },
@@ -3152,6 +3154,7 @@ function sluitbaarVenster(inhoud, opties = {}) {
   document.body.appendChild(achtergrond);
   document.body.classList.add("geen-scroll");
   const sluit = () => { achtergrond.remove(); if (!document.querySelector(".venster")) document.body.classList.remove("geen-scroll"); };
+  achtergrond.terug = sluit; // terugknop van de gsm (zie terugknop hieronder); vensters met eigen sluiten zetten hun eigen
   return { sluit, element: achtergrond };
 }
 
@@ -3772,6 +3775,7 @@ function openBewerker(rij) {
     melding, idemBalk,
     h("div", { class: "bewerker" }, formulier, rechts)
   ]);
+  venster.element.terug = probeerSluiten; // terugknop: zelfde als Annuleren (vraagt eerst of je wijzigingen mag weggooien)
   ververs();
   setTimeout(() => onderwerpVeld.focus(), 0);
 }
@@ -4165,6 +4169,33 @@ function openMeer(knop, ga) {
 }
 
 let bezigMetTonen = 0;
+
+// ---------- Terugknop (gsm) ----------
+// Keuze Joppe: terug sluit eerst een open venster (of het Meer-menu); zonder venster ga je terug naar Nu;
+// in Nu sluit terug de app. Daarvoor zet Coffee! één extra stap in de geschiedenis van de browser zolang
+// er iets is om naar terug te gaan, en vangt het terugdrukken op (popstate).
+const terugStaat = { stap: false, negeer: false };
+function terugNodig() {
+  if (document.querySelector(".venster, .meer-paneel")) return true;
+  return !!staat.inst.map && staat.weergave !== "nu";
+}
+function terugBijwerken() {
+  if (terugStaat.negeer) return;
+  const nodig = terugNodig();
+  if (nodig && !terugStaat.stap) { history.pushState({ coffee: "terug" }, ""); terugStaat.stap = true; }
+  else if (!nodig && terugStaat.stap) { terugStaat.stap = false; terugStaat.negeer = true; history.back(); }
+}
+window.addEventListener("popstate", () => {
+  terugStaat.stap = false;
+  if (terugStaat.negeer) { terugStaat.negeer = false; terugBijwerken(); return; }
+  const vensters = document.querySelectorAll(".venster");
+  if (document.querySelector(".meer-paneel")) sluitMeer();
+  else if (vensters.length) { const top = vensters[vensters.length - 1]; if (top.terug) top.terug(); else top.remove(); }
+  else if (staat.weergave !== "nu") { staat.weergave = "nu"; toon(); }
+  terugBijwerken();
+});
+// vensters en het Meer-menu komen rechtstreeks in <body>: zo merkt Coffee! wanneer ze open- of dichtgaan
+new MutationObserver(() => terugBijwerken()).observe(document.body, { childList: true });
 async function toon() {
   const mijnBeurt = ++bezigMetTonen;
   if (staat.docWeken) bouwWeken();
@@ -4173,6 +4204,7 @@ async function toon() {
   sluitMeer();
   E.zetZGrenzen(staat.inst.zGrenzen);
   app.replaceChildren(kopbalk(), inhoud, onderbalk());
+  terugBijwerken();
   try {
     if (staat.weergave === "instellingen") return toonInstellingen(inhoud);
     if (!staat.inst.map) { staat.weergave = "instellingen"; return toon(); }

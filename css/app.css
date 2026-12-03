@@ -599,11 +599,23 @@ button.rij.compact.bezig .titel { font-weight: 700; }
   main.weergave-week .weekraster { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
   main.weergave-week .weekdag h3 { font-size: 1.05rem; min-height: 1.3em; }
   main.weergave-week .vandaag-label { margin-left: 6px; }
-  main.weergave-week button.rij.compact { flex-wrap: wrap; row-gap: 2px; }
-  main.weergave-week button.rij.compact .titel { flex-basis: 100%; order: 2; -webkit-line-clamp: 3; font-size: .95rem; }
-  main.weergave-week button.rij.compact .stip { align-self: center; }
-  main.weergave-week button.rij.compact.blok { flex-wrap: nowrap; }
-  main.weergave-week button.rij.compact.blok .titel { flex-basis: auto; order: 0; font-size: .88rem; }
+  /* compact, zodat een volle schooldag zonder scrollen op het scherm past (keuze Joppe):
+     links uur boven vak, rechts het lesonderwerp in max. 2 regels; pauzes zijn dunne regeltjes */
+  main.weergave-week { padding-top: 12px; }
+  main.weergave-week .weeknav { margin-bottom: 8px; min-height: 44px; }
+  main.weergave-week .weeknav h2 { font-size: 1.35rem; }
+  main.weergave-week .weekdag h3 { margin-bottom: 4px; }
+  main.weergave-week .daglijst { gap: 3px; }
+  main.weergave-week button.rij.compact { display: grid; grid-template-columns: 3.8rem minmax(0, 1fr); column-gap: 8px; row-gap: 1px;
+    align-items: start; padding: 5px 8px; min-height: 0; }
+  main.weergave-week button.rij.compact > .tijd { grid-column: 1; grid-row: 1; padding-top: 0; font-size: .84rem; line-height: 1.25; }
+  main.weergave-week button.rij.compact > .vak { grid-column: 1; grid-row: 2; justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: .76rem; padding: 0 5px; min-width: 0; }
+  main.weergave-week button.rij.compact > .titel { grid-column: 2; grid-row: 1 / span 2; -webkit-line-clamp: 2; font-size: .9rem; line-height: 1.25; }
+  main.weergave-week button.rij.compact > .ic { grid-column: 1; grid-row: 1 / span 2; }
+  main.weergave-week button.rij.compact.blok { display: flex; align-items: center; gap: 8px; padding: 1px 8px; }
+  main.weergave-week button.rij.compact.blok > .titel { font-size: .82rem; }
+  main.weergave-week button.rij.compact.blok.bewaking { padding: 4px 8px; }
+  main.weergave-week button.rij.compact.dag-tegel, main.weergave-week button.rij.compact.landing-rij { display: flex; align-items: center; gap: 8px; }
 }
 .venster.lezen .venster-inhoud { max-width: 900px; }
 .venster.lezen .kaart { margin: 0; }

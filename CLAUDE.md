@@ -140,7 +140,11 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 - **Nooit kleur alleen:** altijd kleur + icoon/letter + getal (ook in het donkere thema).
 - Respecteer "minder beweging" (prefers-reduced-motion).
 - Gsm (≤ 700 px): menu onderaan (☕ Nu, 🗓️ Week, ✅ To-do, ☰ Meer). Pc (≥ 1100 px): Nu in twee
-  kolommen, weekoverzicht in 5 kolommen.
+  kolommen, weekoverzicht in 5 kolommen, **compact zodat een volle dag zonder scrollen past** (± 1536×700):
+  links uur boven vak, rechts het lesonderwerp in max. 2 regels, pauzes als dunne regeltjes.
+- **Terugknop (gsm):** sluit eerst een open venster of het Meer-menu (bewerkvenster: zoals Annuleren, dus eerst
+  "Wijzigingen weggooien?"), anders terug naar Nu; in Nu sluit de app. Werkt met één extra stap in de
+  browsergeschiedenis (`terugBijwerken` in `js/app.js`); een nieuw venster moet via `sluitbaarVenster` (of zelf `.terug` zetten).
 
 ## Vaste keuzes per module (kort)
 - **To-do's:** inplannen in vrije blokken van de komende 14 dagen: zachte landing (8.00–8.40),

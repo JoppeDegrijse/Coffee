@@ -890,14 +890,20 @@ function schaalWeek() {
   if (!raster || !raster.isConnected) return;
   raster.style.setProperty("--les-extra", "0px");
   if (!WEEK_PC.matches) return;
-  let hoogste = null, hoogte = 0;
-  raster.querySelectorAll(".daglijst").forEach(l => { const hh = l.getBoundingClientRect().height; if (hh > hoogte) { hoogte = hh; hoogste = l; } });
-  if (!hoogste) return;
-  const lessen = hoogste.querySelectorAll("button.rij.compact:not(.blok)").length;
-  if (lessen < 3) return; // bv. een vakantieweek: niets uitrekken
-  const onder = hoogste.getBoundingClientRect().bottom + window.scrollY;
-  const beschikbaar = window.innerHeight - 20 - onder; // 20 px marge onderaan
-  const extra = Math.max(0, Math.min(80, Math.floor(beschikbaar / lessen)));
+  // Per dag: hoe ver komt de inhoud (niet het kader: een vrije dag of vakantiedag rekt zijn kader tot onderaan uit)
+  // en hoeveel lessen kunnen meegroeien. De dag die het eerst onderaan botst, bepaalt de extra hoogte.
+  const grens = window.innerHeight - 20; // 20 px marge onderaan
+  let extra = Infinity, meeste = 0;
+  raster.querySelectorAll(".daglijst").forEach(l => {
+    const lessen = l.querySelectorAll("button.rij.compact:not(.blok):not(.dag-tegel)").length;
+    const laatste = l.lastElementChild;
+    if (!lessen || !laatste) return;
+    meeste = Math.max(meeste, lessen);
+    const onder = laatste.getBoundingClientRect().bottom + window.scrollY;
+    extra = Math.min(extra, (grens - onder) / lessen);
+  });
+  if (meeste < 3 || extra === Infinity) return; // bv. een vakantieweek: niets uitrekken
+  extra = Math.max(0, Math.min(80, Math.floor(extra)));
   raster.style.setProperty("--les-extra", extra + "px");
 }
 let weekSchaalWacht = 0;

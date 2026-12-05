@@ -350,7 +350,9 @@ const duurStijl = (rij) => rij.start != null && rij.eind != null ? "--duur:" + M
 function chips(rij) {
   return h("div", { class: "chips" },
     rij.groen.map(t => h("span", { class: "chip groen", title: "Therapie / afwezig" }, "● " + t.replace(/^\(|\)$/g, ""))),
-    rij.rood.map(t => h("span", { class: "chip rood" }, h("span", { class: "stip rood", "aria-hidden": "true" }, "!"), t))
+    rij.rood.map(t => h("span", { class: "chip rood" }, h("span", { class: "stip rood", "aria-hidden": "true" }, "!"), t)),
+    eigenVoorRij(rij).map(x => h("button", { type: "button", class: "chip rood eigen", title: "Je herinnering uit Coffee! (klik om aan te passen)",
+      onclick: (e) => { e.stopPropagation(); openHerinneringVenster(x); } }, ic("bel"), x.tekst))
   );
 }
 
@@ -430,7 +432,7 @@ function lesKaart(rij, opties = {}) {
       h("h3", { class: t.onderwerp ? "" : "open" }, t.onderwerp || "Nog in te vullen"),
       kanBewerken ? h("button", { class: "knop klein secundair bewerk", onclick: (e) => { e.stopPropagation(); openBewerker(rij); } }, ic("potlood"), "Bewerken") : null
     ),
-    h("div", { class: "chips" }, idemChip, chips(t).childNodes.length ? [...chips(t).childNodes] : null),
+    h("div", { class: "chips" }, idemChip, chips(t).childNodes.length ? [...chips(t).childNodes] : null, opties.voorbeeld ? null : toetsKnop(rij)),
     h("div", { class: "lesinhoud" }, regelsWeergave(t), materiaalWeergave(t))
   );
 }
@@ -516,6 +518,8 @@ function openLesVenster(rij, datum, reeks) {
           h("div", { class: "klein" }, dagNaam.charAt(0).toUpperCase() + dagNaam.slice(1) + ", " + rij.uur)),
         h("div", { class: "knoppen" },
           metPijlen ? h("div", { class: "les-pijlen" }, pijlKnop(naast(-1), -1), pijlKnop(naast(1), 1)) : null,
+          rij.start != null && datum && rij.soort !== "blok" ? h("button", { class: "knop secundair", title: "Herinnering zetten bij dit lesuur",
+            onclick: () => openHerinneringVenster(null, { les: { ...deRij, datum } }) }, ic("bel"), "Herinnering") : null,
           h("button", { class: "knop secundair", onclick: sluit }, "Sluiten"),
           kanBewerken ? h("button", { class: "knop bewerk-knop", onclick: () => { sluit(); openBewerker(deRij); } }, ic("potlood"), "Bewerken") : null)),
       kaart
@@ -535,6 +539,13 @@ function openLesVenster(rij, datum, reeks) {
   venster.element.addEventListener("click", (e) => { if (e.target === venster.element) sluit(); });
   venster.element.terug = sluit;
   setTimeout(focusKnop, 0);
+  // herinnering gezet of aangepast (of ongedaan gemaakt): meteen tonen
+  let vorigeRood = roodVan(rij).join("|");
+  const stop = D.opWijziging(() => {
+    if (!venster.element.isConnected) { stop(); return; }
+    const r = roodVan(rij).join("|");
+    if (r !== vorigeRood) { vorigeRood = r; teken(); }
+  });
 }
 
 function rijKaart(rij, datum, opties) { return rij.soort === "les" ? lesKaart(rij, opties) : blokKaart(rij, datum, opties); }
@@ -562,7 +573,7 @@ function dagLijst(dag, datum, nuMin, opties = {}) {
         rijLabel(rij),
         h("span", { class: "titel" }, titel),
         rij.groen.length ? h("span", { class: "stip groen", title: rij.groen.join(", "), "aria-label": "Therapie of afwezig: " + rij.groen.join(", ") }, "●") : null,
-        rij.rood.length ? h("span", { class: "stip rood", title: rij.rood.join(", "), "aria-label": "Herinnering: " + rij.rood.join(", ") }, "!") : null
+        roodVan(rij).length ? h("span", { class: "stip rood", title: roodVan(rij).join(", "), "aria-label": "Herinnering: " + roodVan(rij).join(", ") }, "!") : null
       ),
       rijKaart(rij, datum)
     );
@@ -594,6 +605,7 @@ async function toonNu(doel) {
       h("h3", {}, "Geen weekdocument voor deze week"),
       h("p", {}, "Ik vond geen document \"Week …\" voor de week van " + datumTekst(W.maandagVan(n), { day: "numeric", month: "long" }) + " in je agendamap."),
       volgendeSchooldagKnop(n)));
+    doel.appendChild(herinneringKaart(null, n)); await afsprakenErbij(doel, n); doel.appendChild(deadlineKaart());
     if (weekdagVan(n) >= 5) { doel.appendChild(todoVandaagKaart()); doel.appendChild(vrijeTijdKaart(n, "Weekend")); }
     return;
   }
@@ -607,6 +619,7 @@ async function toonNu(doel) {
   const nuMin = W.minutenVan(n);
   // vakantie of vrije dag: geen lessen, wel to-do's
   if (isVrijeDag(bijzonder)) {
+    doel.appendChild(herinneringKaart(null, n)); await afsprakenErbij(doel, n); doel.appendChild(deadlineKaart());
     doel.appendChild(todoVandaagKaart());
     doel.appendChild(vrijeTijdKaart(n, bijzonder.titel, bijzonder.soort === "vakantie" ? "zon" : "zetel"));
     await toonVolgendeSchooldag(doel, n);
@@ -615,12 +628,14 @@ async function toonNu(doel) {
   // speciale dag (hele dag): een tegel en je to-do's
   if (bijzonder && bijzonder.deel === "dag") {
     doel.appendChild(h("div", { class: "kaart dag-bijzonder" }, h("h3", {}, ic("ster"), bijzonder.titel), h("p", { class: "klein" }, "Vandaag geen lessen.")));
+    doel.appendChild(herinneringKaart(null, n)); await afsprakenErbij(doel, n); doel.appendChild(deadlineKaart());
     doel.appendChild(todoVandaagKaart());
     await toonVolgendeSchooldag(doel, n);
     return;
   }
 
   if (!dag || !dag.rijen.length) {
+    doel.appendChild(herinneringKaart(dag, n)); await afsprakenErbij(doel, n); doel.appendChild(deadlineKaart());
     doel.appendChild(todoVandaagKaart());
     doel.appendChild(vrijeTijdKaart(n, weekdagVan(n) >= 5 ? "Weekend" : "Geen lessen vandaag"));
     await toonVolgendeSchooldag(doel, n);
@@ -638,13 +653,11 @@ async function toonNu(doel) {
   // speciale voormiddag of namiddag
   if (bijzonder) links.appendChild(h("div", { class: "kaart dag-bijzonder" }, h("h3", {}, ic("ster"), bijzonder.titel,
     h("span", { class: "klein" }, " · " + deelTekst(bijzonder))), h("p", { class: "klein" }, "De lessen van de " + deelTekst(bijzonder) + " vallen weg.")));
-  // herinneringen van vandaag
-  const vandaagRood = dag.rijen.flatMap(r => r.rood.map(t => ({ t, rij: r })));
-  if (vandaagRood.length) {
-    links.appendChild(h("div", { class: "kaart herinneringen" },
-      h("h4", {}, h("span", { class: "stip rood", "aria-hidden": "true" }, "!"), " Niet vergeten vandaag"),
-      h("ul", {}, vandaagRood.map(x => h("li", {}, h("span", { class: "tijd" }, W.tijdTekst(x.rij.start)), " ", x.t)))));
-  }
+  // herinneringen van vandaag (uit je agenda en je eigen), afspraken uit Google Agenda en deadlines die naderen
+  links.appendChild(herinneringKaart(dag, n));
+  const afspraken = await laadAfspraken();
+  const ak0 = afsprakenKaart(afspraken, n); if (ak0) links.appendChild(ak0);
+  links.appendChild(deadlineKaart());
 
   const eersteLes = dag.rijen.find(r => r.soort === "les" && r.start != null);
   const landing = landingVoorDag(dag, n);
@@ -658,7 +671,7 @@ async function toonNu(doel) {
   const tv = todoVandaagKaart();
   tv.classList.add("nu-todo");
   rechts.appendChild(tv);
-  rechts.appendChild(h("section", { class: "kaart nu-tijdlijn" }, h("h3", {}, "Vandaag"), dagTijdlijn(dag, n, nuMin),
+  rechts.appendChild(h("section", { class: "kaart nu-tijdlijn" }, h("h3", {}, "Vandaag"), dagTijdlijn(dag, n, nuMin, afsprakenOp(afspraken, W.isoDatum(n))),
     h("p", { class: "klein" }, h("a", { href: week.bestand.webViewLink || "#", target: "_blank", rel: "noopener" }, "Weekagenda openen in Google Docs ↗"))));
   const hoofd = h("section", { class: "hoofd" });
   links.appendChild(hoofd);
@@ -717,8 +730,13 @@ async function toonNu(doel) {
 }
 
 // De dag als smalle tijdlijn: voorbije uren gedimd, het lopende uur met voortgang, een streepje voor "nu"
-function dagTijdlijn(dag, datum, nuMin) {
+function dagTijdlijn(dag, datum, nuMin, afspraken = []) {
   const lijst = h("ol", { class: "tijdlijn" });
+  // afspraken uit Google Agenda: hele dag bovenaan, de andere op hun uur tussen de lessen
+  const iso = W.isoDatum(datum);
+  for (const a of afspraken.filter(a => a.heleDag)) lijst.appendChild(afspraakItem(a, iso, nuMin));
+  const wachtend = afspraken.filter(a => !a.heleDag).sort((a, b) => afspraakMin(a, iso) - afspraakMin(b, iso));
+  const zetAfsprakenTot = (min) => { while (wachtend.length && afspraakMin(wachtend[0], iso) < min) lijst.appendChild(afspraakItem(wachtend.shift(), iso, nuMin)); };
   const reeks = dag.rijen.map(rij => ({ rij, datum }));
   let streepGezet = false;
   const streep = () => h("li", { class: "nu-streep", "aria-label": "Nu, " + W.tijdTekst(nuMin) }, h("span", {}, W.tijdTekst(nuMin)));
@@ -733,6 +751,7 @@ function dagTijdlijn(dag, datum, nuMin) {
   }
   for (const rij of dag.rijen) {
     if (rij.start == null) continue;
+    zetAfsprakenTot(rij.start);
     const bezig = nuMin >= rij.start && nuMin < rij.eind;
     const voorbij = nuMin >= rij.eind;
     if (!streepGezet && !bezig && nuMin < rij.start) { lijst.appendChild(streep()); streepGezet = true; }
@@ -745,12 +764,22 @@ function dagTijdlijn(dag, datum, nuMin) {
         rijLabel(rij),
         h("span", { class: "titel" + (rij.soort === "les" && !weergaveRij(rij).onderwerp ? " open" : "") }, titel),
         rij.groen.length ? h("span", { class: "stip groen", title: rij.groen.join(", "), "aria-label": "Therapie of afwezig: " + rij.groen.join(", ") }, "●") : null,
-        rij.rood.length ? h("span", { class: "stip rood", title: rij.rood.join(", "), "aria-label": "Herinnering: " + rij.rood.join(", ") }, "!") : null),
+        roodVan(rij).length ? h("span", { class: "stip rood", title: roodVan(rij).join(", "), "aria-label": "Herinnering: " + roodVan(rij).join(", ") }, "!") : null),
       bezig ? h("span", { class: "tijdlijn-voortgang", "aria-hidden": "true" }, h("span", { style: "width:" + procent + "%" })) : null));
     if (bezig) streepGezet = true;
   }
   if (!streepGezet && dag.rijen.length) lijst.appendChild(streep());
+  zetAfsprakenTot(Infinity);
   return lijst;
+}
+function afspraakItem(a, iso, nuMin) {
+  const bezig = !a.heleDag && afspraakMin(a, iso) <= nuMin && nuMin < afspraakEindMin(a, iso);
+  const voorbij = !a.heleDag && afspraakEindMin(a, iso) <= nuMin;
+  return h("li", { class: "tijdlijn-item afspraak" + (bezig ? " bezig" : "") + (voorbij ? " voorbij" : "") },
+    h("button", { type: "button", class: "rij compact afspraak-rij" + (voorbij ? " voorbij" : ""), title: "Uit je Google Agenda", onclick: () => openAfspraak(a, iso) },
+      h("span", { class: "tijd" }, a.heleDag ? "dag" : W.tijdTekst(afspraakMin(a, iso))),
+      h("span", { class: "vak afspraak-label" }, ic("kalender", "Google Agenda")),
+      h("span", { class: "titel" }, a.titel, a.heleDag ? null : h("span", { class: "klein afspraak-tot" }, " tot " + W.tijdTekst(afspraakEindMin(a, iso))))));
 }
 
 async function toonVorigeLes(vak, week, huidige) {
@@ -1191,6 +1220,16 @@ function toonInstellingen(doel) {
       })()
     ),
     h("section", { class: "kaart" },
+      h("h3", {}, "Deadlines"),
+      h("p", { class: "klein" }, "Hoeveel dagen vooraf wil je herinnerd worden aan een to-do met een deadline? Je ziet ze dan in Nu (kaart “Deadline nadert”), in oranje bij je to-do's, en één keer per dag als melding."),
+      (() => {
+        const veld = h("input", { type: "number", min: "0", max: "30", value: String(deadlineDagen()), class: "getal-kort" });
+        return h("div", { class: "rij-tijden" }, h("label", {}, "Dagen vooraf", veld),
+          h("button", { class: "knop", onclick: () => { const v = Math.round(Number(veld.value)); if (!(v >= 0 && v <= 30)) return zeg("fout", "Kies een getal van 0 tot 30."); inst.deadlineDagen = v; bewaarInstellingen(); zeg("ok", "Opgeslagen."); } }, "Opslaan"));
+      })()
+    ),
+    agendaKaart(zeg),
+    h("section", { class: "kaart" },
       h("h3", {}, "Evaluatie: grenzen"),
       h("p", { class: "klein" }, "Vanaf welk percentage is een resultaat sterk, goed of aandacht? Daaronder is het zorg."),
       (() => {
@@ -1248,10 +1287,60 @@ function toonInstellingen(doel) {
   groepeerInstellingen(doel);
 }
 
+// Google Agenda aan/uit en welke agenda's
+function agendaKaart(zeg) {
+  const inst = staat.inst;
+  const kaart = h("section", { class: "kaart" }, h("h3", {}, "Google Agenda"));
+  const uitleg = h("p", { class: "klein" }, "Je afspraken (vergaderingen, MDO's, oudercontacten …) verschijnen in Nu en in de tijdlijn van de dag, " +
+    "en blokkeren de momenten waarop je to-do's inplant. Coffee! leest je agenda enkel (het kan er niets in veranderen) en bewaart je afspraken nergens: " +
+    "ze staan alleen in het geheugen van dit tabblad. Afspraken die in Google Agenda op “beschikbaar” staan, blokkeren niets.");
+  const teken = async () => {
+    const delen = [uitleg];
+    if (!G.agendaAan()) {
+      delen.push(h("button", { class: "knop", onclick: async () => {
+        G.zetAgenda(true);
+        try {
+          await G.meldAan();
+          if (G.agendaWerdGeweigerd() || !G.agendaToegestaan()) { G.zetAgenda(false); zeg("fout", "Google gaf geen toegang tot je agenda. Vink in het venstertje van Google ook “Agenda's bekijken” aan."); }
+          else { afsprakenStaat.promise = null; zeg("ok", "Google Agenda staat aan."); }
+        } catch (e) { G.zetAgenda(false); zeg("fout", e.message || "Toestemming niet gekregen."); }
+        teken();
+      } }, ic("kalender"), "Google Agenda koppelen"),
+      h("p", { class: "klein" }, "Google vraagt dan één keer extra toestemming (“Agenda's bekijken”)."));
+    } else if (!G.agendaToegestaan()) {
+      delen.push(h("p", { class: "klein" }, "Nog geen toestemming van Google."),
+        h("button", { class: "knop", onclick: async () => { try { await G.meldAan(); } catch (e) { /* hieronder */ } if (!G.agendaToegestaan()) { G.zetAgenda(false); zeg("fout", "Geen toegang tot je agenda gekregen."); } else { afsprakenStaat.promise = null; zeg("ok", "Google Agenda staat aan."); } teken(); } }, "Toestemming geven"),
+        h("button", { class: "knop secundair", onclick: () => { G.zetAgenda(false); teken(); } }, "Uitzetten"));
+    } else {
+      delen.push(h("p", { class: "klein" }, "✓ Gekoppeld. Welke agenda's toont Coffee!?"));
+      const lijst = h("div", { class: "agenda-keuze" }, h("p", { class: "laden" }, "Agenda's laden…"));
+      delen.push(lijst, h("button", { class: "knop secundair", onclick: () => { G.zetAgenda(false); afsprakenStaat.promise = null; zeg("ok", "Google Agenda staat uit."); teken(); } }, "Uitzetten"));
+      G.agendaKalenders().then(ks => {
+        const gekozen = new Set(agendaKalenderIds());
+        const isGekozen = (k) => gekozen.has(k.id) || (k.primair && gekozen.has("primary"));
+        lijst.replaceChildren(...ks.map(k => {
+          const vink = h("input", { type: "checkbox", checked: isGekozen(k) || null });
+          vink.addEventListener("change", () => {
+            const ids = ks.filter(x => x === k ? vink.checked : isGekozen(x)).map(x => x.id);
+            inst.agendaKalenders = ids.length ? ids : ["primary"]; bewaarInstellingen();
+            gekozen.clear(); agendaKalenderIds().forEach(i => gekozen.add(i));
+            afsprakenStaat.promise = null; toast("✓ Opgeslagen");
+          });
+          return h("label", { class: "agenda-kalender" }, vink, k.kleur ? h("span", { class: "kalender-kleur", style: "background:" + k.kleur, "aria-hidden": "true" }) : null, " " + k.naam + (k.primair ? " (je eigen agenda)" : ""));
+        }));
+      }).catch(e => lijst.replaceChildren(h("p", { class: "melding fout" }, "Je agenda's konden niet geladen worden: " + (e.message || e) +
+        (/not been used|disabled/i.test(e.message || "") ? " Zet in je Google Cloud-project de “Google Calendar API” aan (API's en services → Bibliotheek)." : ""))));
+    }
+    kaart.replaceChildren(kaart.firstChild, ...delen);
+  };
+  teken();
+  return kaart;
+}
+
 // Instellingen in groepen, met bovenaan snelkoppelingen. Kaarten die niet in de lijst staan, komen bij "Andere".
 const INSTEL_GROEPEN = [
   ["agenda", "kalender", "Agenda", ["Agendamap", "Extra lessenmappen (zoeken)", "Zwemmen (½ P)", "Zachte landing"]],
-  ["planning", "afvinken", "To-do's plannen", ["Avondblok"]],
+  ["planning", "afvinken", "To-do's plannen", ["Avondblok", "Deadlines", "Google Agenda"]],
   ["klas", "grafiek", "Evaluatie en huiswerk", ["Evaluatie: grenzen", "Woordleestoets: grenzen", "Huiswerk"]],
   ["uitzicht", "palet", "Uitzicht", ["Thema"]],
   ["google", "slot", "Google en privacy", ["Google-koppeling", "Coffee! als app", "Privacy"]],
@@ -1302,9 +1391,10 @@ const todos = () => D.data().todos.filter(t => !t.verwijderd);
 
 // Stukken van het scherm die zichzelf verversen als de to-do's veranderen
 const levend = new Set();
-function levendVak(maak) {
-  const el = h("div", { class: "levend" });
+function levendVak(maak, klasse = "") {
+  const el = h("div", { class: "levend" + (klasse ? " " + klasse : "") });
   const vul = () => el.replaceChildren(...[].concat(maak()).filter(Boolean));
+  el.vernieuw = vul;
   vul();
   levend.add({ el, vul });
   return el;
@@ -1338,6 +1428,85 @@ function wijzigTodo(id, fn) {
   D.wijzig(g => { const t = g.todos.find(x => x.id === id); if (t) { fn(t); t.gewijzigd = Date.now(); } });
 }
 
+// Afvinken in één stap (zo maakt Ctrl+Z alles in één keer ongedaan); bij een herhalende to-do komt meteen de volgende keer klaar
+function zetVolgende(g, v) {
+  if (!v) return;
+  const i = g.todos.findIndex(x => x.id === v.id);
+  if (i < 0) g.todos.push(v);
+  else if (g.todos[i].verwijderd) g.todos[i] = v;   // eerder ongedaan gemaakt: opnieuw aanmaken
+}
+function vinkAf(id) {
+  D.wijzig(g => {
+    const x = g.todos.find(y => y.id === id);
+    if (!x) return;
+    x.klaar = true; x.klaarOp = Date.now(); x.gewijzigd = Date.now();
+    zetVolgende(g, T.volgendeVan(x, nu()));
+  });
+}
+function slaOver(id) {
+  const st = D.wijzig(g => {
+    const x = g.todos.find(y => y.id === id);
+    if (!x) return;
+    x.verwijderd = true; x.gewijzigd = Date.now();
+    zetVolgende(g, T.volgendeVan(x, nu()));
+  }, { label: "keer overgeslagen" });
+  const v = st && T.volgendeVan(todos().find(x => x.id === id) || {}, nu());
+  toast("Deze keer overgeslagen", v ? "Volgende keer: " + datumTekst(W.vanIso(v.deadline), { weekday: "long", day: "numeric", month: "long" }) : null, 0,
+    { tekst: "Ongedaan maken", icoon: "ongedaan", doe: maakOngedaan });
+}
+
+// Deadline als chipje: rood = vandaag of te laat, oranje = binnenkort (binnen de ingestelde dagen), anders gewoon
+const deadlineDagen = () => Number.isFinite(staat.inst.deadlineDagen) ? staat.inst.deadlineDagen : 3;
+function deadlineChip(deadline) {
+  const n = T.dagenTot(deadline, nu());
+  const datum = datumTekst(W.vanIso(deadline), { weekday: "short", day: "numeric", month: "short" });
+  const wanneer = n < 0 ? (n === -1 ? "gisteren" : -n + " dagen te laat") : n === 0 ? "vandaag" : n === 1 ? "morgen" : n <= deadlineDagen() ? "nog " + n + " dagen" : null;
+  const klasse = n <= 0 ? " rood" : n <= deadlineDagen() ? " oranje" : "";
+  return h("span", { class: "minichip" + klasse, title: "Deadline " + datum }, ic("wekker"), datum + (wanneer ? " · " + wanneer : ""));
+}
+
+// Herhalen kiezen: niet / elke week op … / om de … dagen / elke maand op dag …
+// deadlineVeld (optioneel): bij "elke week" en "elke maand" volgt de keuze de deadline als je die eerst invult.
+function herhaalKiezer(huidig = null, deadlineVeld = null) {
+  const soort = h("select", { "aria-label": "Herhalen" },
+    h("option", { value: "" }, "Niet herhalen"), h("option", { value: "week" }, "Elke week op"),
+    h("option", { value: "dagen" }, "Om de"), h("option", { value: "maand" }, "Elke maand op dag"));
+  const basis = () => deadlineVeld && deadlineVeld.value ? W.vanIso(deadlineVeld.value) : nu();
+  const weekdag = h("select", { "aria-label": "Weekdag" }, DAGNAAM.map((d, i) => h("option", { value: String(i) }, d)));
+  const n = h("input", { type: "number", min: "1", max: "365", value: "14", class: "getal-kort", "aria-label": "Aantal dagen" });
+  const dag = h("input", { type: "number", min: "1", max: "31", value: String(basis().getDate()), class: "getal-kort", "aria-label": "Dag van de maand" });
+  weekdag.value = String(weekdagVan(basis()));
+  if (huidig) {
+    soort.value = huidig.soort;
+    if (huidig.soort === "week") weekdag.value = String(huidig.weekdag);
+    if (huidig.soort === "dagen") n.value = String(huidig.n);
+    if (huidig.soort === "maand") dag.value = String(huidig.dag);
+  }
+  const extra = h("span", { class: "herhaal-extra" });
+  const pas = () => {
+    const v = soort.value;
+    extra.replaceChildren(...(v === "week" ? [weekdag] : v === "dagen" ? [n, " dagen"] : v === "maand" ? [dag] : []));
+  };
+  soort.addEventListener("change", pas);
+  if (deadlineVeld) deadlineVeld.addEventListener("change", () => {
+    if (!deadlineVeld.value) return;
+    if (soort.value !== "week") weekdag.value = String(weekdagVan(W.vanIso(deadlineVeld.value)));
+    if (soort.value !== "maand") dag.value = String(W.vanIso(deadlineVeld.value).getDate());
+  });
+  pas();
+  return {
+    el: h("label", { class: "klein herhaal-kiezer" }, ic("herhalen"), soort, extra),
+    waarde: () => {
+      const v = soort.value;
+      if (v === "week") return { soort: "week", weekdag: Number(weekdag.value) };
+      if (v === "dagen") return { soort: "dagen", n: Math.max(1, Math.min(365, Math.round(Number(n.value)) || 1)) };
+      if (v === "maand") return { soort: "maand", dag: Math.max(1, Math.min(31, Math.round(Number(dag.value)) || 1)) };
+      return null;
+    },
+    zet: (w) => { soort.value = w ? w.soort : ""; pas(); }
+  };
+}
+
 function todoItem(t, opties = {}) {
   const li = h("li", { class: "todo" + (t.klaar ? " klaar" : "") });
   const vink = h("input", { type: "checkbox", "aria-label": "Klaar", checked: t.klaar || null });
@@ -1351,33 +1520,42 @@ function todoItem(t, opties = {}) {
     const allesKlaar = t.gepland && t.gepland.datum === iso && nogOpenVandaag === 0;
     li.classList.add("afvinken");
     vier(vink, allesKlaar ? 2 : blokLeeg ? 1 : 0, vandaagKlaar);
-    setTimeout(() => wijzigTodo(t.id, x => { x.klaar = true; x.klaarOp = Date.now(); }), 700);
+    setTimeout(() => vinkAf(t.id), 700);
   });
   const tekst = h("span", { class: "todo-tekst", tabindex: "0", title: "Klik om aan te passen" }, ...metLinks(t.tekst));
   const bewerk = () => {
     const veld = h("input", { type: "text", value: t.tekst });
     const datum = h("input", { type: "date", value: t.deadline || "", title: "Deadline (mag leeg)" });
+    const herh = herhaalKiezer(t.herhaal, datum);
     const klaarMet = (opslaan) => {
-      if (opslaan && veld.value.trim()) wijzigTodo(t.id, x => { x.tekst = veld.value.trim(); x.deadline = datum.value || null; });
-      else D.wijzig(() => {});   // gewoon opnieuw tonen
+      if (opslaan && veld.value.trim()) {
+        const hw = herh.waarde();
+        wijzigTodo(t.id, x => {
+          x.tekst = veld.value.trim();
+          x.deadline = datum.value || null;
+          if (hw) { x.herhaal = hw; x.reeks = x.reeks || x.id; if (!x.deadline) x.deadline = T.eersteKeer(hw, W.isoDatum(nu())); }
+          else { delete x.herhaal; }
+        });
+      } else D.wijzig(() => {});   // gewoon opnieuw tonen
     };
     veld.addEventListener("keydown", e => { if (e.key === "Enter") klaarMet(true); if (e.key === "Escape") klaarMet(false); });
     li.replaceChildren(h("div", { class: "todo-bewerk" }, veld,
-      h("label", { class: "klein deadline-label" }, "Deadline", datum),
+      h("div", { class: "todo-opties" }, h("label", { class: "klein deadline-label" }, "Deadline", datum), herh.el),
       h("div", { class: "knoppen" },
         h("button", { class: "knop klein", onclick: () => klaarMet(true) }, "Opslaan"),
         h("button", { class: "knop klein secundair", onclick: () => klaarMet(false) }, "Annuleren"),
-        h("button", { class: "knop klein secundair gevaar", onclick: () => wijzigTodo(t.id, x => { x.verwijderd = true; }) }, "Verwijderen"))));
+        t.herhaal && !t.klaar ? h("button", { class: "knop klein secundair", title: "Deze keer niet; de volgende keer komt wel",
+          onclick: () => slaOver(t.id) }, "Deze keer overslaan") : null,
+        h("button", { class: "knop klein secundair gevaar", title: t.herhaal ? "Verwijdert deze to-do en stopt het herhalen" : null,
+          onclick: () => wijzigTodo(t.id, x => { x.verwijderd = true; }) }, t.herhaal ? "Verwijderen (stopt herhalen)" : "Verwijderen"))));
     setTimeout(() => veld.focus(), 0);
   };
   tekst.addEventListener("click", (e) => { if (e.target.closest("a")) return; bewerk(); });
   tekst.addEventListener("keydown", e => { if (e.key === "Enter") bewerk(); });
 
   const extra = [];
-  if (t.deadline && !t.klaar) {
-    const telaat = t.deadline < W.isoDatum(nu());
-    extra.push(h("span", { class: "minichip" + (telaat ? " rood" : "") }, ic("wekker"), datumTekst(W.vanIso(t.deadline), { weekday: "short", day: "numeric", month: "short" })));
-  }
+  if (t.deadline && !t.klaar) extra.push(deadlineChip(t.deadline));
+  if (t.herhaal) extra.push(h("span", { class: "minichip", title: "Herhaalt " + T.herhaalTekst(t.herhaal) }, ic("herhalen"), T.herhaalTekst(t.herhaal)));
   if (!t.klaar && t.gepland && T.isVoorbij(t.gepland, nu())) extra.push(h("span", { class: "minichip rood" }, "Gemist: " + slotTekst(t.gepland, true)));
   const gepland = t.gepland && !T.isVoorbij(t.gepland, nu());
   if (!t.klaar && !opties.inBlok) {
@@ -1452,13 +1630,55 @@ function strooi(x0, y0, niveau, deeltjes, kleuren) {
   setTimeout(() => laag.remove(), 2200);
 }
 
-function toast(hoofd, sub, niveau = 0) {
+// Melding onderaan. actie = { tekst, doe } geeft een knop (bv. "Ongedaan maken"); de melding blijft dan wat langer staan.
+function toast(hoofd, sub, niveau = 0, actie = null) {
   document.querySelectorAll(".toast").forEach(t => t.remove());
-  const t = h("div", { class: "toast" + (niveau ? " groot" : ""), role: "status", "aria-live": "polite" },
-    h("strong", {}, hoofd), sub ? h("span", {}, sub) : null);
+  const t = h("div", { class: "toast" + (niveau ? " groot" : "") + (actie ? " met-actie" : ""), role: "status", "aria-live": "polite" },
+    h("strong", {}, hoofd), sub ? h("span", {}, sub) : null,
+    actie ? h("button", { type: "button", class: "toast-knop", onclick: () => { t.remove(); actie.doe(); } }, actie.icoon ? ic(actie.icoon) : null, actie.tekst) : null);
   document.body.appendChild(t);
-  setTimeout(() => t.classList.add("weg"), 2400);
-  setTimeout(() => t.remove(), 2900);
+  const duur = actie ? 6000 : 2400;
+  let weg = setTimeout(() => t.classList.add("weg"), duur), uit = setTimeout(() => t.remove(), duur + 500);
+  // met de muis erop blijft hij staan
+  t.addEventListener("mouseenter", () => { clearTimeout(weg); clearTimeout(uit); t.classList.remove("weg"); });
+  t.addEventListener("mouseleave", () => { weg = setTimeout(() => t.classList.add("weg"), 2000); uit = setTimeout(() => t.remove(), 2500); });
+}
+
+// ---------- Ongedaan maken (Ctrl+Z) en opnieuw doen (Ctrl+Y of Ctrl+Shift+Z) ----------
+// Werkt voor alles wat in je gegevensbestand staat (to-do's, herinneringen, punten, huiswerk, stempels, thema's …),
+// niet voor wat Coffee! in je Google Doc schreef (dat herstel je in Google Docs zelf: Bewerken → Ongedaan maken).
+function maakOngedaan() {
+  const label = D.ongedaan();
+  if (!label) { toast("Niets meer om ongedaan te maken"); return; }
+  if (staat.weergave === "instellingen" || staat.weergave === "week" || staat.weergave === "nu") toon();
+  toast("Ongedaan gemaakt", "Teruggedraaid: " + label, 0, D.kanOpnieuw() ? { tekst: "Opnieuw doen", icoon: "herhalen", doe: doeOpnieuw } : null);
+}
+function doeOpnieuw() {
+  const label = D.opnieuw();
+  if (!label) { toast("Niets om opnieuw te doen"); return; }
+  if (staat.weergave === "instellingen" || staat.weergave === "week" || staat.weergave === "nu") toon();
+  toast("Opnieuw gedaan", hoofdletter(label), 0, { tekst: "Ongedaan maken", icoon: "ongedaan", doe: maakOngedaan });
+}
+// In een tekstvak doet Ctrl+Z wat het altijd doet (je typwerk terugdraaien); elders maakt het je laatste wijziging ongedaan.
+const isTypVak = (el) => !!el && (el.isContentEditable || el.tagName === "TEXTAREA" ||
+  (el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|reset|range|color|file)$/i.test(el.type || "")));
+document.addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k !== "z" && k !== "y") return;
+  if (isTypVak(e.target) || !staat.gebruiker) return;
+  e.preventDefault();
+  if (k === "y" || (k === "z" && e.shiftKey)) doeOpnieuw(); else maakOngedaan();
+});
+// Na iets verwijderen: meteen een knop om het terug te halen (handig op de gsm, zonder toetsenbord)
+D.opGeschiedenis((soort, s) => {
+  document.querySelectorAll(".ongedaan-knop").forEach(k => { k.hidden = !D.kanOngedaan(); if (D.laatsteStap()) k.title = "Ongedaan maken: " + D.laatsteStap().label + " (Ctrl+Z)"; });
+  if (soort === "nieuw" && s && /verwijderd$/.test(s.label)) toast(hoofdletter(s.label), null, 0, { tekst: "Ongedaan maken", icoon: "ongedaan", doe: maakOngedaan });
+});
+function ongedaanKnop(klasse) {
+  const st = D.laatsteStap();
+  return h("button", { type: "button", class: klasse + " ongedaan-knop", hidden: !D.kanOngedaan() || null,
+    title: st ? "Ongedaan maken: " + st.label + " (Ctrl+Z)" : "Ongedaan maken (Ctrl+Z)", "aria-label": "Ongedaan maken", onclick: maakOngedaan }, ic("ongedaan"));
 }
 
 function snelToevoegen(plaatshouder, gepland = null) {
@@ -1531,6 +1751,257 @@ function vrijeTijdKaart(n, titel, icoon = "koffie") {
   const uitleg = slot.soort === "weekend" ? "Plan hier wat je dit weekend wilt doen:" : slot.soort === "vrijedag" ? "Plan hier wat je vandaag wilt doen:" :
     slot.soort === "woensdag" ? "Woensdagnamiddag (13–22 u.):" : "Vanavond, " + W.tijdTekst(slot.start) + "–" + W.tijdTekst(slot.eind) + ":";
   return h("div", { class: "kaart" }, h("h3", {}, ic(icoon), titel), h("p", { class: "klein" }, uitleg), todoBlok(slot));
+}
+
+// ---------- Herinneringen ----------
+// Twee soorten: de rode regels uit je weekagenda (Google Doc, enkel lezen) en je eigen herinneringen uit Coffee!
+// (in je gegevensbestand). Een eigen herinnering staat op een dag, eventueel op een tijdstip of in een les; ze verschijnt
+// dan ook bij dat lesuur (in Nu en als je de les openklikt in Week).
+const eigenHerinneringen = () => T.herinneringen(D.data());
+function eigenVoorRij(rij) {
+  if (!rij || !rij.datum || rij.start == null) return [];
+  const iso = W.isoDatum(rij.datum);
+  return eigenHerinneringen().filter(x => T.hoortBijRij(x, iso, rij));
+}
+// alle rode regels van een uur: uit het Doc + je eigen
+const roodVan = (rij) => (rij.rood || []).concat(eigenVoorRij(rij).map(x => x.tekst));
+function herinneringTijd(x) {
+  if (x.les) return W.tijdTekst(x.les.start) + (x.les.vak ? " " + hoofdletter(vakVoluit(x.les.vak)) : "");
+  return x.tijd != null ? W.tijdTekst(x.tijd) : "hele dag";
+}
+function verwijderHerinnering(id) {
+  D.wijzig(g => { const x = (g.herinneringen || []).find(y => y.id === id); if (x) { x.verwijderd = true; x.gewijzigd = Date.now(); } });
+}
+
+// De lesuren van een dag (voor "in een les"); leeg als er geen weekagenda is
+async function urenVanDag(iso) {
+  const d = W.vanIso(iso);
+  const week = W.weekVoorDatum(staat.weken, d);
+  if (!week) return [];
+  try {
+    const dag = echteDag((await dagenVan(week)).find(x => x.weekdag === weekdagVan(d)), d);
+    return dag ? dag.rijen.filter(r => r.start != null && (r.soort === "les" || r.soort === "perm" || r.soort === "vrij")) : [];
+  } catch (e) { return []; }
+}
+const uurNaam = (r) => W.tijdTekst(r.start) + "  " + (r.soort === "les" ? hoofdletter(vakVoluit(r.vak)) + (lesTitel(r) !== "Nog in te vullen" ? ": " + lesTitel(r) : "") : r.soort === "vrij" ? "LO (vrij)" : r.titel);
+
+// Venster om een herinnering te zetten of aan te passen. vooraf = { tekst, datum, les: rij } (bv. vanuit een les)
+function openHerinneringVenster(bestaand = null, vooraf = {}) {
+  const tekst = h("input", { type: "text", value: bestaand ? bestaand.tekst : vooraf.tekst || "", placeholder: "bv. formulier zwemmen meegeven", "aria-label": "Herinnering" });
+  const melding = h("div", { class: "melding" });
+  const keuze = herinneringKiezer(bestaand || (vooraf.les ? { datum: W.isoDatum(vooraf.les.datum), les: { start: vooraf.les.start, vak: vooraf.les.vak } } : { datum: vooraf.datum }));
+  const bewaar = () => {
+    const w = keuze.waarde();
+    if (!tekst.value.trim()) { melding.className = "melding fout"; melding.textContent = "Wat wil je niet vergeten?"; return; }
+    if (!w.datum) { melding.className = "melding fout"; melding.textContent = "Kies een dag."; return; }
+    if (bestaand) D.wijzig(g => { const x = g.herinneringen.find(y => y.id === bestaand.id); Object.assign(x, { tekst: tekst.value.trim(), datum: w.datum, tijd: w.les ? w.les.start : w.tijd, les: w.les, gewijzigd: Date.now() }); });
+    else D.wijzig(g => (g.herinneringen = g.herinneringen || []).push(T.nieuweHerinnering(tekst.value, w.datum, w)));
+    venster.sluit();
+    if (!bestaand) toast("Herinnering gezet", herinneringWanneer(w));
+    if (vooraf.naBewaren) vooraf.naBewaren();
+  };
+  tekst.addEventListener("keydown", (e) => { if (e.key === "Enter") bewaar(); });
+  const venster = sluitbaarVenster([
+    h("h3", {}, ic("bel"), bestaand ? "Herinnering aanpassen" : "Nieuwe herinnering"),
+    melding,
+    h("div", { class: "formulier" }, h("div", { class: "veld" }, h("label", {}, "Wat wil je niet vergeten?"), tekst), keuze.el),
+    h("div", { class: "knoppen" },
+      h("button", { class: "knop", onclick: bewaar }, bestaand ? "Opslaan" : "Herinnering zetten"),
+      h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Annuleren"),
+      bestaand ? h("button", { class: "knop secundair gevaar", onclick: () => { verwijderHerinnering(bestaand.id); venster.sluit(); if (vooraf.naBewaren) vooraf.naBewaren(); } }, "Verwijderen") : null)
+  ], { klein: true });
+  setTimeout(() => tekst.focus(), 0);
+}
+function herinneringWanneer(w) {
+  const dag = datumTekst(W.vanIso(w.datum), { weekday: "long", day: "numeric", month: "long" });
+  return hoofdletter(dag) + (w.les ? ", in de les van " + W.tijdTekst(w.les.start) : w.tijd != null ? " om " + W.tijdTekst(w.tijd) : "");
+}
+// Dag + (hele dag | om … uur | in een les). Geeft { el, waarde() → { datum, tijd, les } }
+function herinneringKiezer(huidig = {}) {
+  const datum = h("input", { type: "date", value: (huidig && huidig.datum) || W.isoDatum(nu()), "aria-label": "Dag" });
+  const naam = "wanneer-" + Math.random().toString(36).slice(2);
+  const radio = (v) => h("input", { type: "radio", name: naam, value: v });
+  const rDag = radio("dag"), rTijd = radio("tijd"), rLes = radio("les");
+  const tijd = h("input", { type: "time", value: huidig && huidig.tijd != null && !huidig.les ? W.tijdTekst(huidig.tijd).replace(".", ":").padStart(5, "0") : "", "aria-label": "Tijdstip" });
+  const les = h("select", { "aria-label": "Les" }, h("option", { value: "" }, "Lessen laden…"));
+  let uren = [];
+  const vulLessen = async () => {
+    les.replaceChildren(h("option", { value: "" }, "Lessen laden…"));
+    uren = datum.value ? await urenVanDag(datum.value) : [];
+    les.replaceChildren(...(uren.length ? uren.map(r => h("option", { value: String(r.start) }, uurNaam(r)))
+      : [h("option", { value: "" }, "Geen lessen in je agenda op die dag")]));
+    if (huidig && huidig.les && datum.value === huidig.datum) les.value = String(huidig.les.start);
+    rLes.disabled = !uren.length;
+    if (!uren.length && rLes.checked) rDag.checked = true;
+  };
+  (huidig && huidig.les ? rLes : huidig && huidig.tijd != null ? rTijd : rDag).checked = true;
+  tijd.addEventListener("input", () => { if (tijd.value) rTijd.checked = true; });
+  les.addEventListener("change", () => { rLes.checked = true; });
+  datum.addEventListener("change", vulLessen);
+  vulLessen();
+  return {
+    el: h("div", { class: "herinnering-kiezer" },
+      h("div", { class: "veld" }, h("label", {}, "Dag"), datum),
+      h("div", { class: "wanneer-keuze", role: "radiogroup", "aria-label": "Wanneer" },
+        h("label", {}, rDag, " De hele dag"),
+        h("label", {}, rTijd, " Om ", tijd),
+        h("label", {}, rLes, " In de les ", les))),
+    waarde: () => {
+      const r = rLes.checked && les.value ? uren.find(u => String(u.start) === les.value) : null;
+      return { datum: datum.value, tijd: rTijd.checked && tijd.value ? tijdMin(tijd.value) : null,
+        les: r ? { start: r.start, vak: r.soort === "les" ? r.vak || "" : r.soort === "vrij" ? "LO" : "P" } : null };
+    }
+  };
+}
+
+// Alle herinneringen van de komende dagen: uit je agenda (rood) en je eigen. → [{ datum, tijd, tekst, rij?, eigen? }]
+async function komendeHerinneringen(aantal = 14) {
+  const uit = [];
+  const vandaag = W.middernacht(nu());
+  const gezien = new Set();
+  for (let i = 0; i < aantal; i++) {
+    const d = W.plusDagen(vandaag, i);
+    const week = W.weekVoorDatum(staat.weken, d);
+    if (!week || gezien.has(W.isoDatum(d))) continue;
+    gezien.add(W.isoDatum(d));
+    try {
+      const dag = echteDag((await dagenVan(week)).find(x => x.weekdag === weekdagVan(d)), d);
+      for (const rij of (dag && dag.rijen) || []) for (const t of rij.rood || []) uit.push({ datum: W.isoDatum(d), tijd: rij.start, tekst: t, rij, dag: d });
+    } catch (e) { /* week niet leesbaar */ }
+  }
+  return uit;
+}
+function herinneringenLijst(agenda) {
+  const vandaag = W.isoDatum(nu()), grens = W.isoDatum(W.plusDagen(nu(), 13));
+  const eigen = eigenHerinneringen().filter(x => x.datum >= vandaag && x.datum <= grens).map(x => ({ datum: x.datum, tijd: x.tijd, tekst: x.tekst, eigen: x }));
+  const alles = eigen.concat(agenda || []).sort((a, b) => a.datum.localeCompare(b.datum) || (a.tijd == null ? -1 : a.tijd) - (b.tijd == null ? -1 : b.tijd));
+  const perDag = new Map();
+  for (const x of alles) { if (!perDag.has(x.datum)) perDag.set(x.datum, []); perDag.get(x.datum).push(x); }
+  if (!perDag.size) return [h("p", { class: "klein" }, agenda ? "Geen herinneringen in de komende twee weken." : "Herinneringen laden…")];
+  return [...perDag].map(([iso, lijst]) => h("div", { class: "herinnering-dag" },
+    h("h4", {}, dagKop(iso)),
+    h("ul", { class: "herinnering-lijst" }, lijst.map(x => {
+      const wanneer = x.eigen ? herinneringTijd(x.eigen) : W.tijdTekst(x.tijd) + (x.rij && x.rij.soort === "les" ? " " + hoofdletter(vakVoluit(x.rij.vak)) : "");
+      return h("li", { class: x.eigen ? "eigen" : "uit-agenda" },
+        h("span", { class: "stip rood", "aria-hidden": "true" }, "!"),
+        h("button", { type: "button", class: "herinnering-tekst", title: x.eigen ? "Aanpassen" : "Les openen",
+          onclick: () => x.eigen ? openHerinneringVenster(x.eigen) : openLesVenster(x.rij, x.dag) },
+          h("span", { class: "tijd" }, wanneer), " ", ...metLinks(x.tekst)),
+        x.eigen ? h("button", { type: "button", class: "minichip uit-blok", title: "Herinnering verwijderen", "aria-label": "Herinnering verwijderen", onclick: () => verwijderHerinnering(x.eigen.id) }, "✕")
+          : h("span", { class: "minichip", title: "Rode regel in je weekagenda (Google Doc)" }, ic("document"), "agenda"));
+    }))));
+}
+
+// Op het moment zelf (als Coffee! open staat): een melding voor je eigen herinneringen met een tijdstip of les
+const HERINNERD = "coffee_herinnerd";
+function controleerHerinneringen() {
+  if (staat.testtijd || !staat.gebruiker) return;
+  let gehad = {};
+  try { gehad = JSON.parse(localStorage.getItem(HERINNERD) || "{}"); } catch (e) { gehad = {}; }
+  const n = nu(), iso = W.isoDatum(n), min = W.minutenVan(n);
+  const nu_ = eigenHerinneringen().filter(x => x.datum === iso && x.tijd != null && x.tijd <= min && min - x.tijd < 15 && !gehad[x.id]);
+  if (!nu_.length) return;
+  for (const x of nu_) gehad[x.id] = iso;
+  for (const k of Object.keys(gehad)) if (gehad[k] < iso) delete gehad[k];
+  try { localStorage.setItem(HERINNERD, JSON.stringify(gehad)); } catch (e) { /* niet erg */ }
+  toast(nu_.length === 1 ? "Niet vergeten: " + nu_[0].tekst : "Niet vergeten", nu_.length === 1 ? herinneringTijd(nu_[0]) : nu_.map(x => x.tekst).join(" · "), 1);
+}
+setInterval(controleerHerinneringen, 30000);
+
+// Eén keer per dag (bij het openen): to-do's met een deadline die nadert
+const DEADLINE_GEMELD = "coffee_deadline_gemeld";
+function meldDeadlines() {
+  if (staat.testtijd || !staat.gebruiker) return;
+  const iso = W.isoDatum(nu());
+  try { if (localStorage.getItem(DEADLINE_GEMELD) === iso) return; } catch (e) { /* niets */ }
+  const lijst = T.deadlineNadert(todos(), nu(), deadlineDagen());
+  if (!lijst.length) return;
+  try { localStorage.setItem(DEADLINE_GEMELD, iso); } catch (e) { /* niets */ }
+  const laat = lijst.filter(t => T.dagenTot(t.deadline, nu()) <= 0).length;
+  toast(lijst.length === 1 ? "Deadline nadert: " + lijst[0].tekst : lijst.length + " to-do's met een deadline die nadert",
+    laat ? (laat === 1 ? "1 ervan is vandaag of al te laat" : laat + " ervan zijn vandaag of al te laat") : "Binnen " + deadlineDagen() + " dagen", 1,
+    staat.weergave === "todo" ? null : { tekst: "Bekijken", icoon: "afvinken", doe: () => { staat.weergave = "todo"; toon(); } });
+}
+// Kaart in Nu: deadlines die naderen
+function deadlineKaart() {
+  return levendVak(() => {
+    const lijst = T.deadlineNadert(todos(), nu(), deadlineDagen());
+    if (!lijst.length) return null;
+    return h("div", { class: "kaart deadlines" },
+      h("h4", {}, ic("wekker"), "Deadline nadert"),
+      h("ul", { class: "todolijst" }, lijst.map(t => todoItem(t))));
+  }, "levend-deadlines");
+}
+// Kaart in Nu: herinneringen van vandaag (agenda + eigen)
+function herinneringKaart(dag, datum) {
+  return levendVak(() => {
+    const iso = W.isoDatum(datum);
+    const uitAgenda = (dag ? dag.rijen : []).flatMap(r => (r.rood || []).map(t => ({ tijd: r.start, wanneer: W.tijdTekst(r.start), t })));
+    const eigen = eigenHerinneringen().filter(x => x.datum === iso).map(x => ({ tijd: x.tijd, wanneer: herinneringTijd(x), t: x.tekst, eigen: x }));
+    const alle = uitAgenda.concat(eigen).sort((a, b) => (a.tijd == null ? -1 : a.tijd) - (b.tijd == null ? -1 : b.tijd));
+    if (!alle.length) return null;
+    return h("div", { class: "kaart herinneringen" },
+      h("h4", {}, h("span", { class: "stip rood", "aria-hidden": "true" }, "!"), " Niet vergeten vandaag"),
+      h("ul", {}, alle.map(x => h("li", {}, h("span", { class: "tijd" }, x.wanneer), " ",
+        x.eigen ? h("button", { type: "button", class: "link-knop", title: "Aanpassen", onclick: () => openHerinneringVenster(x.eigen) }, x.t) : x.t))));
+  }, "levend-herinneringen");
+}
+
+// ---------- Google Agenda (enkel lezen) ----------
+// Aan te zetten in Instellingen → Google Agenda. Afspraken staan enkel in het geheugen van dit tabblad (niet op het toestel,
+// niet in je Drive) en worden om de 10 minuten opnieuw opgehaald.
+const agendaKalenderIds = () => (staat.inst.agendaKalenders && staat.inst.agendaKalenders.length ? staat.inst.agendaKalenders : ["primary"]);
+const afsprakenStaat = { promise: null, tijd: 0, sleutel: "", fout: null };
+const agendaActief = () => G.agendaAan() && G.agendaToegestaan() && G.isAangemeld();
+function laadAfspraken(opnieuw = false) {
+  if (!agendaActief()) return Promise.resolve([]);
+  const basis = W.middernacht(nu());
+  const sleutel = W.isoDatum(basis) + "|" + agendaKalenderIds().join(",");
+  if (!opnieuw && afsprakenStaat.promise && afsprakenStaat.sleutel === sleutel && Date.now() - afsprakenStaat.tijd < 10 * 60000) return afsprakenStaat.promise;
+  afsprakenStaat.tijd = Date.now(); afsprakenStaat.sleutel = sleutel;
+  afsprakenStaat.promise = G.agendaAfspraken(agendaKalenderIds(), W.plusDagen(basis, -1), W.plusDagen(basis, 16))
+    .then(l => { afsprakenStaat.fout = null; return l; })
+    .catch(e => { console.warn("Google Agenda niet geladen", e); afsprakenStaat.fout = e.message || String(e); afsprakenStaat.promise = null; return []; });
+  return afsprakenStaat.promise;
+}
+const afsprakenOp = (lijst, iso) => (lijst || []).filter(a => a.datum <= iso && iso <= a.tot);
+const afspraakMin = (a, iso) => a.datum < iso ? 0 : W.minutenVan(a.start);
+const afspraakEindMin = (a, iso) => a.tot > iso ? 24 * 60 : W.minutenVan(a.eind);
+function afspraakTijd(a, iso) {
+  if (a.heleDag) return "hele dag";
+  return W.tijdTekst(afspraakMin(a, iso)) + "–" + W.tijdTekst(afspraakEindMin(a, iso));
+}
+function openAfspraak(a, iso) {
+  const dag = datumTekst(W.vanIso(iso), { weekday: "long", day: "numeric", month: "long" });
+  const venster = sluitbaarVenster([
+    h("h3", {}, ic("kalender"), a.titel),
+    h("p", {}, hoofdletter(dag) + ", " + afspraakTijd(a, iso)),
+    a.plaats ? h("p", { class: "klein" }, ic("map"), a.plaats) : null,
+    a.vrij ? h("p", { class: "klein" }, "In Google Agenda staat je hier als “beschikbaar”: dit blokkeert geen to-do-momenten.") : null,
+    h("div", { class: "knoppen" },
+      a.link ? h("a", { class: "knop secundair", href: a.link, target: "_blank", rel: "noopener" }, "Openen in Google Agenda ↗") : null,
+      h("button", { class: "knop", onclick: () => venster.sluit() }, "Sluiten"))
+  ], { klein: true });
+}
+async function afsprakenErbij(doel, n) { const k = afsprakenKaart(await laadAfspraken(), n); if (k) doel.appendChild(k); }
+// Kaart in Nu: je afspraken van vandaag
+function afsprakenKaart(lijst, datum) {
+  const iso = W.isoDatum(datum), nuMin = W.minutenVan(datum);
+  const vandaag = afsprakenOp(lijst, iso);
+  if (!vandaag.length) return null;
+  const volgende = vandaag.find(a => !a.heleDag && afspraakMin(a, iso) > nuMin);
+  return h("div", { class: "kaart afspraken" },
+    h("h4", {}, ic("kalender"), "In je Google Agenda vandaag"),
+    h("ul", {}, vandaag.map(a => {
+      const bezig = !a.heleDag && afspraakMin(a, iso) <= nuMin && nuMin < afspraakEindMin(a, iso);
+      const voorbij = !a.heleDag && afspraakEindMin(a, iso) <= nuMin;
+      const over = a === volgende ? afspraakMin(a, iso) - nuMin : null;
+      return h("li", { class: (bezig ? "bezig" : "") + (voorbij ? " voorbij" : "") },
+        h("button", { type: "button", class: "link-knop afspraak-knop", onclick: () => openAfspraak(a, iso) },
+          h("span", { class: "tijd" }, afspraakTijd(a, iso)), " ", a.titel,
+          bezig ? h("span", { class: "minichip oranje" }, "nu bezig") : null,
+          over != null && over <= 120 ? h("span", { class: "minichip" }, "over " + (over >= 60 ? Math.floor(over / 60) + " u. " + (over % 60 ? over % 60 + " min" : "") : over + " min")) : null));
+    })));
 }
 
 // ---------- Notities voor de volgende les ----------
@@ -1659,7 +2130,7 @@ async function openInplanner(todo) {
       if (dg) dagen.set(W.isoDatum(d), dg);
     } catch (e) { /* week niet leesbaar: overslaan */ }
   }
-  const slots = T.vrijeBlokken(dagen, nu(), 14, { zwemweek: staat.inst.zwemweek, avond: avondInstelling() });
+  const slots = T.zonderAfspraken(T.vrijeBlokken(dagen, nu(), 14, { zwemweek: staat.inst.zwemweek, avond: avondInstelling() }), await laadAfspraken());
   if (!slots.length) { lijst.replaceChildren(h("p", { class: "klein" }, "Geen vrije momenten gevonden in de komende twee weken.")); return; }
   const perDag = new Map();
   for (const s of slots) { if (!perDag.has(s.datum)) perDag.set(s.datum, []); perDag.get(s.datum).push(s); }
@@ -1668,11 +2139,61 @@ async function openInplanner(todo) {
     h("div", { class: "knoppen" }, ss.map(s => {
       const al = T.inBlok(todos(), s.datum, s.start, s.soort).filter(t => !t.klaar && t.id !== todo.id).length;
       const gekozen = todo.gepland && T.slotSleutel(todo.gepland) === T.slotSleutel(s);
-      return h("button", { class: "slot " + s.soort + (gekozen ? " gekozen" : ""), onclick: () => { wijzigTodo(todo.id, x => { x.gepland = { ...s }; }); venster.sluit(); } },
-        s.soort === "weekend" || s.soort === "vrijedag" ? null : h("span", { class: "tijd" }, W.tijdTekst(s.start) + "–" + W.tijdTekst(s.eind)),
+      const uitleg = s.afspraken ? (s.ingekort ? "Ingekort door je agenda: " : "Let op, in je agenda: ") + s.afspraken.join(", ") : null;
+      return h("button", { class: "slot " + s.soort + (gekozen ? " gekozen" : "") + (s.afspraken ? " met-afspraak" : ""), title: uitleg,
+        onclick: () => { wijzigTodo(todo.id, x => { x.gepland = { datum: s.datum, start: s.start, eind: s.eind, soort: s.soort, titel: s.titel }; }); venster.sluit(); } },
+        s.soort === "weekend" || s.soort === "vrijedag" ? null : h("span", { class: "tijd" }, W.tijdTekst(s.ingekort ? s.vrijVan : s.start) + "–" + W.tijdTekst(s.ingekort ? s.vrijTot : s.eind)),
+        s.afspraken ? h("span", { class: "slot-afspraak", "aria-label": uitleg }, ic("kalender")) : null,
         h("span", {}, SOORT_ICOON[s.soort] ? ic(SOORT_ICOON[s.soort]) : null, s.soort === "landing" ? "Zachte landing" : s.soort === "avond" ? "Avond" : s.soort === "vrij" ? "LO (vrij)" : s.soort === "woensdag" ? "Namiddag" : s.titel),
         al ? h("span", { class: "slot-aantal", title: "Al gepland in dit blok" }, String(al)) : null);
     })))));
+}
+
+// Bovenaan het to-do-scherm: een to-do (met deadline en herhalen) of een herinnering toevoegen
+const invoerStaat = { soort: "todo" };
+function todoInvoer() {
+  const veld = h("input", { type: "text", class: "snel", placeholder: "", "aria-label": "Nieuwe to-do of herinnering" });
+  const deadline = h("input", { type: "date", "aria-label": "Deadline" });
+  const herh = herhaalKiezer(null, deadline);
+  let keuze = null;
+  const opties = h("div", { class: "invoer-opties" });
+  const knopTodo = h("button", { type: "button", class: "filterknop" }, ic("afvinken"), "To-do");
+  const knopHer = h("button", { type: "button", class: "filterknop" }, ic("bel"), "Herinnering");
+  const toonSoort = () => {
+    const her = invoerStaat.soort === "herinnering";
+    knopTodo.classList.toggle("actief", !her); knopTodo.setAttribute("aria-pressed", String(!her));
+    knopHer.classList.toggle("actief", her); knopHer.setAttribute("aria-pressed", String(her));
+    veld.placeholder = her ? "Wat wil je niet vergeten? (bv. formulier zwemmen meegeven)" : "Wat moet je nog doen?";
+    if (her) { keuze = keuze || herinneringKiezer({ datum: W.isoDatum(nu()) }); opties.replaceChildren(keuze.el); }
+    else opties.replaceChildren(h("label", { class: "klein deadline-label" }, ic("wekker"), "Deadline", deadline), herh.el,
+      h("span", { class: "klein uitleg" }, "Deadline en herhalen mogen leeg blijven."));
+  };
+  knopTodo.addEventListener("click", () => { invoerStaat.soort = "todo"; toonSoort(); veld.focus(); });
+  knopHer.addEventListener("click", () => { invoerStaat.soort = "herinnering"; toonSoort(); veld.focus(); });
+  const voegToe = () => {
+    const tekst = veld.value.trim();
+    if (!tekst) { veld.focus(); return; }
+    if (invoerStaat.soort === "herinnering") {
+      const w = keuze.waarde();
+      if (!w.datum) { toast("Kies een dag voor je herinnering"); return; }
+      D.wijzig(g => (g.herinneringen = g.herinneringen || []).push(T.nieuweHerinnering(tekst, w.datum, w)));
+      toast("Herinnering gezet", herinneringWanneer(w));
+    } else {
+      const hw = herh.waarde();
+      const dl = hw ? T.eersteKeer(hw, deadline.value || W.isoDatum(nu())) : deadline.value || null;
+      D.wijzig(g => g.todos.push(T.nieuweTodo(tekst, null, { deadline: dl, herhaal: hw })));
+      if (hw) toast("Herhalende to-do toegevoegd", hoofdletter(T.herhaalTekst(hw)) + ", eerste keer " + datumTekst(W.vanIso(dl), { weekday: "long", day: "numeric", month: "long" }));
+      deadline.value = ""; herh.zet(null);
+    }
+    veld.value = "";
+    setTimeout(() => { const v = document.querySelector(".todo-invoer input.snel"); if (v) v.focus(); }, 0);
+  };
+  veld.addEventListener("keydown", e => { if (e.key === "Enter") voegToe(); });
+  toonSoort();
+  return h("div", { class: "kaart todo-invoer" },
+    h("div", { class: "filter", role: "group", "aria-label": "Wat voeg je toe?" }, knopTodo, knopHer),
+    h("div", { class: "snel-rij" }, veld, h("button", { class: "knop klein", onclick: voegToe }, "Toevoegen")),
+    opties);
 }
 
 // Het to-do-scherm
@@ -1681,10 +2202,17 @@ async function toonTodo(doel) {
     const st = D.status();
     return h("span", { class: "klein opslagstatus" }, st === "bezig" ? "Bezig met bewaren…" : st === "fout" ? [h("span", { class: "stip rood", "aria-hidden": "true" }, "!"), " Niet bewaard in je Drive, Coffee! probeert opnieuw"] : st === "offline" ? "Niet verbonden: verbind opnieuw om te bewaren" : "Bewaard in je Drive (map Coffee!)");
   });
+  let agenda = null;
+  const herVak = levendVak(() => [
+    h("div", { class: "sectie-kop" }, h("h3", { class: "sectie" }, ic("bel"), "Herinneringen"),
+      h("button", { class: "knop klein secundair", onclick: () => openHerinneringVenster() }, "＋ Herinnering")),
+    h("p", { class: "klein" }, "De komende twee weken: de rode regels uit je weekagenda en je eigen herinneringen."),
+    h("div", { class: "kaart herinneringen-overzicht" }, herinneringenLijst(agenda))]);
+  komendeHerinneringen(14).then(x => { agenda = x; if (herVak.isConnected) herVak.vernieuw(); }).catch(() => { agenda = []; herVak.vernieuw(); });
   doel.replaceChildren(
-    h("div", { class: "nu-kop" }, h("h2", {}, "To-do's"), statusVak),
-    snelToevoegen("Wat moet je nog doen of onthouden?"),
-    levendVak(() => {
+    h("div", { class: "nu-kop" }, h("h2", {}, "To-do's en herinneringen"), statusVak),
+    todoInvoer(),
+    h("div", { class: "todo-raster" }, levendVak(() => {
       const g = T.groepeer(todos(), nu());
       const uit = [];
       // Gemist staat bovenaan: dat vraagt eerst aandacht
@@ -1704,6 +2232,12 @@ async function toonTodo(doel) {
             h("ul", { class: "todolijst" }, groep.items.map(t => todoItem(t, { inGroep: true })))));
         }
       }
+      if (g.later.length) {
+        uit.push(h("details", { class: "klaar-lijst later-lijst" },
+          h("summary", {}, "Herhalend, later (" + g.later.length + ")"),
+          h("p", { class: "klein" }, "Een herhalende to-do verschijnt in je lijst een week vóór hij terugkomt (of korter bij een kort ritme)."),
+          h("ul", { class: "todolijst" }, g.later.map(t => todoItem(t)))));
+      }
       if (g.klaar.length) {
         uit.push(h("details", { class: "klaar-lijst" },
           h("summary", {}, "Klaar (" + g.klaar.length + ")"),
@@ -1711,9 +2245,10 @@ async function toonTodo(doel) {
           h("button", { class: "knop klein secundair", onclick: () => D.wijzig(dd => dd.todos.forEach(t => { if (t.klaar && !t.verwijderd) { t.verwijderd = true; t.gewijzigd = Date.now(); } })) }, "Klare to-do's wissen")));
       }
       return uit;
-    })
+    }), h("aside", { class: "todo-rechts", "aria-label": "Herinneringen" }, herVak))
   );
   setTimeout(() => { const v = doel.querySelector("input.snel"); if (v && matchMedia("(pointer: fine)").matches) v.focus(); }, 0);
+  meldDeadlines();
 }
 
 // ---------- Evaluatie ----------
@@ -1773,6 +2308,7 @@ function toonEvaluatie(doel) {
       h("h3", {}, "Begin met je leerlingen"),
       h("p", {}, "Voeg je leerlingen toe en duid aan wie in je klasgroep, taalgroep en rekengroep zit. Daarna kun je toetsen aanmaken en punten invoeren."),
       h("button", { class: "knop", onclick: () => gaNaar("leerlingen") }, "Leerlingen toevoegen")) : null,
+    ll.length ? toetsVoorstellenKaart() : null,
     ll.length ? levendVak(() => {
       const alle = E.toetsen(D.data());
       const filter = h("div", { class: "filter", role: "group", "aria-label": "Vak" },
@@ -1809,6 +2345,86 @@ function toonEvaluatie(doel) {
       ];
     }) : null
   ].filter(Boolean));
+}
+
+// ----- Toetsen uit de agenda -----
+// Staat er "toets" (of "dictee") in een les van taal, wiskunde of WO, dan stelt Coffee! voor om die toets meteen aan te
+// maken in Evaluatie, met de datum, het vak en de groep van die les. "Negeren" wordt bewaard in je gegevensbestand:
+// instellingen → { id: "toetsvoorstellen", genegeerd: ["YYYY-MM-DD|start"] }.
+const TOETS_RE = /toets|dictee/i;
+const WOORDLEES_RE = /woordlees|\bdmt\b|\bavi\b|leestoets.*1\s*min/i;
+function evaluatieVak(vak) {
+  const k = W.vakSleutel(vak);
+  return k === "t" || k === "funct" || k === "taal" ? "taal" : k === "w" || k === "funcw" || k === "wiskunde" ? "wiskunde" : k === "wo" ? "wero" : null;
+}
+function toetsTekst(rij) {
+  const t = weergaveRij(rij);
+  return [t.onderwerp || ""].concat((t.regels || []).filter(r => !r.kleur).map(r => r.tekst || "")).join(" \n");
+}
+const isToetsLes = (rij) => rij && rij.soort === "les" && !!evaluatieVak(rij.vak) && TOETS_RE.test(toetsTekst(rij));
+const toetsSleutel = (datum, rij) => W.isoDatum(datum) + "|" + rij.start;
+function toetsVanLes(datum, rij) {
+  const sl = toetsSleutel(datum, rij), iso = W.isoDatum(datum), vak = evaluatieVak(rij.vak);
+  return E.toetsen(D.data()).find(t => t.les === sl || (!t.les && t.datum === iso && t.vak === vak)) || null;
+}
+function genegeerdeToetsen() {
+  const x = (D.data().instellingen || []).find(i => i.id === "toetsvoorstellen" && !i.verwijderd);
+  return new Set((x && x.genegeerd) || []);
+}
+function negeerToets(sl) {
+  D.wijzig(g => {
+    g.instellingen = g.instellingen || [];
+    let x = g.instellingen.find(i => i.id === "toetsvoorstellen");
+    if (!x) { x = { id: "toetsvoorstellen", genegeerd: [] }; g.instellingen.push(x); }
+    x.genegeerd = [...new Set([...(x.genegeerd || []), sl])].slice(-300);
+    x.gewijzigd = Date.now(); delete x.verwijderd;
+  }, { label: "toetsvoorstel genegeerd" });
+}
+function toetsVoorstel(datum, rij) {
+  const t = weergaveRij(rij);
+  const titel = (t.onderwerp || "").replace(/\s+/g, " ").trim() || ("Toets " + vakVoluit(rij.vak));
+  return { titel, vak: evaluatieVak(rij.vak), datum: W.isoDatum(datum), soort: WOORDLEES_RE.test(toetsTekst(rij)) ? "woordlezen" : "punten", les: toetsSleutel(datum, rij) };
+}
+// Knopje bij een les met een toets: aanmaken, of naar de toets als hij al bestaat
+function toetsKnop(rij) {
+  if (!isToetsLes(rij) || !rij.datum || !E.leerlingen(D.data()).length) return null;
+  const bestaand = toetsVanLes(rij.datum, rij);
+  if (bestaand) return h("button", { type: "button", class: "chip toets", title: "Naar de toets in Evaluatie",
+    onclick: (e) => { e.stopPropagation(); sluitAlleVensters(); staat.weergave = "evaluatie"; gaNaar("toets", bestaand.id); } }, ic("grafiek"), "Toets in Evaluatie →");
+  return h("button", { type: "button", class: "chip toets nieuw", title: "Deze toets aanmaken in Evaluatie (datum, vak en groep worden al ingevuld)",
+    onclick: (e) => { e.stopPropagation(); openToetsVenster(null, toetsVoorstel(rij.datum, rij)); } }, ic("plus"), "Toets aanmaken in Evaluatie");
+}
+function sluitAlleVensters() { document.querySelectorAll(".venster").forEach(v => { if (v.terug) v.terug(); else v.remove(); }); }
+// Kaart bovenaan Evaluatie: toetsen uit de agenda van de voorbije 3 en de komende 2 weken die nog niet bestaan
+let toetsVoorstellenCache = null;
+async function zoekToetsVoorstellen() {
+  const van = W.plusDagen(W.middernacht(nu()), -21), tot = W.plusDagen(W.middernacht(nu()), 14);
+  const weken = staat.weken.filter(w => !w.vakantie && w.maandag <= tot && W.plusDagen(w.maandag, 6) >= van);
+  const lessen = await lessenUit(weken);
+  return lessen.filter(l => l.datum >= van && l.datum <= tot && isToetsLes(l.rij));
+}
+function toetsVoorstellenKaart() {
+  const vak = levendVak(() => {
+    if (!toetsVoorstellenCache) return h("p", { class: "klein" }, "Je agenda wordt doorzocht…");
+    const genegeerd = genegeerdeToetsen();
+    const open = toetsVoorstellenCache.filter(l => !genegeerd.has(toetsSleutel(l.datum, l.rij)) && !toetsVanLes(l.datum, l.rij));
+    if (!open.length) return null;
+    return h("div", { class: "kaart toetsvoorstellen" },
+      h("h3", {}, ic("kalender"), "Toetsen in je agenda"),
+      h("p", { class: "klein" }, "In deze lessen staat “toets”. Met één klik maak je ze aan, met de juiste datum, het vak en de groep."),
+      h("ul", {}, open.map(l => {
+        const v = toetsVoorstel(l.datum, l.rij);
+        return h("li", {},
+          h("span", { class: "tijd" }, datumKort(v.datum)),
+          h("span", { class: "vak" }, E.VAKKEN[v.vak].naam),
+          h("button", { type: "button", class: "link-knop toetsvoorstel-titel", title: "Les bekijken", onclick: () => openLesVenster(l.rij, l.datum) }, v.titel),
+          h("span", { class: "knoppen" },
+            h("button", { class: "knop klein", onclick: () => openToetsVenster(null, v) }, "Aanmaken"),
+            h("button", { class: "knop klein secundair", title: "Geen toets voor Evaluatie (bv. enkel oefenen)", onclick: () => negeerToets(toetsSleutel(l.datum, l.rij)) }, "Negeren")));
+      })));
+  });
+  if (!toetsVoorstellenCache) zoekToetsVoorstellen().then(x => { toetsVoorstellenCache = x; setTimeout(() => { toetsVoorstellenCache = null; }, 60000); if (vak.isConnected) vak.vernieuw(); }).catch(() => { toetsVoorstellenCache = []; });
+  return vak;
 }
 
 // ----- Leerlingen beheren -----
@@ -1861,13 +2477,14 @@ function toonLeerlingenBeheer(doel) {
 }
 
 // ----- Toets aanmaken / aanpassen -----
-function openToetsVenster(bestaand = null) {
+function openToetsVenster(bestaand = null, voorstel = null) {
+  const vs = voorstel || {};
   const soort = h("select", { disabled: bestaand ? true : null, "aria-label": "Soort toets" },
-    h("option", { value: "punten", selected: !E.isWoordlezen(bestaand) || null }, "Gewone toets (punten)"),
-    h("option", { value: "woordlezen", selected: E.isWoordlezen(bestaand) || null }, "Woordleestoets (woorden in 1 minuut)"));
-  const titel = h("input", { type: "text", value: bestaand ? bestaand.titel : "", placeholder: "bv. Toets breuken, dictee kern 7" });
-  const vak = h("select", {}, Object.entries(E.VAKKEN).map(([k, v]) => h("option", { value: k, selected: (bestaand ? bestaand.vak : "taal") === k || null }, v.naam)));
-  const datum = h("input", { type: "date", value: bestaand ? bestaand.datum : W.isoDatum(nu()) });
+    h("option", { value: "punten", selected: !(E.isWoordlezen(bestaand) || vs.soort === "woordlezen") || null }, "Gewone toets (punten)"),
+    h("option", { value: "woordlezen", selected: (E.isWoordlezen(bestaand) || vs.soort === "woordlezen") || null }, "Woordleestoets (woorden in 1 minuut)"));
+  const titel = h("input", { type: "text", value: bestaand ? bestaand.titel : vs.titel || "", placeholder: "bv. Toets breuken, dictee kern 7" });
+  const vak = h("select", {}, Object.entries(E.VAKKEN).map(([k, v]) => h("option", { value: k, selected: (bestaand ? bestaand.vak : vs.vak || "taal") === k || null }, v.naam)));
+  const datum = h("input", { type: "date", value: bestaand ? bestaand.datum : vs.datum || W.isoDatum(nu()) });
   const groep = h("select", {}, Object.entries(E.GROEPEN).map(([k, n]) => h("option", { value: k }, n)));
   groep.value = bestaand ? bestaand.groep : E.VAKKEN[vak.value].groep;
   let groepAangepast = !!bestaand;
@@ -1896,6 +2513,7 @@ function openToetsVenster(bestaand = null) {
   soort.addEventListener("change", pasSoortToe);
   const venster = sluitbaarVenster([
     h("h3", {}, bestaand ? "Toets aanpassen" : "Nieuwe toets"),
+    vs.les ? h("p", { class: "klein" }, ic("kalender"), "Ingevuld vanuit je weekagenda. Kijk alles even na.") : null,
     melding,
     h("div", { class: "formulier" },
       h("div", { class: "veld" }, h("label", {}, "Soort"), soort),
@@ -1927,14 +2545,15 @@ function openToetsVenster(bestaand = null) {
           venster.sluit(); toon();
         } else {
           const t = E.nieuweToets({ titel: titel.value, vak: vak.value, datum: datum.value || W.isoDatum(nu()), groep: groep.value, onderdelen: ond, soort: woord ? "woordlezen" : undefined });
+          if (vs.les) t.les = vs.les;
           D.wijzig(g => lijst(g, "toetsen").push(t));
-          venster.sluit(); gaNaar("toets", t.id);
+          sluitAlleVensters(); staat.weergave = "evaluatie"; gaNaar("toets", t.id);
         }
       } }, bestaand ? "Opslaan" : "Toets aanmaken"),
       h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Annuleren"))
   ], { klein: true });
   pasSoortToe();
-  setTimeout(() => (bestaand ? titel : soort).focus(), 0);
+  setTimeout(() => (bestaand || vs.titel ? titel : soort).focus(), 0);
 }
 
 // ----- Woordleestoets: goed / fout invullen, vergelijken met het klasgemiddelde -----
@@ -2361,7 +2980,7 @@ function openHuistaak(k) {
     h("div", { class: "knoppen kolom" },
       k.weggevallen ? null : h("button", { class: "knop secundair", onclick: () => { bewaar(); D.wijzig(g => H.iedereenIngediend(g, k, ll.map(l => l.id))); sluit(); } }, "✓ Iedereen die nog rood staat: ingediend"),
       k.extra
-        ? h("button", { class: "knop secundair gevaar", onclick: () => { if (confirm("Deze extra huistaak verwijderen?")) { D.wijzig(g => H.verwijderExtra(g, k)); sluit(); } } }, "Extra huistaak verwijderen")
+        ? h("button", { class: "knop secundair gevaar", onclick: () => { D.wijzig(g => H.verwijderExtra(g, k), { label: "extra huistaak verwijderd" }); sluit(); } }, "Extra huistaak verwijderen")
         : h("button", { class: "knop secundair", onclick: () => { bewaar(); D.wijzig(g => H.pasAan(g, k, { weggevallen: !k.weggevallen })); sluit(); } },
           k.weggevallen ? "Toch gegeven: terugzetten" : "Valt weg deze week")),
     h("div", { class: "knoppen" }, h("button", { class: "knop secundair", onclick: sluit }, "Annuleren"), h("button", { class: "knop", onclick: () => { bewaar(); sluit(); } }, "Bewaren"))
@@ -2642,7 +3261,7 @@ function stempelGeschiedenis(leerlingId, max = 12) {
       h("span", { class: "sk-wat" }, leerlingId ? null : h("strong", {}, namen.get(s.leerlingId) + " "), s.les ? h("span", {}, s.les) : null),
       h("span", { class: "klein" }, stempelDatum(s)),
       h("button", { class: "minichip", title: "Deze stempel wissen", "aria-label": "Stempel van " + stempelDatum(s) + " wissen", disabled: sk.bezig || null,
-        onclick: () => { if (confirm("Deze " + (s.aantal === 1 ? "stempel" : s.aantal + " stempels") + " wissen?")) { D.wijzig(g2 => S.verwijder(g2, s.id)); if (sk.scherm === "kaart") toon(); } } }, "✕")))),
+        onclick: () => { D.wijzig(g2 => S.verwijder(g2, s.id), { label: (s.aantal === 1 ? "stempel" : s.aantal + " stempels") + " verwijderd" }); if (sk.scherm === "kaart") toon(); } }, "✕")))),
     alle.length > max ? h("p", { class: "klein" }, "En nog " + (alle.length - max) + " eerdere.") : null);
 }
 
@@ -3040,7 +3659,7 @@ function toonDoelen(doel) {
       t ? h("div", { class: "knoppen klein-knoppen" },
         h("button", { class: "knop klein secundair", onclick: () => { const n = prompt("Nieuwe naam voor dit thema:", t.naam); if (n && n.trim()) D.wijzig(g => { const x = g.themas.find(y => y.id === t.id); x.naam = n.trim(); x.gewijzigd = Date.now(); }); } }, "Hernoemen"),
         h("button", { class: "knop klein secundair", onclick: () => { du.selectie = new Set(t.doelen); du.thema = null; werkDoelenBij(); toast("Kopie als losse selectie", "Bewaar ze onder een nieuwe naam"); } }, "Dupliceren"),
-        h("button", { class: "knop klein secundair gevaar", onclick: () => { if (confirm("Thema “" + t.naam + "” verwijderen? De doelen tellen dan niet meer als behandeld.")) { D.wijzig(g => { const x = g.themas.find(y => y.id === t.id); Object.assign(x, { verwijderd: true, doelen: [], gewijzigd: Date.now() }); }); du.thema = null; } } }, "Verwijderen")) : null,
+        h("button", { class: "knop klein secundair gevaar", onclick: () => { D.wijzig(g => { const x = g.themas.find(y => y.id === t.id); Object.assign(x, { verwijderd: true, gewijzigd: Date.now() }); }, { label: "thema “" + t.naam + "” verwijderd" }); du.thema = null; } }, "Verwijderen")) : null,
       lijst.length ? h("ul", { class: "kaderlijst" }, items) : h("p", { class: "klein kaderleeg" }, t ? "Nog geen doelen in dit thema. Vink doelen aan in de lijst." : "Vink hoofd- of tussendoelen aan; ze verschijnen hier."),
       lijst.length ? h("div", { class: "knoppen kolom" },
         h("button", { class: "knop", onclick: kopieer }, ic("klembord"), "Kopiëren (" + lijst.length + ")"),
@@ -4174,6 +4793,7 @@ function kopbalk() {
     h("div", { class: "merk" }, h("span", { class: "merk-icoon", "aria-hidden": "true" }, ic("koffie")), "Coffee!"),
     staat.testtijd ? h("button", { class: "testtijd", title: "Klik om terug te keren naar de echte tijd", onclick: () => { staat.testtijd = null; toon(); } },
       "Testtijd " + datumTekst(nu(), { weekday: "short", day: "numeric", month: "short" }) + " " + W.tijdTekst(W.minutenVan(nu())) + " ✕") : null,
+    ongedaanKnop("tab kop-ongedaan"),
     h("nav", {}, knop("nu", "Nu"), knop("week", "Week"), todoTab(knop), knop("huiswerk", "Huiswerk"), knop("stempels", "Stempels"), knop("evaluatie", "Evaluatie"), knop("doelen", "Doelen"), knop("gwp", "GWP"),
       h("button", { class: "tab thema-knop", title: THEMA_INFO[staat.inst.thema || "auto"][1] + " (klik om te wisselen)",
         "aria-label": THEMA_INFO[staat.inst.thema || "auto"][1], onclick: volgendThema }, ic(THEMA_INFO[staat.inst.thema || "auto"][0])),
@@ -4329,6 +4949,7 @@ async function start(viaKlik) {
     }
     if (staat.inst.map) await laadWeken();
     await toon();
+    meldDeadlines(); controleerHerinneringen();
   } catch (e) {
     if (e instanceof G.AanmeldFout) startScherm(e.message);
     else startScherm("Er liep iets mis: " + (e.message || e));

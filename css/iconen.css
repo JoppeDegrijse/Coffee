@@ -3,7 +3,7 @@
 .ic { display: inline-block; flex: none; width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-inline-end: .4em;
   background-color: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 /* enkel een icoon, zonder tekst ernaast */
-.onder-icoon .ic, .zoekknop .ic, .thema-knop .ic, .tab > .ic, .merk-icoon .ic, .landing-label .ic, .linkchip .ic, .kolomtitel .ic { margin-inline-end: 0; }
+.onder-icoon .ic, .kop-ongedaan .ic, .zoekknop .ic, .thema-knop .ic, .tab > .ic, .merk-icoon .ic, .landing-label .ic, .linkchip .ic, .kolomtitel .ic { margin-inline-end: 0; }
 .linkchip .ic { width: 1.05em; height: 1.05em; }
 .kolomtitel .ic { margin-inline-end: .25em; }
 .onder-icoon .ic { width: 1.45rem; height: 1.45rem; vertical-align: middle; }
@@ -16,6 +16,9 @@
 
 .ic-afspelen { --ic: url(../icons/i/afspelen.svg); }
 .ic-afvinken { --ic: url(../icons/i/afvinken.svg); }
+.ic-bel { --ic: url(../icons/i/bel.svg); }
+.ic-herhalen { --ic: url(../icons/i/herhalen.svg); }
+.ic-ongedaan { --ic: url(../icons/i/ongedaan.svg); }
 .ic-boek { --ic: url(../icons/i/boek.svg); }
 .ic-cadeau { --ic: url(../icons/i/cadeau.svg); }
 .ic-contrast { --ic: url(../icons/i/contrast.svg); }

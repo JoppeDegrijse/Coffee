@@ -3,6 +3,16 @@ import { verzamelDagen, verzamelDagenDocx, gezieneKleuren, WEEKDAGEN } from "./p
 import { celVerzoeken, veldenNaarRegels } from "./bewerken.js";
 
 const SCOPES = ["https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/documents"];
+// Google Agenda (enkel lezen) vraagt Coffee! pas als je het aanzet in Instellingen → Google Agenda
+const AGENDA_SCOPE = "https://www.googleapis.com/auth/calendar.readonly";
+const AGENDA_SLEUTEL = "coffee_agenda_aan";
+export const agendaAan = () => { try { return localStorage.getItem(AGENDA_SLEUTEL) === "1"; } catch (e) { return false; } };
+export function zetAgenda(aan) { bewaar(AGENDA_SLEUTEL, aan ? "1" : null); if (!aan && token) { token.agenda = false; bewaar(TOKEN_SLEUTEL, token); } }
+const gevraagdeScopes = () => SCOPES.concat(agendaAan() ? [AGENDA_SCOPE] : []);
+// Gaf je toestemming voor je Google Agenda (bij de laatste aanmelding)?
+export const agendaToegestaan = () => !!(token && token.agenda);
+let agendaGeweigerd = false;
+export const agendaWerdGeweigerd = () => { const x = agendaGeweigerd; agendaGeweigerd = false; return x; };
 export const MAP_TYPE = "application/vnd.google-apps.folder";
 export const DOC_TYPE = "application/vnd.google-apps.document";
 export const DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -34,7 +44,8 @@ export async function initAanmelden(clientId) {
   const hint = localStorage.getItem(HINT_SLEUTEL) || undefined;
   tokenClient = google.accounts.oauth2.initTokenClient({
     client_id: clientId,
-    scope: SCOPES.join(" "),
+    scope: gevraagdeScopes().join(" "),
+    include_granted_scopes: true,
     login_hint: hint,
     callback: (resp) => {
       const w = wachtend; wachtend = null;
@@ -43,7 +54,10 @@ export async function initAanmelden(clientId) {
       if (!google.accounts.oauth2.hasGrantedAllScopes(resp, ...SCOPES)) {
         return w.reject(new AanmeldFout("Je gaf niet alle toestemmingen. Vink zowel Drive als Docs aan."));
       }
-      token = { access_token: resp.access_token, verloopt: Date.now() + (Number(resp.expires_in) - 120) * 1000 };
+      token = { access_token: resp.access_token, verloopt: Date.now() + (Number(resp.expires_in) - 120) * 1000,
+                agenda: google.accounts.oauth2.hasGrantedAllScopes(resp, AGENDA_SCOPE) };
+      // Agenda gevraagd maar niet aangevinkt: weer uitzetten, anders vraagt Google het bij elke vernieuwing opnieuw
+      if (agendaAan() && !token.agenda) { bewaar(AGENDA_SLEUTEL, null); agendaGeweigerd = true; }
       bewaar(TOKEN_SLEUTEL, token);
       w.resolve();
     },
@@ -76,7 +90,8 @@ export function meldAan() {
   bezigMetAanmelden = new Promise((resolve, reject) => {
     wachtend = { resolve, reject };
     const hint = localStorage.getItem(HINT_SLEUTEL);
-    tokenClient.requestAccessToken(hint ? { prompt: "", login_hint: hint } : { prompt: "" });
+    const scope = gevraagdeScopes().join(" ");
+    tokenClient.requestAccessToken(hint ? { prompt: "", login_hint: hint, scope } : { prompt: "", scope });
   }).finally(() => { bezigMetAanmelden = null; });
   return bezigMetAanmelden;
 }
@@ -485,4 +500,39 @@ export async function schrijfGegevens(id, inhoud) {
   const r = await json(UPLOAD + "?uploadType=multipart&fields=id,version",
     { method: "POST", headers: { "Content-Type": "multipart/related; boundary=" + grens }, body });
   return { id: r.id, versie: r.version };
+}
+
+// ---------- Google Agenda (enkel lezen) ----------
+// Coffee! haalt je afspraken op om ze te tonen in Nu en de tijdlijn en om to-do-momenten te blokkeren.
+// Ze worden nergens bewaard (enkel in het geheugen van het tabblad).
+const AGENDA = "https://www.googleapis.com/calendar/v3/";
+export async function agendaKalenders() {
+  const res = await json(AGENDA + "users/me/calendarList?" + new URLSearchParams({ minAccessRole: "reader", fields: "items(id,summary,summaryOverride,primary,backgroundColor)" }));
+  return (res.items || []).map(k => ({ id: k.id, naam: k.summaryOverride || k.summary || k.id, primair: !!k.primary, kleur: k.backgroundColor || null }))
+    .sort((a, b) => (b.primair - a.primair) || a.naam.localeCompare(b.naam, "nl"));
+}
+// Afspraken tussen twee momenten → [{ id, titel, plaats, link, start: Date, eind: Date, heleDag, datum: "YYYY-MM-DD", tot: "YYYY-MM-DD", vrij, kalender }]
+export async function agendaAfspraken(kalenderIds, van, tot) {
+  const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const uit = [];
+  for (const id of kalenderIds) {
+    let pageToken = "";
+    do {
+      const params = new URLSearchParams({ timeMin: van.toISOString(), timeMax: tot.toISOString(), singleEvents: "true", orderBy: "startTime",
+        maxResults: "250", fields: "nextPageToken,items(id,status,summary,location,htmlLink,start,end,transparency,eventType)" });
+      if (pageToken) params.set("pageToken", pageToken);
+      const res = await json(AGENDA + "calendars/" + encodeURIComponent(id) + "/events?" + params);
+      for (const e of res.items || []) {
+        if (e.status === "cancelled" || e.eventType === "workingLocation") continue;
+        const heleDag = !!(e.start && e.start.date);
+        const start = heleDag ? new Date(e.start.date + "T00:00") : new Date(e.start.dateTime);
+        const eind = heleDag ? new Date(e.end.date + "T00:00") : new Date(e.end.dateTime);
+        uit.push({ id: id + "/" + e.id, titel: e.summary || "(geen titel)", plaats: e.location || "", link: e.htmlLink || "",
+          start, eind, heleDag, datum: iso(start), tot: iso(heleDag ? new Date(eind.getTime() - 1) : eind),
+          vrij: e.transparency === "transparent", kalender: id });
+      }
+      pageToken = res.nextPageToken || "";
+    } while (pageToken);
+  }
+  return uit.sort((a, b) => a.start - b.start);
 }

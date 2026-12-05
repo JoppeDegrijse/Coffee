@@ -287,3 +287,8 @@
 :root[data-stijl="regenboog"] .dagsoort.gekozen { border-color: var(--tekst); background: var(--oppervlak); }
 :root[data-stijl="regenboog"] .slot.vrijedag { background: var(--t3-bg); }
 :root[data-stijl="regenboog"] .meld-knop { background: var(--achtergrond); }
+
+/* deadlines, afspraken en toetsvoorstellen: tegels zoals de herinneringen (geen gekleurd boordje) */
+:root[data-stijl="regenboog"] :is(.kaart.deadlines, .kaart.afspraken, .toetsvoorstellen) { border: 0; }
+:root[data-stijl="regenboog"] :is(.kaart.deadlines, .kaart.afspraken) h4 { font-family: var(--titel); font-weight: 800; font-size: 1.1rem; }
+:root[data-stijl="regenboog"] .toast-knop { border-color: currentColor; background: transparent; }

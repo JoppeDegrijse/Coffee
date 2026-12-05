@@ -52,13 +52,13 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 | `css/regenboog.css` | thema's Flat White en Espresso (bovenop app.css) |
 | `css/iconen.css` | iconen (`ic("naam")`), svg's in `icons/i/` |
 | `js/app.js` | schermen en interactie |
-| `js/google.js` | aanmelden (OAuth) + Drive/Docs-verzoeken |
+| `js/google.js` | aanmelden (OAuth) + Drive/Docs-verzoeken + Google Agenda (lezen) |
 | `js/parser.js` | weekagenda uitlezen (Google Docs én Word .docx via JSZip) |
 | `js/weken.js` | datumlogica (weken, maandmappen, periodes) |
 | `js/bewerken.js` | lesuur ↔ invulvelden ↔ Docs-opdrachten (terugschrijven) |
-| `js/todo.js` | to-do's, planmomenten, samenvoegen |
+| `js/todo.js` | to-do's (deadline, herhalen), herinneringen, planmomenten, afspraken blokkeren, samenvoegen |
 | `js/notities.js` | notities voor de volgende les |
-| `js/gegevens.js` | eigen gegevens laden/bewaren/samenvoegen |
+| `js/gegevens.js` | eigen gegevens laden/bewaren/samenvoegen, ongedaan maken |
 | `js/evaluatie.js` | leerlingen, toetsen, punten, niveaus, klasoverzicht, woordleestoetsen |
 | `js/huiswerk.js` | huiswerkrooster |
 | `js/doelen.js` | leerlijn zoeken, thema's, dekking, kopiëren |
@@ -153,6 +153,35 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   P-blokken, ½ P enkel in niet-zwemweken, LO, avondblok (ma/di/do/vr, standaard 19:30–21:00),
   woensdagnamiddag, weekend. Enkel in de app, nooit in het Google Doc. Volgorde: **Gemist (bovenaan)**,
   Nog in te plannen, Ingepland, Klaar.
+- **To-do's: deadline en herhalen (dec. 2026):** bij het toevoegen (bovenaan het scherm "To-do's en herinneringen") kies je
+  een deadline en/of herhalen: elke week op een weekdag, om de … dagen, of elke maand op dag … (`todo.herhaal`). Elke keer is
+  een aparte to-do met deadline = die dag en id `reeks + ":" + datum` (geen dubbels tussen toestellen). Afvinken of
+  "Deze keer overslaan" maakt de volgende keer aan (`T.volgendeVan`, gemiste keren worden overgeslagen). Een herhalende to-do
+  verschijnt pas `T.vooraf` dagen vóór de deadline (max. 7); daarvoor staat hij onder "Herhalend, later".
+  Deadline nadert (instelbaar, standaard 3 dagen, `inst.deadlineDagen`): oranje chip, kaart "Deadline nadert" in Nu, één melding per dag.
+- **Herinneringen (dec. 2026):** lijst `herinneringen` in het gegevensbestand: `{ id, tekst, datum, tijd|null, les?: { start, vak } }`.
+  Op een dag (hele dag), op een tijdstip of in een les (keuze uit de lesuren van die dag). Ze verschijnen bij dat lesuur
+  (rode chip met belletje, `eigenVoorRij`/`roodVan`) in Nu en in het leesvenster van Week (niet als stipje in het weekoverzicht),
+  in "Niet vergeten vandaag" in Nu, en rechts in het to-do-scherm samen met de rode regels uit de weekagenda (komende 14 dagen).
+  Een eigen herinnering komt **niet** in het Google Doc. Melding op het moment zelf als Coffee! open staat (niet in testtijd).
+  Leesvenster van een les: knop "Herinnering".
+- **Toetsen uit de agenda (dec. 2026):** een les van taal/wiskunde/WO met "toets" of "dictee" (onderwerp of inhoud) krijgt
+  de knop "Toets aanmaken in Evaluatie" (of "Toets in Evaluatie →"); bovenaan Evaluatie de kaart "Toetsen in je agenda"
+  (voorbije 3 en komende 2 weken) met Aanmaken / Negeren (`instellingen` → `{ id: "toetsvoorstellen", genegeerd }`).
+  Datum, vak en groep worden ingevuld; "woordlees", DMT of AVI → woordleestoets. Een aangemaakte toets onthoudt `les: "iso|start"`.
+- **Google Agenda (dec. 2026, enkel lezen):** aan te zetten in Instellingen → Google Agenda (extra scope `calendar.readonly`,
+  enkel gevraagd als het aan staat; geweigerd → weer uit). Kalenders kiezen (`inst.agendaKalenders`, standaard primary).
+  Afspraken staan **enkel in het geheugen** (geen localStorage, geen Drive), om de 10 min opnieuw. Ze verschijnen in Nu
+  (kaart "In je Google Agenda vandaag") en in de tijdlijn, en blokkeren to-do-momenten (`T.zonderAfspraken`: het blok houdt
+  zijn start/eind als sleutel, maar toont enkel nog het vrije stuk `vrijVan`–`vrijTot`, of valt weg onder 15 min).
+  "Beschikbaar"-afspraken en hele-dag-afspraken blokkeren niets. De CSP hoefde niet te veranderen (www.googleapis.com).
+  In het Google Cloud-project moet de **Google Calendar API** aanstaan.
+- **Ongedaan maken (dec. 2026):** `D.wijzig` onthoudt per wijziging de vorige versie van de gewijzigde items (`js/gegevens.js`,
+  max. 50 stappen, snel na elkaar hetzelfde item = één stap). **Ctrl+Z** (buiten tekstvakken) maakt ongedaan, **Ctrl+Y** of
+  Ctrl+Shift+Z doet opnieuw; knop ↶ in de kopbalk (ook op gsm); na iets verwijderen een melding met "Ongedaan maken".
+  Werkt voor alles in het gegevensbestand, niet voor wat in het Google Doc geschreven werd. Enkele bevestigingsvragen
+  (extra huistaak, stempel, thema verwijderen) zijn vervangen door die melding. Geef bij nieuwe wijzigingen eventueel
+  `{ label: "… verwijderd" }` mee aan `D.wijzig` (eindigt het label op "verwijderd", dan verschijnt de melding vanzelf).
 - **Evaluatie:** niveaus ★ Sterk ≥ 80 %, ✓ Goed 65–79 %, ⚠ Aandacht 50–64 %, ! Zorg < 50 % (instelbaar).
   a = afwezig, v = vrijgesteld. Woordleestoets: goed/fout per minuut, vergelijking met z-score
   (steekproef-SD, n − 1), grenzen standaard ±0,5 en −1 (instelbaar); telt niet mee in de procenten.
@@ -203,9 +232,9 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 1. Privacymodus voor het digibord (therapieën, notities en huiswerk verbergen tijdens projecteren).
 2. Voorbereidingsstatus ("Volgende week: 14 van 22 lessen voorbereid").
 3. Eén snelknop "+" overal.
-4. Ongedaan maken in plaats van bevestigingsvragen.
-5. Sneltoetsen op pc.
-6. Observaties per leerling.
+4. Sneltoetsen op pc (Ctrl+Z bestaat al).
+5. Observaties per leerling.
+6. Voortgang per methode, vervangfiche, terugkerende schoolkalender, overgang nieuw schooljaar (voorgesteld dec. 2026).
 
 Het volledige stappenplan met alle beslissingen staat in Joppes claude.ai-project "Leerkrachtendashboard".
 Houd dit bestand bij wanneer er een belangrijke beslissing bijkomt (zonder namen!).

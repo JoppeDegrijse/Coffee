@@ -826,7 +826,7 @@ main.met-zoekknop .lessen-zoekbalk:not(.open) + .lessen-zoekvak + .weekdeel .wee
 .nu-links > .afdruklijst { order: 2; }
 .nu-rechts > .nu-todo { order: 3; }
 .nu-links > .hoofd { order: 4; }
-.nu-links > :not(.herinneringen):not(.afdruklijst):not(.hoofd) { order: 5; }
+.nu-links > :not(.herinneringen):not(.afdruklijst):not(.hoofd):not(.levend-herinneringen):not(.afspraken):not(.levend-deadlines) { order: 5; }
 .nu-rechts > .nu-tijdlijn { order: 6; }
 .nu-tijdlijn h3 { margin: 0 0 10px; font-size: 1.05rem; }
 .tijdlijn { list-style: none; margin: 0 0 8px; padding: 0 0 0 14px; border-left: 2px solid var(--lijn); display: grid; gap: 6px; }
@@ -1173,4 +1173,101 @@ button.rij.compact.dag-tegel.speciaal { background: var(--perm); border-color: v
 @media print { .meld-knop { display: none; } }
 
 /* Kaders met een gekleurd boordje links: dat boordje is een recht lijntje (linkerhoeken recht, rechterkant blijft afgerond) */
-:root:not([data-stijl="regenboog"]) :is(.kaart.herinneringen, .notitie, .kaart.gemist-lijst, .rij.bezig) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+:root:not([data-stijl="regenboog"]) :is(.kaart.herinneringen, .notitie, .kaart.gemist-lijst, .rij.bezig, .kaart.deadlines, .kaart.afspraken, .toetsvoorstellen) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+
+/* ---------- Ongedaan maken ---------- */
+.kop-ongedaan { padding: 6px 10px; }
+.kop-ongedaan:not([hidden]) { margin-left: auto; }
+.kop-ongedaan:not([hidden]) + nav { margin-left: 0; }
+.kop-ongedaan .ic { width: 1.15rem; height: 1.15rem; vertical-align: -.22em; }
+.toast.met-actie { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 12px; max-width: calc(100vw - 32px); }
+.toast.met-actie > span { flex-basis: 100%; text-align: center; order: 1; }
+.toast.met-actie > .toast-knop { order: 2; }
+.toast-knop { font: inherit; font-weight: 700; font-size: .9rem; color: inherit; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: 999px; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
+.toast.groot .toast-knop { background: rgba(0, 0, 0, .08); border-color: rgba(0, 0, 0, .25); }
+@media (hover: hover) { .toast-knop:hover { background: rgba(255, 255, 255, .28); } }
+
+/* ---------- To-do's: deadline, herhalen, herinneringen ---------- */
+.minichip.oranje { background: var(--aandacht-bg); border-color: var(--aandacht-lijn); color: var(--aandacht-tekst); font-weight: 700; }
+.minichip .ic { width: 1em; height: 1em; margin-inline-end: .3em; vertical-align: -.12em; }
+.todo-invoer { padding: 14px 16px; }
+.todo-invoer .filter { margin-bottom: 8px; }
+.todo-invoer .filterknop .ic { width: 1em; height: 1em; margin-inline-end: .3em; vertical-align: -.12em; }
+.todo-invoer .snel-rij { margin: 0 0 8px; }
+.invoer-opties, .todo-opties { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.invoer-opties .uitleg { color: var(--tekst-zacht); }
+.herhaal-kiezer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-weight: 400; }
+.herhaal-kiezer select, .herhaal-kiezer input { width: auto; margin: 0; }
+.herhaal-extra { display: inline-flex; align-items: center; gap: 6px; }
+.herhaal-extra:empty { display: none; }
+input.getal-kort { width: 4.5em !important; }
+.sectie-kop { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 28px 0 2px; }
+.sectie-kop h3.sectie { margin: 0; }
+.sectie-kop .knop { margin: 0; }
+.todo-rechts .sectie-kop { margin-top: 28px; }
+.herinneringen-overzicht { padding: 10px 14px; }
+.herinnering-dag + .herinnering-dag { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--lijn); }
+.herinnering-dag h4 { margin: 0 0 4px; font-size: .95rem; }
+.herinnering-lijst { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.herinnering-lijst li { display: flex; align-items: flex-start; gap: 8px; }
+.herinnering-lijst .stip { margin-top: 3px; }
+.herinnering-tekst { flex: 1; min-width: 0; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 0 2px; border-radius: 4px; cursor: pointer; word-break: break-word; }
+@media (hover: hover) { .herinnering-tekst:hover { background: var(--oppervlak-2); } }
+.herinnering-tekst .tijd, .herinneringen .tijd, .afspraken .tijd { font-family: var(--titel); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--tekst-zacht); }
+.herinnering-lijst .minichip { flex: none; }
+.link-knop { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--lijn); text-underline-offset: 3px; }
+@media (hover: hover) { .link-knop:hover { text-decoration-color: currentColor; } }
+.chip.eigen { font: inherit; font-size: .84rem; font-weight: 700; border: 0; cursor: pointer; }
+.chip.eigen .ic { width: 1em; height: 1em; margin-inline-end: .3em; vertical-align: -.12em; }
+.herinnering-kiezer { display: grid; gap: 8px; }
+.wanneer-keuze { display: grid; gap: 6px; }
+.wanneer-keuze label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 400; margin: 0; }
+.wanneer-keuze input[type=time], .wanneer-keuze select { width: auto; margin: 0; max-width: 100%; }
+.wanneer-keuze select { flex: 1; min-width: 12em; }
+.kaart.deadlines { border-left: 5px solid var(--aandacht-vul); }
+.kaart.deadlines h4 { margin: 0 0 4px; font-size: 1rem; }
+.kaart.deadlines .todolijst { margin: 0; }
+.later-lijst summary { color: var(--tekst-zacht); }
+@media (min-width: 1100px) {
+  main.weergave-todo { max-width: 1320px; }
+  .todo-raster { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 26px; align-items: start; }
+  .todo-rechts { position: sticky; top: 64px; }
+}
+
+/* ---------- Toetsen uit de agenda ---------- */
+.chip.toets { font: inherit; font-size: .84rem; font-weight: 700; border: 1px solid var(--lijn); background: var(--oppervlak); color: var(--accent); cursor: pointer; }
+.chip.toets.nieuw { border-style: dashed; }
+.chip.toets .ic { width: 1em; height: 1em; margin-inline-end: .3em; vertical-align: -.12em; }
+@media (hover: hover) { .chip.toets:hover { border-color: var(--karamel); } }
+.toetsvoorstellen { border-left: 5px solid var(--karamel); }
+.toetsvoorstellen h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.toetsvoorstellen ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.toetsvoorstellen li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.toetsvoorstellen .tijd { font-family: var(--titel); font-weight: 700; min-width: 6.5em; }
+.toetsvoorstellen .vak { font-size: .84rem; font-weight: 700; color: var(--tekst-zacht); min-width: 5.5em; }
+.toetsvoorstel-titel { flex: 1; min-width: 10em; }
+.toetsvoorstellen .knoppen { margin: 0; gap: 6px; }
+.toetsvoorstellen .knoppen .knop { margin: 0; }
+
+/* ---------- Google Agenda ---------- */
+.kaart.afspraken { border-left: 5px solid var(--accent); }
+.kaart.afspraken h4 { margin: 0 0 4px; font-size: 1rem; }
+.kaart.afspraken ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.kaart.afspraken li.voorbij { opacity: .55; }
+.kaart.afspraken li.bezig .afspraak-knop { font-weight: 700; }
+.afspraak-knop .minichip { margin-left: 6px; text-decoration: none; display: inline-block; }
+button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: transparent; }
+.afspraak-label { background: var(--accent-zacht); color: var(--accent); }
+.afspraak-label .ic { margin: 0; width: 1em; height: 1em; }
+.afspraak-tot { color: var(--tekst-zacht); font-weight: 400; }
+.slot.met-afspraak { border-style: dashed; }
+.slot-afspraak .ic { margin: 0; width: .95em; height: .95em; color: var(--accent); }
+.agenda-keuze { display: grid; gap: 6px; margin: 6px 0 10px; }
+.agenda-kalender { display: flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; }
+.kalender-kleur { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+
+/* Nu op gsm: herinneringen, afspraken en deadlines bovenaan */
+.nu-links > .levend-herinneringen { order: 1; }
+.nu-links > .afspraken { order: 1; }
+.nu-links > .levend-deadlines { order: 2; }

@@ -2,22 +2,101 @@
 //
 // todo = { id, tekst, klaar, deadline: "YYYY-MM-DD" | null,
 //          gepland: null | { datum: "YYYY-MM-DD", start, eind, soort: "landing"|"perm"|"vrij"|"avond"|"woensdag"|"weekend"|"vrijedag", titel },
+//          herhaal?: { soort: "week", weekdag: 0–6 (ma = 0) } | { soort: "dagen", n } | { soort: "maand", dag: 1–31 },
+//          reeks?: id van de herhaalreeks (elke keer is een aparte to-do met id reeks + ":" + deadline),
 //          aangemaakt, gewijzigd, verwijderd? }
-// gegevens = { versie: 1, todos: [todo] }
+// herinnering = { id, tekst, datum: "YYYY-MM-DD", tijd: minuten | null (hele dag), les?: { start, vak }, gewijzigd, verwijderd? }
+// gegevens = { versie: 1, todos: [todo], herinneringen: [herinnering], … }
 
 import * as W from "./weken.js";
 
 // Alle lijsten in het gegevensbestand; elk item heeft een id en een tijdstip 'gewijzigd'
-export const VERZAMELINGEN = ["todos", "leerlingen", "toetsen", "notities", "huiswerk", "themas", "instellingen", "stempels", "stempelkaarten"];
-export const LEEG = () => ({ versie: 1, todos: [], leerlingen: [], toetsen: [], notities: [], huiswerk: [], themas: [], instellingen: [], stempels: [], stempelkaarten: [] });
+export const VERZAMELINGEN = ["todos", "herinneringen", "leerlingen", "toetsen", "notities", "huiswerk", "themas", "instellingen", "stempels", "stempelkaarten"];
+export const LEEG = () => ({ versie: 1, todos: [], herinneringen: [], leerlingen: [], toetsen: [], notities: [], huiswerk: [], themas: [], instellingen: [], stempels: [], stempelkaarten: [] });
 
 function nieuwId() {
   return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 }
 
-export function nieuweTodo(tekst, gepland = null) {
+export function nieuweTodo(tekst, gepland = null, { deadline = null, herhaal = null } = {}) {
   const nu = Date.now();
-  return { id: nieuwId(), tekst: tekst.trim(), klaar: false, deadline: null, gepland, aangemaakt: nu, gewijzigd: nu };
+  const t = { id: nieuwId(), tekst: tekst.trim(), klaar: false, deadline, gepland, aangemaakt: nu, gewijzigd: nu };
+  if (herhaal) { t.herhaal = { ...herhaal }; t.reeks = t.id; t.id = t.reeks + ":" + deadline; }
+  return t;
+}
+
+// ---------- Herhalende to-do's ----------
+// Elke keer is een gewone to-do met als deadline de dag waarop hij terugkomt. Vink je hem af, dan maakt Coffee! de
+// volgende keer aan (met een vast id: reeks + datum, zodat laptop en gsm geen dubbele maken).
+const dagenInMaand = (j, m) => new Date(j, m + 1, 0).getDate();
+const isoPlus = (iso, n) => W.isoDatum(W.plusDagen(W.vanIso(iso), n));
+// De eerste keer op of na 'vanafIso'
+export function eersteKeer(herhaal, vanafIso) {
+  const d = W.vanIso(vanafIso);
+  if (herhaal.soort === "week") return isoPlus(vanafIso, ((herhaal.weekdag - ((d.getDay() + 6) % 7)) + 7) % 7);
+  if (herhaal.soort === "maand") {
+    let j = d.getFullYear(), m = d.getMonth();
+    for (let i = 0; i < 3; i++) {
+      const kand = W.isoDatum(new Date(j, m, Math.min(herhaal.dag, dagenInMaand(j, m))));
+      if (kand >= vanafIso) return kand;
+      m++; if (m > 11) { m = 0; j++; }
+    }
+  }
+  return vanafIso;   // om de … dagen: begint op de gekozen dag
+}
+// De keer ná 'vorigeIso'
+export function volgendeKeer(herhaal, vorigeIso) {
+  if (herhaal.soort === "dagen") return isoPlus(vorigeIso, Math.max(1, Number(herhaal.n) || 1));
+  return eersteKeer(herhaal, isoPlus(vorigeIso, 1));
+}
+// Hoeveel dagen vooraf een herhalende to-do in je lijst verschijnt (de week ervoor, of korter bij een kort ritme)
+export function vooraf(herhaal) {
+  const interval = herhaal.soort === "week" ? 7 : herhaal.soort === "dagen" ? Math.max(1, Number(herhaal.n) || 1) : 31;
+  return Math.min(7, interval - 1);
+}
+export const zichtbaarVanaf = (t) => t.herhaal && t.deadline ? isoPlus(t.deadline, -vooraf(t.herhaal)) : null;
+export const isLater = (t, nu) => { const z = zichtbaarVanaf(t); return !!z && z > W.isoDatum(nu); };
+// De volgende keer van een herhalende to-do (bij afvinken of overslaan). Gemiste keren worden overgeslagen.
+export function volgendeVan(t, nu) {
+  if (!t.herhaal || !t.deadline) return null;
+  const vandaag = W.isoDatum(nu);
+  let d = volgendeKeer(t.herhaal, t.deadline);
+  for (let i = 0; d < vandaag && i < 500; i++) d = volgendeKeer(t.herhaal, d);
+  const tijd = Date.now();
+  return { id: (t.reeks || t.id) + ":" + d, reeks: t.reeks || t.id, tekst: t.tekst, klaar: false, deadline: d, gepland: null,
+           herhaal: { ...t.herhaal }, aangemaakt: tijd, gewijzigd: tijd };
+}
+const WEEKDAG_LANG = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];
+export function herhaalTekst(h) {
+  if (!h) return "";
+  if (h.soort === "week") return "elke " + WEEKDAG_LANG[h.weekdag];
+  if (h.soort === "dagen") return Number(h.n) === 1 ? "elke dag" : "om de " + h.n + " dagen";
+  return "elke maand op de " + h.dag + (h.dag === 1 || h.dag === 8 || h.dag >= 20 ? "ste" : "de");
+}
+
+// ---------- Deadlines ----------
+// Open to-do's waarvan de deadline binnen 'dagen' dagen valt (of al voorbij is)
+export function deadlineNadert(todos, nu, dagen = 3) {
+  const vandaag = W.isoDatum(nu), grens = isoPlus(vandaag, dagen);
+  return todos.filter(t => !t.verwijderd && !t.klaar && t.deadline && t.deadline <= grens && !isLater(t, nu))
+    .sort((a, b) => a.deadline.localeCompare(b.deadline) || a.aangemaakt - b.aangemaakt);
+}
+// Aantal dagen tot de deadline (0 = vandaag, negatief = te laat)
+export function dagenTot(deadline, nu) {
+  return Math.round((W.vanIso(deadline) - W.middernacht(nu)) / 86400000);
+}
+
+// ---------- Herinneringen ----------
+export function nieuweHerinnering(tekst, datum, { tijd = null, les = null } = {}) {
+  return { id: nieuwId(), tekst: tekst.trim(), datum, tijd: les ? les.start : tijd, les: les ? { start: les.start, vak: les.vak || "" } : null, gewijzigd: Date.now() };
+}
+export const herinneringen = (g) => (g.herinneringen || []).filter(x => !x.verwijderd)
+  .sort((a, b) => a.datum.localeCompare(b.datum) || (a.tijd == null ? -1 : a.tijd) - (b.tijd == null ? -1 : b.tijd));
+// Hoort de herinnering bij dit lesuur? (in een les gezet, of een tijdstip binnen dat uur)
+export function hoortBijRij(x, iso, rij) {
+  if (x.datum !== iso || rij.start == null) return false;
+  if (x.les) return x.les.start === rij.start;
+  return x.tijd != null && x.tijd >= rij.start && x.tijd < (rij.eind != null ? rij.eind : rij.start + 1);
 }
 
 // Twee versies samenvoegen (bv. laptop en gsm): per to-do wint de laatst gewijzigde.
@@ -110,7 +189,8 @@ export function isVoorbij(gepland, nu) {
 // Indeling voor het to-do-scherm
 export function groepeer(todos, nu) {
   const zichtbaar = todos.filter(t => !t.verwijderd);
-  const open = zichtbaar.filter(t => !t.klaar);
+  const later = zichtbaar.filter(t => !t.klaar && isLater(t, nu)).sort((a, b) => a.deadline.localeCompare(b.deadline));
+  const open = zichtbaar.filter(t => !t.klaar && !isLater(t, nu));
   const gemist = open.filter(t => t.gepland && isVoorbij(t.gepland, nu));
   const opDeadline = (a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999") || a.aangemaakt - b.aangemaakt;
   gemist.sort((a, b) => a.gepland.datum.localeCompare(b.gepland.datum) || a.gepland.start - b.gepland.start || opDeadline(a, b));
@@ -125,7 +205,7 @@ export function groepeer(todos, nu) {
   const gepland = [...perSlot.values()].sort((a, b) => a.slot.datum.localeCompare(b.slot.datum) || a.slot.start - b.slot.start);
   gepland.forEach(g => g.items.sort((a, b) => a.aangemaakt - b.aangemaakt));
   const klaar = zichtbaar.filter(t => t.klaar).sort((a, b) => b.gewijzigd - a.gewijzigd);
-  return { teplannen, gemist, gepland, klaar };
+  return { teplannen, gemist, gepland, klaar, later };
 }
 
 // To-do's in één blok (voor het dashboard)
@@ -137,4 +217,32 @@ export function inBlok(todos, iso, start, soort) {
 export function aantalOpen(todos, nu) {
   const g = groepeer(todos, nu);
   return g.teplannen.length + g.gemist.length;
+}
+
+// ---------- Afspraken uit Google Agenda ----------
+// Een afspraak met een uur (niet "beschikbaar") blokkeert de vrije momenten waarmee ze overlapt: het blok toont enkel nog
+// het grootste vrije stuk (minstens 15 minuten, als vrijVan–vrijTot) of valt weg. Momenten van een hele dag (weekend, vrije dag) blijven,
+// maar krijgen de afspraken mee om te tonen.
+// afspraken = [{ titel, start: Date, eind: Date, heleDag, vrij }]
+export function zonderAfspraken(slots, afspraken, minimum = 15) {
+  const uit = [];
+  for (const s of slots) {
+    const dagStart = W.vanIso(s.datum).getTime();
+    const bezet = (afspraken || []).filter(a => !a.heleDag && !a.vrij)
+      .map(a => ({ titel: a.titel, s: Math.round((a.start.getTime() - dagStart) / 60000), e: Math.round((a.eind.getTime() - dagStart) / 60000) }))
+      .filter(a => a.e > s.start && a.s < s.eind);
+    if (!bezet.length) { uit.push(s); continue; }
+    const namen = bezet.map(a => a.titel);
+    if (s.soort === "weekend" || s.soort === "vrijedag") { uit.push({ ...s, afspraken: namen }); continue; }
+    // vrije stukken = het blok min de afspraken
+    bezet.sort((a, b) => a.s - b.s);
+    const vrij = [];
+    let van = s.start;
+    for (const a of bezet) { if (a.s > van) vrij.push([van, Math.min(a.s, s.eind)]); van = Math.max(van, a.e); }
+    if (van < s.eind) vrij.push([van, s.eind]);
+    const best = vrij.filter(([a, b]) => b - a >= minimum).sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0];
+    // start en eind blijven (zo blijft het hetzelfde blok voor de to-do's die er al in staan); vrijVan–vrijTot = wat nog vrij is
+    if (best) uit.push({ ...s, ingekort: true, vrijVan: best[0], vrijTot: best[1], afspraken: namen });
+  }
+  return uit;
 }

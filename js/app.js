@@ -878,7 +878,30 @@ async function toonWeek(doel) {
         return lijst; })()));
   }
   weekdeel.appendChild(raster);
+  schaalWeek();
+  if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(schaalWeek);
 }
+
+// Pc: de lessen in het weekoverzicht worden zo hoog dat de langste dag (ongeveer) tot onderaan het scherm reikt
+// (keuze Joppe, dec. 2026). Elke les krijgt evenveel extra ruimte; pauzes blijven dunne regeltjes.
+const WEEK_PC = window.matchMedia("(min-width: 1100px)");
+function schaalWeek() {
+  const raster = document.querySelector("main.weergave-week .weekraster");
+  if (!raster || !raster.isConnected) return;
+  raster.style.setProperty("--les-extra", "0px");
+  if (!WEEK_PC.matches) return;
+  let hoogste = null, hoogte = 0;
+  raster.querySelectorAll(".daglijst").forEach(l => { const hh = l.getBoundingClientRect().height; if (hh > hoogte) { hoogte = hh; hoogste = l; } });
+  if (!hoogste) return;
+  const lessen = hoogste.querySelectorAll("button.rij.compact:not(.blok)").length;
+  if (lessen < 3) return; // bv. een vakantieweek: niets uitrekken
+  const onder = hoogste.getBoundingClientRect().bottom + window.scrollY;
+  const beschikbaar = window.innerHeight - 20 - onder; // 20 px marge onderaan
+  const extra = Math.max(0, Math.min(80, Math.floor(beschikbaar / lessen)));
+  raster.style.setProperty("--les-extra", extra + "px");
+}
+let weekSchaalWacht = 0;
+window.addEventListener("resize", () => { clearTimeout(weekSchaalWacht); weekSchaalWacht = setTimeout(schaalWeek, 120); });
 
 // Een vakantiedag, vrije of speciale dag in het weekoverzicht: één tegel, een klik opent de to-do's van die dag
 function bijzondereTegel(b, datum, dagRuw, week, dagIndex) {

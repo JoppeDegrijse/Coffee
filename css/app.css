@@ -614,6 +614,8 @@ button.rij.compact.bezig .titel { font-weight: 700; }
   main.weergave-week button.rij.compact > .vak { grid-column: 1; grid-row: 2; justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: .76rem; padding: 0 5px; min-width: 0; }
   main.weergave-week button.rij.compact > .titel { grid-column: 2; grid-row: 1 / span 2; -webkit-line-clamp: 2; font-size: .9rem; line-height: 1.25; }
   main.weergave-week button.rij.compact > .ic { grid-column: 1; grid-row: 1 / span 2; }
+  /* --les-extra wordt berekend in schaalWeek (js/app.js): zo vult de langste dag het scherm */
+  main.weergave-week button.rij.compact:not(.blok) { padding-block: calc(5px + var(--les-extra, 0px) / 2); align-content: center; }
   main.weergave-week button.rij.compact.blok { display: flex; align-items: center; gap: 8px; padding: 1px 8px; }
   main.weergave-week button.rij.compact.blok > .titel { font-size: .82rem; }
   main.weergave-week button.rij.compact.blok.bewaking { padding: 4px 8px; }

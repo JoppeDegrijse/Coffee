@@ -147,6 +147,8 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 - Gsm (≤ 700 px): menu onderaan (☕ Nu, 🗓️ Week, ✅ To-do, ☰ Meer). Pc (≥ 1100 px): Nu in twee
   kolommen, weekoverzicht in 5 kolommen, **compact zodat een volle dag zonder scrollen past** (± 1536×700):
   links uur boven vak, rechts het lesonderwerp in max. 2 regels, pauzes als dunne regeltjes.
+  Daarna rekt `schaalWeek` (js/app.js) elke les evenveel uit (`--les-extra`, max. 80 px) zodat de langste dag tot
+  onderaan het scherm reikt (ook bij venstergrootte wijzigen); pauzes blijven dun.
 - **Terugknop (gsm):** sluit eerst een open venster of het Meer-menu (bewerkvenster: zoals Annuleren, dus eerst
   "Wijzigingen weggooien?"), anders terug naar Nu; in Nu sluit de app. Werkt met één extra stap in de
   browsergeschiedenis (`terugBijwerken` in `js/app.js`); een nieuw venster moet via `sluitbaarVenster` (of zelf `.terug` zetten).

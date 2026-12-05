@@ -4397,7 +4397,7 @@ function openBewerker(rij, herstel = null) {
     ladeKnop.setAttribute("aria-expanded", dicht ? "false" : "true");
     ladeKnop.title = dicht ? "Vorige les en zoeken tonen" : "Vorige les en zoeken verbergen (meer plaats om te schrijven)";
     ladeKnop.setAttribute("aria-label", ladeKnop.title);
-    ladeKnop.replaceChildren(h("span", { class: "lade-pijl", "aria-hidden": "true" }, dicht ? "‹" : "›"));
+    ladeKnop.replaceChildren(h("span", { class: "lade-pijl", "aria-hidden": "true" }));
   };
   ladeKnop.addEventListener("click", () => zetPaneel(!paneelDicht()));
   // dicht: twee aparte strookjes; een klik schuift de lade open op dat tabblad

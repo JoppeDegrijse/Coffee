@@ -228,7 +228,7 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   Een dagtitel met zo'n tweede regel in het Doc = vrije dag, ook zonder kalender-item (`staat.docDagen`). Vervallen lessen tellen niet mee voor vorige les,
   GWP en zoeken; vakantieweken niet voor huiswerk.
 - **Bewerkvenster: lade en materiaal (dec. 2026, keuze Joppe):** het rechterpaneel (Vorige les / Zoeken) is een lade: knop › / ‹
-  linksboven in de lade (handiger om te sluiten), dicht = twee smalle strookjes "Vorige les" en "Les zoeken" (een klik schuift de lade open op dat tabblad) en het formulier neemt de volle breedte (`inst.bewerkPaneelDicht`, per toestel). Het
+  linksboven in de lade (handiger om te sluiten; rustig knopje met getekend pijltje en een dun scheidingslijntje vóór de tabbladen), dicht = twee smalle strookjes "Vorige les" en "Les zoeken" (een klik schuift de lade open op dat tabblad) en het formulier neemt de volle breedte (`inst.bewerkPaneelDicht`, per toestel). Het
   tabblad Voorbeeld is weg. **Materiaal** is ook een `opmaakVak` (`metOpmaak: false, altijdOpsomming: true`: elke regel is
   altijd een opsomming, geen knop Opsomming en geen B/I/U, want vet in materiaal wordt niet ingelezen; enkel de knop Drive): een geplakte link of Drive-bestand verschijnt meteen als knopje (`link-stuk`);
   achter de schermen blijft het `[naam](url)`.

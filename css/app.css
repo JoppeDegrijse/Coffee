@@ -71,7 +71,7 @@ h1, h2, h3, h4 { font-family: var(--titel); line-height: 1.2; letter-spacing: -.
 /* ---------- Kopbalk ---------- */
 .balk {
   position: sticky; top: 0; z-index: 10;
-  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  display: flex; align-items: center; gap: 12px; width: max-content;
   background: var(--kopbalk); color: var(--kopbalk-tekst);
   padding: 10px 18px; padding-top: max(10px, env(safe-area-inset-top));
   border-bottom: 1px solid rgba(255, 255, 255, .06);
@@ -338,7 +338,7 @@ body.geen-scroll { overflow: hidden; }
   padding: 20px 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, .35);
 }
 .venster.klein .venster-inhoud { max-width: 560px; background: var(--oppervlak); }
-.venster-kop { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.venster-kop { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: max-content; margin-bottom: 10px; }
 .venster-kop h2 { margin: 0; font-weight: 800; }
 .venster-kop .knop { margin-top: 0; }
 .venster-kop .les-pijlen { display: flex; gap: 6px; margin-right: 4px; }
@@ -1335,6 +1335,7 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
   .doelen-balk { top: 0; }
   .doelen-kader { top: 132px; max-height: calc(100vh - 152px); }
   .updatebalk { top: 16px; left: calc(50% + var(--zijbalk) / 2); }
+  .kladbalk { left: calc(50% + var(--zijbalk) / 2); }
 }
 :root[data-stijl="regenboog"] .balk { border-right-color: var(--lijn); }
 @media (min-width: 701px) and (hover: hover) and (pointer: fine) {
@@ -1370,3 +1371,11 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
 .opmaakvak.materiaalvak { min-height: 64px; }
 .werkbalk > .opmaakbalk { display: contents; }
 .opmaakvak.materiaalvak.leeg::before { left: 34px; }
+
+/* Kladversie van een les terugzetten na een onverwachte herstart */
+.kladbalk { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 60; display: flex; align-items: center; gap: 12px; width: max-content;
+  background: var(--oppervlak); color: var(--tekst); border: 1px solid var(--lijn); border-left: 4px solid var(--karamel);
+  border-radius: 0 14px 14px 0; padding: 10px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.2); max-width: calc(100% - 24px); }
+.kladbalk > span { display: flex; flex-direction: column; margin-right: 8px; }
+.kladbalk .knop { white-space: nowrap; }
+@media (max-width: 700px) { .kladbalk { bottom: calc(84px + env(safe-area-inset-bottom)); flex-wrap: wrap; width: auto; } }

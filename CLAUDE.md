@@ -232,6 +232,11 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   tabblad Voorbeeld is weg. **Materiaal** is ook een `opmaakVak` (`metOpmaak: false, altijdOpsomming: true`: elke regel is
   altijd een opsomming, geen knop Opsomming en geen B/I/U, want vet in materiaal wordt niet ingelezen; enkel de knop Drive): een geplakte link of Drive-bestand verschijnt meteen als knopje (`link-stuk`);
   achter de schermen blijft het `[naam](url)`.
+- **Bewerken nooit kwijt (dec. 2026):** zolang het bewerkvenster open staat en er iets gewijzigd is, bewaart Coffee! elke seconde
+  een kladversie op het toestel (localStorage `coffee-kladversie-les`; gewist bij Opslaan, Annuleren en Afmelden). Herstart Coffee!
+  onverwacht, dan verschijnt onderaan "Je was een les aan het bewerken" met **Verder bewerken** / **Weggooien** (`biedKladversieAan`).
+  Een nieuwe versie herlaadt enkel het venster waarin je op de balk klikte (andere vensters/tabbladen krijgen enkel een balk), en niet
+  zolang er een onbewaarde les open staat; de browser vraagt bij sluiten/herladen eerst of je de wijzigingen wil weggooien.
 - **Leesvenster (les groot bekijken):** pijltjes ← → (ook met de pijltoetsen) naar de vorige/volgende les in volgorde:
   in Week over de hele week, in Nu over de dag. Pauzes, blokken en vervallen uren worden overgeslagen (`openLesVenster(rij, datum, reeks)`).
 - **Volgende schooldag** (in Nu): een speciale dag telt als schooldag en toont zijn tegel (bv. "Sinterklaas · voormiddag").

@@ -1406,7 +1406,7 @@ async function afmelden() {
   if (D.heeftOnbewaard()) { toast("Even geduld", "Coffee! bewaart nog je laatste wijziging"); return; }
   G.meldAf();
   D.wisLokaal();
-  try { localStorage.removeItem(LEERLIJN_LOKAAL); localStorage.removeItem(SLUIMER); } catch (e) { /* niets */ }
+  try { localStorage.removeItem(LEERLIJN_LOKAAL); localStorage.removeItem(SLUIMER); localStorage.removeItem(KLADVERSIE); } catch (e) { /* niets */ }
   staat.leerlijn = null; staat.leerlijnGecontroleerd = false;
   try { sessionStorage.clear(); } catch (e) { /* niets */ }
   location.reload();
@@ -4176,9 +4176,44 @@ function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart, label = "Ve
   return vak;
 }
 
-function openBewerker(rij) {
+// ---------- Bewerken nooit kwijt ----------
+// Terwijl je een les bewerkt, bewaart Coffee! een kladversie op dit toestel (localStorage, gaat nergens heen).
+// Herstart Coffee! onverwacht (nieuwe versie in een ander venster, de browser die een tabblad in slaap legt …),
+// dan biedt Coffee! bij de volgende start aan om verder te bewerken. Opslaan of Annuleren wist de kladversie.
+const KLADVERSIE = "coffee-kladversie-les";
+let openBewerking = null; // { heeftWijzigingen() } zolang het bewerkvenster open staat
+function kladLezen() { try { return JSON.parse(localStorage.getItem(KLADVERSIE) || "null"); } catch (e) { return null; } }
+function kladWissen() { try { localStorage.removeItem(KLADVERSIE); } catch (e) { /* niets */ } }
+window.addEventListener("beforeunload", (e) => { if (openBewerking && openBewerking.heeftWijzigingen()) { e.preventDefault(); e.returnValue = ""; } });
+async function biedKladversieAan() {
+  const k = kladLezen();
+  if (!k || document.querySelector(".kladbalk")) return;
+  if (Date.now() - k.tijd > 14 * 24 * 3600 * 1000) { kladWissen(); return; }
+  const zoekRij = async () => {
+    const week = (staat.weken || []).find(w => w.bestand.id === k.bestandId);
+    if (!week) return null;
+    const dagen = await dagenVan(week);
+    const r = dagen[k.plaats.dagIndex] && dagen[k.plaats.dagIndex].rijen[k.plaats.rijIndex];
+    if (r && r.start === k.start && r.datum && W.isoDatum(r.datum) === k.iso) return r;
+    // het Doc veranderde intussen: zoek dezelfde dag en hetzelfde uur
+    for (const d of dagen) for (const x of d.rijen) if (x.datum && W.isoDatum(x.datum) === k.iso && x.start === k.start && x.uur === k.uur) return x;
+    return null;
+  };
+  const wat = (k.vak ? hoofdletter(vakVoluit(k.vak)) + ", " : "") + (k.dagTitel ? k.dagTitel.charAt(0) + k.dagTitel.slice(1).toLowerCase() + ", " : "") + (k.uur || "");
+  const balk = h("div", { class: "kladbalk", role: "status" },
+    ic("potlood"), h("span", {}, h("strong", {}, "Je was een les aan het bewerken"), h("span", { class: "klein" }, wat + " – niet opgeslagen")),
+    h("button", { type: "button", class: "knop klein", onclick: async () => {
+      const r = await zoekRij().catch(() => null);
+      if (!r) { toast("Les niet gevonden", "Die week of dat lesuur staat niet meer in je agenda"); return; }
+      balk.remove(); openBewerker(r, k.v);
+    } }, "Verder bewerken"),
+    h("button", { type: "button", class: "knop klein secundair", onclick: () => { kladWissen(); balk.remove(); } }, "Weggooien"));
+  document.body.appendChild(balk);
+}
+
+function openBewerker(rij, herstel = null) {
   const origineel = B.rijNaarVelden(rij);
-  const v = { ...origineel };
+  const v = { ...origineel, ...(herstel || {}) };
   const melding = h("div", { class: "melding" });
   const zeg = (soort, ...inhoud) => { melding.className = "melding " + soort; melding.replaceChildren(...inhoud); };
 
@@ -4498,6 +4533,27 @@ function openBewerker(rij) {
     bewerker
   ]);
   venster.element.terug = probeerSluiten; // terugknop: zelfde als Annuleren (vraagt eerst of je wijzigingen mag weggooien)
+
+  // Kladversie op dit toestel bijhouden zolang het venster open staat (zie KLADVERSIE)
+  let laatsteKlad = "";
+  const bewaarKlad = () => {
+    if (!venster.element.isConnected) return;
+    if (!B.gewijzigdeCellen(origineel, v).length) { if (laatsteKlad) { kladWissen(); laatsteKlad = ""; } return; }
+    const tekst = JSON.stringify(v);
+    if (tekst === laatsteKlad) return;
+    laatsteKlad = tekst;
+    try {
+      localStorage.setItem(KLADVERSIE, JSON.stringify({ tijd: Date.now(), bestandId: rij.week.bestand.id, plaats: rij.plaats,
+        iso: rij.datum ? W.isoDatum(rij.datum) : null, start: rij.start, uur: rij.uur, dagTitel: rij.dagTitel, vak: v.vak || rij.vak, v }));
+    } catch (e) { /* vol: dan zonder kladversie */ }
+  };
+  const kladTimer = setInterval(() => { if (!venster.element.isConnected) { clearInterval(kladTimer); if (openBewerking === bewerking) openBewerking = null; return; } bewaarKlad(); }, 1000);
+  const bewerking = { heeftWijzigingen: () => venster.element.isConnected && B.gewijzigdeCellen(origineel, v).length > 0 };
+  openBewerking = bewerking;
+  document.addEventListener("visibilitychange", bewaarKlad);
+  const sluitVenster = venster.sluit;
+  venster.sluit = () => { sluitVenster(); clearInterval(kladTimer); document.removeEventListener("visibilitychange", bewaarKlad); if (openBewerking === bewerking) openBewerking = null; kladWissen(); };
+  if (herstel) setTimeout(() => toast("Je kladversie staat terug", "Klik op Opslaan om ze in je Google Doc te zetten"), 300);
  
   setTimeout(() => onderwerpVeld.focus(), 0);
 }
@@ -5005,11 +5061,11 @@ async function start(viaKlik) {
   if (!staat.inst.clientId) { staat.weergave = "instellingen"; return toon(); }
   try {
     try { await G.initAanmelden(staat.inst.clientId); }
-    catch (e) { if (!viaKlik && G.wasAangemeld() && sluimerStart()) { await D.laad(); await toon(); toonVerbindBalk(); return; } throw e; }
+    catch (e) { if (!viaKlik && G.wasAangemeld() && sluimerStart()) { await D.laad(); await toon(); toonVerbindBalk(); biedKladversieAan(); return; } throw e; }
     if (!G.isAangemeld()) {
       if (!viaKlik) {
         // verlopen sleutel: meteen verder met de bewaarde gegevens, verbinden gebeurt bij je eerste klik
-        if (G.wasAangemeld() && sluimerStart()) { await D.laad(); await toon(); toonVerbindBalk(); return; }
+        if (G.wasAangemeld() && sluimerStart()) { await D.laad(); await toon(); toonVerbindBalk(); biedKladversieAan(); return; }
         return startScherm();
       }
       await G.meldAan();
@@ -5023,7 +5079,7 @@ async function start(viaKlik) {
     }
     if (staat.inst.map) await laadWeken();
     await toon();
-    meldDeadlines(); controleerHerinneringen();
+    meldDeadlines(); controleerHerinneringen(); biedKladversieAan();
   } catch (e) {
     if (e instanceof G.AanmeldFout) startScherm(e.message);
     else startScherm("Er liep iets mis: " + (e.message || e));
@@ -5072,9 +5128,15 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   window.addEventListener("load", async () => {
     try {
       const reg = await navigator.serviceWorker.register("sw.js");
+      // Enkel het venster waarin je op de balk klikte, herlaadt. Staat Coffee! ook in een ander venster of tabblad open
+      // (bv. midden in het bewerken van een les), dan herlaadt dat NIET vanzelf: daar verschijnt enkel een balk.
+      let ikVroegHet = false;
       const meldNieuw = (sw) => {
         if (!sw || !navigator.serviceWorker.controller || document.querySelector(".updatebalk")) return;
-        document.body.appendChild(h("button", { class: "updatebalk", onclick: () => sw.postMessage("nu-bijwerken") }, ic("koffie"), "Klik om de nieuwe versie van Coffee! te laden"));
+        document.body.appendChild(h("button", { class: "updatebalk", onclick: () => {
+          if (openBewerking && openBewerking.heeftWijzigingen()) { toast("Eerst je les opslaan", "Sla je les op (of annuleer) en klik dan opnieuw op de balk"); return; }
+          ikVroegHet = true; sw.postMessage("nu-bijwerken");
+        } }, ic("koffie"), "Klik om de nieuwe versie van Coffee! te laden"));
       };
       if (reg.waiting) meldNieuw(reg.waiting);
       reg.addEventListener("updatefound", () => {
@@ -5082,7 +5144,15 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
         nieuw && nieuw.addEventListener("statechange", () => { if (nieuw.state === "installed") meldNieuw(nieuw); });
       });
       let herladen = false;
-      navigator.serviceWorker.addEventListener("controllerchange", () => { if (!herladen && navigator.serviceWorker.controller) { herladen = true; location.reload(); } });
+      const hadVersie = !!navigator.serviceWorker.controller; // eerste keer (nog geen versie): niets te herladen
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (herladen || !hadVersie || !navigator.serviceWorker.controller) return;
+        if (ikVroegHet) { herladen = true; location.reload(); return; }
+        // bijgewerkt vanuit een ander venster: hier niets onderbreken, enkel melden
+        document.querySelectorAll(".updatebalk").forEach(b => b.remove());
+        document.body.appendChild(h("button", { class: "updatebalk", onclick: () => { herladen = true; location.reload(); } },
+          ic("koffie"), "Coffee! werd bijgewerkt in een ander venster. Klik om ook hier de nieuwe versie te laden"));
+      });
       setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
       document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
     } catch (e) { console.warn("Service worker niet geregistreerd", e); }

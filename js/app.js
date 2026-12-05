@@ -1407,7 +1407,7 @@ D.opWijziging(() => {
 
 function todoTab(knop) {
   const n = T.aantalOpen(todos(), nu());
-  const k = knop("todo", "To-do");
+  const k = knop("todo", "afvinken", "To-do");
   k.appendChild(h("span", { class: "tab-teller" + (n ? "" : " verborgen"), title: "Nog in te plannen" }, n ? String(n) : ""));
   return k;
 }
@@ -4788,16 +4788,25 @@ async function toonGwp(doel) {
 
 // ---------- Opbouw van de pagina ----------
 function kopbalk() {
-  const knop = (id, tekst) => h("button", { class: "tab" + (staat.weergave === id ? " actief" : ""), onclick: () => { staat.weergave = id; toon(); } }, tekst);
+  // Pc: een smalle zijbalk links met enkel iconen; met de muis erover schuift hij open als een lade en verschijnen de namen.
+  // Tablet zonder muis: dezelfde knoppen als een balk bovenaan (iconen verborgen, behalve bij thema en instellingen).
+  const inhoud = (icoon, tekst) => [h("span", { class: "tab-icoon", "aria-hidden": "true" }, ic(icoon)), h("span", { class: "tab-tekst" }, tekst)];
+  const knop = (id, icoon, tekst, klasse = "") => h("button", { class: "tab" + klasse + (staat.weergave === id ? " actief" : ""), title: tekst,
+    "aria-current": staat.weergave === id ? "page" : null, onclick: () => { staat.weergave = id; toon(); } }, ...inhoud(icoon, tekst));
+  const thema = THEMA_INFO[staat.inst.thema || "auto"];
+  const ongedaan = ongedaanKnop("tab kop-ongedaan");
+  ongedaan.append(h("span", { class: "tab-tekst" }, "Ongedaan maken"));
   return h("header", { class: "balk" },
-    h("div", { class: "merk" }, h("span", { class: "merk-icoon", "aria-hidden": "true" }, ic("koffie")), "Coffee!"),
+    h("div", { class: "merk" }, h("span", { class: "merk-icoon", "aria-hidden": "true" }, ic("koffie")), h("span", { class: "merk-tekst" }, "Coffee!")),
     staat.testtijd ? h("button", { class: "testtijd", title: "Klik om terug te keren naar de echte tijd", onclick: () => { staat.testtijd = null; toon(); } },
-      "Testtijd " + datumTekst(nu(), { weekday: "short", day: "numeric", month: "short" }) + " " + W.tijdTekst(W.minutenVan(nu())) + " ✕") : null,
-    ongedaanKnop("tab kop-ongedaan"),
-    h("nav", {}, knop("nu", "Nu"), knop("week", "Week"), todoTab(knop), knop("huiswerk", "Huiswerk"), knop("stempels", "Stempels"), knop("evaluatie", "Evaluatie"), knop("doelen", "Doelen"), knop("gwp", "GWP"),
-      h("button", { class: "tab thema-knop", title: THEMA_INFO[staat.inst.thema || "auto"][1] + " (klik om te wisselen)",
-        "aria-label": THEMA_INFO[staat.inst.thema || "auto"][1], onclick: volgendThema }, ic(THEMA_INFO[staat.inst.thema || "auto"][0])),
-      knop("instellingen", ic("tandwiel", "Instellingen")))
+      h("span", { class: "tab-icoon", "aria-hidden": "true" }, ic("klok")),
+      h("span", { class: "tab-tekst" }, "Testtijd " + datumTekst(nu(), { weekday: "short", day: "numeric", month: "short" }) + " " + W.tijdTekst(W.minutenVan(nu())) + " ✕")) : null,
+    ongedaan,
+    h("nav", { "aria-label": "Hoofdmenu" }, knop("nu", "koffie", "Nu"), knop("week", "kalender", "Week"), todoTab(knop), knop("huiswerk", "klembord", "Huiswerk"),
+      knop("stempels", "snoep", "Stempels"), knop("evaluatie", "grafiek", "Evaluatie"), knop("doelen", "doel", "Doelen"), knop("gwp", "mappen", "GWP"),
+      h("span", { class: "nav-vulling", "aria-hidden": "true" }),
+      h("button", { class: "tab thema-knop alleen-icoon", title: thema[1] + " (klik om te wisselen)", "aria-label": thema[1], onclick: volgendThema }, ...inhoud(thema[0], thema[2])),
+      knop("instellingen", "tandwiel", "Instellingen", " alleen-icoon"))
   );
 }
 

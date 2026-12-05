@@ -141,6 +141,9 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   (❗ rood en 🟢 groen: zo weet Coffee! wat rood/groen wordt in het Doc – niet vervangen). ✓ ★ ⚠ ✕ blijven tekst.
 - **Nooit kleur alleen:** altijd kleur + icoon/letter + getal (ook in het donkere thema).
 - Respecteer "minder beweging" (prefers-reduced-motion).
+- **Pc met muis (> 700 px, hover + fijne aanwijzer): zijbalk links** (dec. 2026, keuze Joppe): smalle strook (64 px) met enkel
+  iconen; muis erover (of Tab) → schuift open als een lade (232 px) over de pagina en de namen verschijnen (zoals verticale
+  tabbladen in Chrome). Elke knop in `kopbalk()` = `.tab-icoon` + `.tab-tekst`. Tablet zonder muis: gewone balk bovenaan.
 - Gsm (≤ 700 px): menu onderaan (☕ Nu, 🗓️ Week, ✅ To-do, ☰ Meer). Pc (≥ 1100 px): Nu in twee
   kolommen, weekoverzicht in 5 kolommen, **compact zodat een volle dag zonder scrollen past** (± 1536×700):
   links uur boven vak, rechts het lesonderwerp in max. 2 regels, pauzes als dunne regeltjes.

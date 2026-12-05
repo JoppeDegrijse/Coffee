@@ -227,6 +227,11 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   (zachte landing en middagpauze blijven; waarschuwing als er lessen met inhoud verdwijnen; niet ongedaan te maken).
   Een dagtitel met zo'n tweede regel in het Doc = vrije dag, ook zonder kalender-item (`staat.docDagen`). Vervallen lessen tellen niet mee voor vorige les,
   GWP en zoeken; vakantieweken niet voor huiswerk.
+- **Bewerkvenster: lade en materiaal (dec. 2026, keuze Joppe):** het rechterpaneel (Vorige les / Zoeken) is een lade: knop › / ‹
+  rechtsboven, dicht = smalle strook en het formulier neemt de volle breedte (`inst.bewerkPaneelDicht`, per toestel). Het
+  tabblad Voorbeeld is weg. **Materiaal** is ook een `opmaakVak` (`metOpmaak: false`: enkel Opsomming + Drive, geen B/I/U, want
+  vet in materiaal wordt niet ingelezen): een geplakte link of Drive-bestand verschijnt meteen als knopje (`link-stuk`);
+  achter de schermen blijft het `[naam](url)`.
 - **Leesvenster (les groot bekijken):** pijltjes ← → (ook met de pijltoetsen) naar de vorige/volgende les in volgorde:
   in Week over de hele week, in Nu over de dag. Pauzes, blokken en vervallen uren worden overgeslagen (`openLesVenster(rij, datum, reeks)`).
 - **Volgende schooldag** (in Nu): een speciale dag telt als schooldag en toont zijn tegel (bv. "Sinterklaas · voormiddag").

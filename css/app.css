@@ -1334,3 +1334,30 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
   :root[data-stijl="regenboog"] .balk { border-bottom: 0; border-right: 1px solid var(--lijn); }
   :root[data-stijl="regenboog"] .balk:hover, :root[data-stijl="regenboog"] .balk:has(:focus-visible) { box-shadow: 8px 0 28px rgba(0, 0, 0, .08); }
 }
+
+/* ---------- Lesuur bewerken: paneel "Vorige les / Zoeken" als lade (dec. 2026, keuze Joppe) ----------
+   Dicht: een smalle strook rechts; het formulier (doelen, verloop …) krijgt de vrijgekomen plaats. */
+.bewerker { grid-template-columns: minmax(0, 1fr) 48%; transition: grid-template-columns .28s cubic-bezier(.23, 1, .32, 1); }
+.bewerker.paneel-dicht { grid-template-columns: minmax(0, 1fr) 44px; }
+.rechts { position: relative; }
+.paneel-tabs { align-items: center; }
+.lade-knop { margin-left: auto; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--lijn); background: var(--oppervlak); color: var(--tekst);
+  font: inherit; font-size: 1.3rem; line-height: 1; cursor: pointer; display: grid; place-items: center; flex: none; }
+@media (hover: hover) { .lade-knop:hover { background: var(--oppervlak-2); } }
+.lade-strook { display: none; }
+.rechts.dicht .paneel-tab, .rechts.dicht .paneel-inhoud { display: none; }
+.rechts.dicht .paneel-tabs { border-bottom: 0; justify-content: center; }
+.rechts.dicht .lade-knop { margin: 0 auto; }
+.rechts.dicht .lade-strook { display: flex; justify-content: center; width: 100%; min-height: 220px; margin-top: 8px; padding: 12px 0;
+  border: 1px dashed var(--lijn); border-radius: 12px; background: none; color: var(--tekst-zacht); font: inherit; font-size: .85rem; cursor: pointer; }
+.rechts.dicht .lade-strook span { writing-mode: vertical-rl; }
+@media (hover: hover) { .rechts.dicht .lade-strook:hover { background: var(--oppervlak); color: var(--tekst); } }
+@media (max-width: 900px) {
+  .bewerker, .bewerker.paneel-dicht { grid-template-columns: 1fr; }
+  .rechts.dicht .paneel-tab { display: inline-block; }
+  .rechts.dicht .paneel-tabs { justify-content: flex-start; border-bottom: 1px solid var(--lijn); }
+  .rechts.dicht .lade-knop { margin-left: auto; margin-right: 0; }
+  .rechts.dicht .lade-strook { display: none; }
+}
+.opmaakvak.materiaalvak { min-height: 64px; }
+.werkbalk > .opmaakbalk { display: contents; }

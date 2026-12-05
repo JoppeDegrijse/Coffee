@@ -3891,9 +3891,9 @@ const mdLink = (f) => "[" + f.name.replace(/[\[\]]/g, "") + "](" + f.webViewLink
 // "• iets" (opsomming, niveaus met 4 spaties), "Inl"/"Kern"/"Slot" (vaste kopjes), [tekst](url) en <b>/<i>/<u>.
 // Inl, Kern en Slot krijgen altijd hun vaste opmaak: de knoppen werken daar niet. Plakken neemt enkel de tekst over.
 const PLAK_OPSOMMING = /^([ \t ]*)([•◦▪●○■·∙‣⁃\-–*o§➢►✓]|\d{1,2}[.)])[ \t ]+/;
-function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart }) {
+function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart, label = "Verloop", metOpmaak = true }) {
   const vak = h("div", { class: "opmaakvak", contenteditable: "true", role: "textbox", "aria-multiline": "true", spellcheck: "true",
-    "aria-label": "Verloop", "data-plaats": plaatshouder || "" });
+    "aria-label": label, "data-plaats": plaatshouder || "" });
   try { document.execCommand("defaultParagraphSeparator", false, "div"); document.execCommand("styleWithCSS", false, false); } catch (e) { /* oudere browser */ }
 
   // --- van tekst naar regels op het scherm ---
@@ -4013,7 +4013,7 @@ function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart }) {
     if (e.isComposing) return;
     const r = huidigeRegel(); if (!r) return;
     const mod = e.ctrlKey || e.metaKey;
-    if (mod && !e.altKey && ["b", "i", "u"].includes(e.key.toLowerCase())) { e.preventDefault(); opmaak({ b: "bold", i: "italic", u: "underline" }[e.key.toLowerCase()]); return; }
+    if (mod && !e.altKey && ["b", "i", "u"].includes(e.key.toLowerCase())) { e.preventDefault(); if (metOpmaak) opmaak({ b: "bold", i: "italic", u: "underline" }[e.key.toLowerCase()]); return; }
     if (mod || e.altKey) return;
     if (e.key === "Enter") {
       e.preventDefault();
@@ -4159,11 +4159,12 @@ function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart }) {
     kO.disabled = vast;
   };
   document.addEventListener("selectionchange", werkStaat);
-  const balk = h("div", { class: "werkbalk opmaakbalk", role: "toolbar", "aria-label": "Opmaak van het verloop" }, kB, kI, kU, kO);
+  const balk = h("div", { class: "werkbalk opmaakbalk", role: "toolbar", "aria-label": "Opmaak van " + label.toLowerCase() }, metOpmaak ? [kB, kI, kU] : [], kO);
 
   Object.defineProperty(vak, "value", { get: lees, set: zet });
   vak.groei = () => {};
   vak.werkbalk = balk;
+  vak.voegLinkIn = (url, naam) => { vak.focus(); const sel = getSelection(); if (!sel.rangeCount || !vak.contains(sel.anchorNode)) cursorAanEinde(vak.lastElementChild); voegLinkIn(url, naam); };
   zet(waarde);
   return vak;
 }
@@ -4171,16 +4172,14 @@ function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart }) {
 function openBewerker(rij) {
   const origineel = B.rijNaarVelden(rij);
   const v = { ...origineel };
-  const voorbeeld = h("div", { class: "voorbeeld" });
   const melding = h("div", { class: "melding" });
   const zeg = (soort, ...inhoud) => { melding.className = "melding " + soort; melding.replaceChildren(...inhoud); };
-  const ververs = () => voorbeeld.replaceChildren(lesKaart(B.voorbeeldRij(v, rij), { voorbeeld: true }));
 
   const vakVeld = h("input", { type: "text", list: "vakkenlijst", value: v.vak });
   let vakTimer = null;
-  vakVeld.addEventListener("input", () => { v.vak = vakVeld.value; ververs(); clearTimeout(vakTimer); vakTimer = setTimeout(() => { toonVorige(0); toonVorigeNotitie(); }, 400); });
+  vakVeld.addEventListener("input", () => { v.vak = vakVeld.value; clearTimeout(vakTimer); vakTimer = setTimeout(() => { toonVorige(0); toonVorigeNotitie(); }, 400); });
   const onderwerpVeld = h("input", { type: "text", value: v.onderwerp, placeholder: "bv. VLL kern 7 dag 15: herhaling" });
-  onderwerpVeld.addEventListener("input", (e) => { if (maakPijlen(onderwerpVeld, e)) return; v.onderwerp = onderwerpVeld.value; ververs(); });
+  onderwerpVeld.addEventListener("input", (e) => { if (maakPijlen(onderwerpVeld, e)) return; v.onderwerp = onderwerpVeld.value; });
 
   // Een geplakte link wordt een knop; bij een Drive-link zoekt Coffee! de bestandsnaam op
   const plakLink = (el) => el.addEventListener("paste", async (e) => {
@@ -4199,7 +4198,7 @@ function openBewerker(rij) {
     groeiMee(el);
     el.addEventListener("input", (e) => {
       if (maakPijlen(el, e)) return;
-      v[naam] = el.value; ververs();
+      v[naam] = el.value;
       // @ typen = Drive-bestand koppelen
       const pos = el.selectionStart;
       if (e.inputType === "insertText" && e.data === "@" && (pos === 1 || /\s/.test(el.value[pos - 2] || " "))) {
@@ -4210,9 +4209,13 @@ function openBewerker(rij) {
   };
   const doelenVeld = tekstvak("doelen", 2, "Ik kan …  (één doel per lijn)");
   const verloopVeld = opmaakVak({ waarde: v.verloop, plaatshouder: "Inl, Kern, Slot …",
-    bijInvoer: () => { v.verloop = verloopVeld.value; ververs(); },
+    bijInvoer: () => { v.verloop = verloopVeld.value; },
     bijApenstaart: (kies) => openDriveZoeker(f => kies({ url: f.webViewLink, webViewLink: f.webViewLink, name: f.name })) });
-  const materiaalVeld = tekstvak("materiaal", 2, "• werkbundel\n• @ om een Drive-bestand te koppelen");
+  // Materiaal: zelfde soort vak als het verloop, zodat een link meteen een knopje (met naam) wordt in plaats van [naam](https://…)
+  const materiaalVeld = opmaakVak({ waarde: v.materiaal, plaatshouder: "bv. werkbundel – plak een link of typ @ voor een Drive-bestand", label: "Materiaal", metOpmaak: false,
+    bijInvoer: () => { v.materiaal = materiaalVeld.value; },
+    bijApenstaart: (kies) => openDriveZoeker(f => kies({ url: f.webViewLink, webViewLink: f.webViewLink, name: f.name })) });
+  materiaalVeld.classList.add("materiaalvak");
 
   // ----- Extra: herinneringen (rood) en therapieën/afwezigheden (groen) -----
   // Elk één regel; ze blijven in v.herinnering en v.therapie (één per lijn), dus het terugschrijven blijft hetzelfde.
@@ -4225,7 +4228,7 @@ function openBewerker(rij) {
   const extraLijst = h("div", { class: "extra-lijst" });
   const schrijfExtra = () => {
     for (const soort of ["herinnering", "therapie"]) v[soort] = extraItems.filter(i => i.soort === soort && i.tekst.trim()).map(i => i.tekst.trim()).join("\n");
-    ververs();
+   
   };
   const toonExtra = (focus) => {
     const volgorde = extraItems.filter(i => i.soort === "herinnering").concat(extraItems.filter(i => i.soort === "therapie"));
@@ -4276,9 +4279,6 @@ function openBewerker(rij) {
   toonVorigeNotitie();
 
   const knop = (tekst, titel, actie) => h("button", { type: "button", class: "knop klein secundair", title: titel, onclick: actie }, tekst);
-  const werkbalk = (el, extra) => h("div", { class: "werkbalk" },
-    extra || [],
-    knop([ic("paperclip"), "Drive"], "Drive-bestand koppelen (of typ @)", () => openDriveZoeker(f => voegInBijCursor(el, mdLink(f)))));
 
   const opslaanKnop = h("button", { class: "knop" }, "Opslaan in Google Docs");
   let wegGooienGevraagd = false;
@@ -4329,27 +4329,42 @@ function openBewerker(rij) {
         if (rij.materiaalIdem) v.materiaal = bv.materiaal;
         onderwerpVeld.value = v.onderwerp; doelenVeld.value = v.doelen; verloopVeld.value = v.verloop; materiaalVeld.value = v.materiaal;
         [doelenVeld, verloopVeld, materiaalVeld].forEach(x => x.groei());
-        ververs(); idemBalk.remove();
+        idemBalk.remove();
       } }, "↺ Inhoud van " + wanneer + " overnemen"));
   }
 
-  // ----- Rechterkolom: vorige les van hetzelfde vak | voorbeeld -----
+  // ----- Rechterkolom (lade): vorige les van hetzelfde vak | zoeken -----
   const vorigePaneel = h("div", { class: "vorige-paneel" });
   const tabVorige = h("button", { type: "button", class: "paneel-tab actief" }, "Vorige les");
   const tabZoeken = h("button", { type: "button", class: "paneel-tab", title: "Zoek in lessen die je al gaf om ze over te nemen" }, ic("zoeken"), "Zoeken");
-  const tabVoorbeeld = h("button", { type: "button", class: "paneel-tab" }, "Voorbeeld");
   const zoekPaneel = h("div", { class: "vorige-paneel zoek-paneel" });
   const toonPaneel = (welk) => {
-    tabVorige.classList.toggle("actief", welk === "vorige"); tabZoeken.classList.toggle("actief", welk === "zoeken"); tabVoorbeeld.classList.toggle("actief", welk === "voorbeeld");
-    vorigePaneel.classList.toggle("verborgen", welk !== "vorige"); zoekPaneel.classList.toggle("verborgen", welk !== "zoeken"); voorbeeld.classList.toggle("verborgen", welk !== "voorbeeld");
+    tabVorige.classList.toggle("actief", welk === "vorige"); tabZoeken.classList.toggle("actief", welk === "zoeken");
+    vorigePaneel.classList.toggle("verborgen", welk !== "vorige"); zoekPaneel.classList.toggle("verborgen", welk !== "zoeken");
+    if (paneelDicht()) zetPaneel(false);
     if (welk === "zoeken") setTimeout(() => zoekVeld.focus(), 0);
   };
   tabVorige.addEventListener("click", () => toonPaneel("vorige"));
   tabZoeken.addEventListener("click", () => toonPaneel("zoeken"));
-  tabVoorbeeld.addEventListener("click", () => toonPaneel("voorbeeld"));
-  const rechts = h("div", { class: "rechts" }, h("div", { class: "paneel-tabs", role: "tablist" }, tabVorige, tabZoeken, tabVoorbeeld), vorigePaneel, zoekPaneel, voorbeeld);
+  // Het paneel schuift als een lade open en dicht; dicht = het formulier krijgt de volle breedte (onthouden per toestel)
+  const paneelDicht = () => !!staat.inst.bewerkPaneelDicht;
+  const ladeKnop = h("button", { type: "button", class: "lade-knop", "aria-controls": "bewerk-paneel" });
+  const zetPaneel = (dicht) => {
+    staat.inst.bewerkPaneelDicht = dicht; bewaarInstellingen();
+    rechts.classList.toggle("dicht", dicht); bewerker.classList.toggle("paneel-dicht", dicht);
+    ladeKnop.setAttribute("aria-expanded", dicht ? "false" : "true");
+    ladeKnop.title = dicht ? "Vorige les en zoeken tonen" : "Vorige les en zoeken verbergen (meer plaats om te schrijven)";
+    ladeKnop.setAttribute("aria-label", ladeKnop.title);
+    ladeKnop.replaceChildren(h("span", { class: "lade-pijl", "aria-hidden": "true" }, dicht ? "‹" : "›"));
+  };
+  ladeKnop.addEventListener("click", () => zetPaneel(!paneelDicht()));
+  const ladeStrook = h("button", { type: "button", class: "lade-strook", tabindex: "-1", "aria-hidden": "true", onclick: () => zetPaneel(false) },
+    h("span", {}, "Vorige les · Zoeken"));
+  const rechts = h("div", { class: "rechts", id: "bewerk-paneel" },
+    h("div", { class: "paneel-tabs", role: "tablist" }, tabVorige, tabZoeken, ladeKnop), ladeStrook,
+    h("div", { class: "paneel-inhoud" }, vorigePaneel, zoekPaneel));
 
-  const zetVeld = (naam, waarde, veld) => { v[naam] = waarde; veld.value = waarde; if (veld.groei) veld.groei(); ververs(); };
+  const zetVeld = (naam, waarde, veld) => { v[naam] = waarde; veld.value = waarde; if (veld.groei) veld.groei(); };
   // Knoppen om (delen van) een andere les over te nemen in deze les
   const overneemKnoppen = (bv, extra = {}) => {
     const alles = () => {
@@ -4454,22 +4469,27 @@ function openBewerker(rij) {
     vorigeNotitieVak,
     h("div", { class: "veld" }, h("label", {}, "Doelen"), doelenVeld),
     h("div", { class: "veld" }, h("label", { onclick: () => verloopVeld.focus() }, "Verloop"), verloopVeld.werkbalk, verloopVeld),
-    h("div", { class: "veld" }, h("label", {}, "Materiaal"), werkbalk(materiaalVeld), materiaalVeld),
+    h("div", { class: "veld" }, h("label", { onclick: () => materiaalVeld.focus() }, "Materiaal"),
+      h("div", { class: "werkbalk" }, materiaalVeld.werkbalk,
+        knop([ic("paperclip"), "Drive"], "Drive-bestand koppelen (of typ @)", () => openDriveZoeker(f => materiaalVeld.voegLinkIn(f.webViewLink, f.name)))),
+      materiaalVeld),
     h("div", { class: "veld extra-veld" }, h("div", { class: "extra-kop" }, extraKnop,
         h("span", { class: "klein" }, "Herinneringen en therapieën (onderaan in je agenda)")), extraMenu, extraLijst),
     toonNotitieVeld ? h("div", { class: "veld" }, h("label", {}, ic("notitie"), "Notitie voor de volgende les ", h("span", { class: "klein" }, "(enkel in Coffee!)")), notitieVeld) : null,
     h("p", { class: "klein" }, "Tip: typ - en een spatie voor een opsomming, Tab om in te springen, Ctrl+B / I / U voor vet, cursief en onderlijnd, @ om een Drive-bestand te koppelen, --> voor →.")
   );
 
+  const bewerker = h("div", { class: "bewerker" }, formulier, rechts);
+  zetPaneel(paneelDicht());
   const venster = sluitbaarVenster([
     h("header", { class: "venster-kop" },
       h("div", {}, h("h2", {}, "Lesuur bewerken"), h("div", { class: "klein" }, datumTekstDag + ", " + rij.uur)),
       h("div", { class: "knoppen" }, annuleerKnop, opslaanKnop)),
     melding, idemBalk,
-    h("div", { class: "bewerker" }, formulier, rechts)
+    bewerker
   ]);
   venster.element.terug = probeerSluiten; // terugknop: zelfde als Annuleren (vraagt eerst of je wijzigingen mag weggooien)
-  ververs();
+ 
   setTimeout(() => onderwerpVeld.focus(), 0);
 }
 

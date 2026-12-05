@@ -1361,3 +1361,4 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
 }
 .opmaakvak.materiaalvak { min-height: 64px; }
 .werkbalk > .opmaakbalk { display: contents; }
+.opmaakvak.materiaalvak.leeg::before { left: 34px; }

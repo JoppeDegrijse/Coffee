@@ -3891,7 +3891,7 @@ const mdLink = (f) => "[" + f.name.replace(/[\[\]]/g, "") + "](" + f.webViewLink
 // "• iets" (opsomming, niveaus met 4 spaties), "Inl"/"Kern"/"Slot" (vaste kopjes), [tekst](url) en <b>/<i>/<u>.
 // Inl, Kern en Slot krijgen altijd hun vaste opmaak: de knoppen werken daar niet. Plakken neemt enkel de tekst over.
 const PLAK_OPSOMMING = /^([ \t ]*)([•◦▪●○■·∙‣⁃\-–*o§➢►✓]|\d{1,2}[.)])[ \t ]+/;
-function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart, label = "Verloop", metOpmaak = true }) {
+function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart, label = "Verloop", metOpmaak = true, altijdOpsomming = false }) {
   const vak = h("div", { class: "opmaakvak", contenteditable: "true", role: "textbox", "aria-multiline": "true", spellcheck: "true",
     "aria-label": label, "data-plaats": plaatshouder || "" });
   try { document.execCommand("defaultParagraphSeparator", false, "div"); document.execCommand("styleWithCSS", false, false); } catch (e) { /* oudere browser */ }
@@ -3969,6 +3969,7 @@ function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart, label = "Ve
   };
   // Inl/Kern/Slot herkennen; daar mag geen eigen opmaak staan
   const markeer = () => {
+    if (altijdOpsomming) for (const r of vak.children) if (r.dataset.niveau == null) r.dataset.niveau = "0";
     for (const r of vak.children) {
       const fase = r.dataset.niveau == null && B.isFase(r.textContent);
       r.classList.toggle("fase", fase);
@@ -3977,7 +3978,7 @@ function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart, label = "Ve
         const sel = getSelection(); if (sel.rangeCount && r.contains(sel.anchorNode)) { const rg = document.createRange(); rg.selectNodeContents(r); rg.collapse(false); sel.removeAllRanges(); sel.addRange(rg); }
       }
     }
-    vak.classList.toggle("leeg", !vak.textContent.trim() && vak.children.length <= 1 && !vak.querySelector("[data-niveau]"));
+    vak.classList.toggle("leeg", !vak.textContent.trim() && vak.children.length <= 1 && !vak.querySelector(".link-stuk") && (altijdOpsomming || !vak.querySelector("[data-niveau]")));
   };
 
   // --- hulpjes voor de cursor ---
@@ -3993,7 +3994,7 @@ function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart, label = "Ve
   const tekstVoorCursor = (r) => { const s = getSelection(); const rg = document.createRange(); rg.selectNodeContents(r); rg.setEnd(s.getRangeAt(0).startContainer, s.getRangeAt(0).startOffset); return rg.toString(); };
   const cursorAanEinde = (r) => { const rg = document.createRange(); rg.selectNodeContents(r); rg.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(rg); };
   const cursorAanBegin = (r) => { const rg = document.createRange(); rg.selectNodeContents(r); rg.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(rg); };
-  const zetNiveauR = (r, n) => { if (n < 0) delete r.dataset.niveau; else r.dataset.niveau = String(Math.min(2, n)); };
+  const zetNiveauR = (r, n) => { if (altijdOpsomming) n = Math.max(0, n); if (n < 0) delete r.dataset.niveau; else r.dataset.niveau = String(Math.min(2, n)); };
   const gewijzigd = () => { markeer(); bijInvoer(); };
 
   // nieuwe regel na de cursor; de rest van de regel gaat mee
@@ -4019,6 +4020,7 @@ function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart, label = "Ve
       e.preventDefault();
       const leeg = !r.textContent.trim() && !r.querySelector(".link-stuk");
       if (r.dataset.niveau != null && leeg && !e.shiftKey) {        // lege opsomming: niveau terug of stoppen
+        if (altijdOpsomming && r.dataset.niveau === "0") return;   // materiaal: altijd een opsomming, lege regel = niets doen
         zetNiveauR(r, Number(r.dataset.niveau) - 1); gewijzigd(); return;
       }
       const nieuw = splits(r);
@@ -4032,7 +4034,7 @@ function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart, label = "Ve
       for (const x of gekozenRegels()) if (x.dataset.niveau != null) zetNiveauR(x, Number(x.dataset.niveau) + (e.shiftKey ? -1 : 1));
       gewijzigd(); return;
     }
-    if (e.key === "Backspace" && r.dataset.niveau != null && getSelection().isCollapsed && tekstVoorCursor(r) === "") {
+    if (e.key === "Backspace" && r.dataset.niveau != null && !(altijdOpsomming && r.dataset.niveau === "0") && getSelection().isCollapsed && tekstVoorCursor(r) === "") {
       e.preventDefault(); zetNiveauR(r, Number(r.dataset.niveau) - 1); gewijzigd();
     }
   });
@@ -4159,7 +4161,7 @@ function opmaakVak({ waarde, plaatshouder, bijInvoer, bijApenstaart, label = "Ve
     kO.disabled = vast;
   };
   document.addEventListener("selectionchange", werkStaat);
-  const balk = h("div", { class: "werkbalk opmaakbalk", role: "toolbar", "aria-label": "Opmaak van " + label.toLowerCase() }, metOpmaak ? [kB, kI, kU] : [], kO);
+  const balk = h("div", { class: "werkbalk opmaakbalk", role: "toolbar", "aria-label": "Opmaak van " + label.toLowerCase() }, metOpmaak ? [kB, kI, kU] : [], altijdOpsomming ? [] : kO);
 
   Object.defineProperty(vak, "value", { get: lees, set: zet });
   vak.groei = () => {};
@@ -4212,7 +4214,7 @@ function openBewerker(rij) {
     bijInvoer: () => { v.verloop = verloopVeld.value; },
     bijApenstaart: (kies) => openDriveZoeker(f => kies({ url: f.webViewLink, webViewLink: f.webViewLink, name: f.name })) });
   // Materiaal: zelfde soort vak als het verloop, zodat een link meteen een knopje (met naam) wordt in plaats van [naam](https://…)
-  const materiaalVeld = opmaakVak({ waarde: v.materiaal, plaatshouder: "bv. werkbundel – plak een link of typ @ voor een Drive-bestand", label: "Materiaal", metOpmaak: false,
+  const materiaalVeld = opmaakVak({ waarde: v.materiaal, plaatshouder: "bv. werkbundel – plak een link of typ @ voor een Drive-bestand", label: "Materiaal", metOpmaak: false, altijdOpsomming: true,
     bijInvoer: () => { v.materiaal = materiaalVeld.value; },
     bijApenstaart: (kies) => openDriveZoeker(f => kies({ url: f.webViewLink, webViewLink: f.webViewLink, name: f.name })) });
   materiaalVeld.classList.add("materiaalvak");

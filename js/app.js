@@ -4343,7 +4343,6 @@ function openBewerker(rij) {
   const toonPaneel = (welk) => {
     tabVorige.classList.toggle("actief", welk === "vorige"); tabZoeken.classList.toggle("actief", welk === "zoeken");
     vorigePaneel.classList.toggle("verborgen", welk !== "vorige"); zoekPaneel.classList.toggle("verborgen", welk !== "zoeken");
-    if (paneelDicht()) zetPaneel(false);
     if (welk === "zoeken") setTimeout(() => zoekVeld.focus(), 0);
   };
   tabVorige.addEventListener("click", () => toonPaneel("vorige"));

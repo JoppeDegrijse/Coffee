@@ -1283,7 +1283,8 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
    Dicht: een smalle strook met enkel iconen. Muis erover (of met Tab erin): de lade schuift open over de pagina
    en de namen verschijnen. De pagina zelf verschuift niet. */
 @media (min-width: 701px) and (hover: hover) and (pointer: fine) {
-  :root { --zijbalk: 64px; --zijbalk-open: 232px; }
+  /* --lade-wacht: zo lang moet de muis op de strook blijven voor de lade opent (keuze Joppe: tijd om snel een icoon aan te klikken) */
+  :root { --zijbalk: 64px; --zijbalk-open: 232px; --lade-wacht: .6s; }
   #app:has(> .balk) { padding-left: var(--zijbalk); }
   .balk {
     position: fixed; top: 0; left: 0; bottom: 0; z-index: 45; width: var(--zijbalk);
@@ -1291,12 +1292,12 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
     padding: 14px 10px; padding-top: max(14px, env(safe-area-inset-top));
     border-bottom: 0; border-right: 1px solid rgba(255, 255, 255, .06);
     overflow-x: hidden; overflow-y: auto; scrollbar-width: none;
-    transition: width .22s cubic-bezier(.23, 1, .32, 1) .12s, box-shadow .22s .12s;
+    transition: width .22s cubic-bezier(.23, 1, .32, 1) var(--lade-wacht), box-shadow .22s var(--lade-wacht);
   }
   .balk::-webkit-scrollbar { display: none; }
-  .balk:hover, .balk:focus-within { width: var(--zijbalk-open); box-shadow: 8px 0 32px rgba(0, 0, 0, .18); }
+  .balk:hover, .balk:has(:focus-visible) { width: var(--zijbalk-open); box-shadow: 8px 0 32px rgba(0, 0, 0, .18); }
   /* dichtgaan zonder wachten */
-  .balk:not(:hover):not(:focus-within) { transition-delay: 0s; }
+  .balk:not(:hover):not(:has(:focus-visible)) { transition-delay: 0s; }
   .balk nav { margin: 0; flex: 1; flex-direction: column; align-items: stretch; gap: 2px; }
   .nav-vulling { display: block; flex: 1; min-height: 12px; }
 
@@ -1308,7 +1309,7 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
   .tab-icoon { display: inline-flex; flex: none; width: 20px; justify-content: center; }
   .tab-icoon .ic, .kop-ongedaan > .ic, .tab > .ic { width: 1.3rem; height: 1.3rem; margin: 0; vertical-align: middle; }
   .tab-tekst, .merk-tekst { opacity: 0; transition: opacity .15s; }
-  .balk:hover .tab-tekst, .balk:hover .merk-tekst, .balk:focus-within .tab-tekst, .balk:focus-within .merk-tekst { opacity: 1; transition-delay: .16s; }
+  .balk:hover .tab-tekst, .balk:hover .merk-tekst, .balk:has(:focus-visible) .tab-tekst, .balk:has(:focus-visible) .merk-tekst { opacity: 1; transition-delay: calc(var(--lade-wacht) + .04s); }
   .tab.alleen-icoon .tab-tekst, .kop-ongedaan .tab-tekst { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 
   .thema-knop { margin: 0; font-size: .98rem; }
@@ -1330,5 +1331,5 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
 :root[data-stijl="regenboog"] .balk { border-right-color: var(--lijn); }
 @media (min-width: 701px) and (hover: hover) and (pointer: fine) {
   :root[data-stijl="regenboog"] .balk { border-bottom: 0; border-right: 1px solid var(--lijn); }
-  :root[data-stijl="regenboog"] .balk:hover, :root[data-stijl="regenboog"] .balk:focus-within { box-shadow: 8px 0 28px rgba(0, 0, 0, .08); }
+  :root[data-stijl="regenboog"] .balk:hover, :root[data-stijl="regenboog"] .balk:has(:focus-visible) { box-shadow: 8px 0 28px rgba(0, 0, 0, .08); }
 }

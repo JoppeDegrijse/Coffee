@@ -4345,8 +4345,9 @@ function openBewerker(rij) {
     vorigePaneel.classList.toggle("verborgen", welk !== "vorige"); zoekPaneel.classList.toggle("verborgen", welk !== "zoeken");
     if (welk === "zoeken") setTimeout(() => zoekVeld.focus(), 0);
   };
-  tabVorige.addEventListener("click", () => toonPaneel("vorige"));
-  tabZoeken.addEventListener("click", () => toonPaneel("zoeken"));
+  // op een smal scherm blijven de tabbladen zichtbaar als de lade dicht is: een klik schuift hem dan open
+  tabVorige.addEventListener("click", () => { if (paneelDicht()) zetPaneel(false); toonPaneel("vorige"); });
+  tabZoeken.addEventListener("click", () => { if (paneelDicht()) zetPaneel(false); toonPaneel("zoeken"); });
   // Het paneel schuift als een lade open en dicht; dicht = het formulier krijgt de volle breedte (onthouden per toestel)
   const paneelDicht = () => !!staat.inst.bewerkPaneelDicht;
   const ladeKnop = h("button", { type: "button", class: "lade-knop", "aria-controls": "bewerk-paneel" });
@@ -4359,10 +4360,12 @@ function openBewerker(rij) {
     ladeKnop.replaceChildren(h("span", { class: "lade-pijl", "aria-hidden": "true" }, dicht ? "‹" : "›"));
   };
   ladeKnop.addEventListener("click", () => zetPaneel(!paneelDicht()));
-  const ladeStrook = h("button", { type: "button", class: "lade-strook", tabindex: "-1", "aria-hidden": "true", onclick: () => zetPaneel(false) },
-    h("span", {}, "Vorige les · Zoeken"));
+  // dicht: twee aparte strookjes; een klik schuift de lade open op dat tabblad
+  const strook = (welk, tekst) => h("button", { type: "button", class: "lade-strook", title: tekst + " tonen",
+    onclick: () => { zetPaneel(false); toonPaneel(welk); } }, h("span", {}, tekst));
+  const ladeStroken = h("div", { class: "lade-stroken" }, strook("vorige", "Vorige les"), strook("zoeken", "Les zoeken"));
   const rechts = h("div", { class: "rechts", id: "bewerk-paneel" },
-    h("div", { class: "paneel-tabs", role: "tablist" }, tabVorige, tabZoeken, ladeKnop), ladeStrook,
+    h("div", { class: "paneel-tabs", role: "tablist" }, tabVorige, tabZoeken, ladeKnop), ladeStroken,
     h("div", { class: "paneel-inhoud" }, vorigePaneel, zoekPaneel));
 
   const zetVeld = (naam, waarde, veld) => { v[naam] = waarde; veld.value = waarde; if (veld.groei) veld.groei(); };

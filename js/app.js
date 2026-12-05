@@ -849,7 +849,8 @@ async function toonWeek(doel) {
   );
   const naarNu = huidigeWeek && huidigeWeek !== week
     ? h("div", { class: "naar-vandaag" }, h("button", { class: "knop klein secundair", onclick: () => { staat.weekIndex = staat.weken.indexOf(huidigeWeek); toon(); } }, "↩ Naar deze week")) : null;
-  const weekdeel = h("div", { class: "weekdeel" }, h("div", { class: "weekkop" }, navigatie, nieuweWeekKnop()), naarNu, h("p", { class: "laden" }, "Week wordt geladen…"));
+  // "Naar deze week" staat bovenaan links in de kop (naast het vergrootglas), zodat de week niet verschuift
+  const weekdeel = h("div", { class: "weekdeel" }, h("div", { class: "weekkop" }, naarNu, navigatie, nieuweWeekKnop()), h("p", { class: "laden" }, "Week wordt geladen…"));
   doel.replaceChildren(zoekbalk.element, zoekbalk.resultaten, weekdeel);
   doel.classList.add("met-zoekknop");
   zoekbalk.opZoeken = (actief) => { weekdeel.hidden = actief; };

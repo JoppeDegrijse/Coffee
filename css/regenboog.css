@@ -328,3 +328,18 @@
   :root[data-stijl="regenboog"]:not([data-thema="licht"]) .vak.tint-5,   :root[data-stijl="regenboog"]:not([data-thema="licht"]) .rij.compact .vak.tint-5 { background: var(--t5-acc); color: #1f1e1d; }
   :root[data-stijl="regenboog"]:not([data-thema="licht"]) .vak.tint-6,   :root[data-stijl="regenboog"]:not([data-thema="licht"]) .rij.compact .vak.tint-6 { background: var(--t6-acc); color: #1f1e1d; }
 }
+/* lestegels in Espresso: een lichte rand in (ongeveer) de kleur van het vaklabel */
+:root[data-stijl="regenboog"][data-thema="donker"] button.rij.compact.les.tint-1 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t1-acc) 55%, transparent); }
+:root[data-stijl="regenboog"][data-thema="donker"] button.rij.compact.les.tint-2 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t2-acc) 55%, transparent); }
+:root[data-stijl="regenboog"][data-thema="donker"] button.rij.compact.les.tint-3 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t3-acc) 55%, transparent); }
+:root[data-stijl="regenboog"][data-thema="donker"] button.rij.compact.les.tint-4 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t4-acc) 55%, transparent); }
+:root[data-stijl="regenboog"][data-thema="donker"] button.rij.compact.les.tint-5 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t5-acc) 55%, transparent); }
+:root[data-stijl="regenboog"][data-thema="donker"] button.rij.compact.les.tint-6 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t6-acc) 55%, transparent); }
+@media (prefers-color-scheme: dark) {
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) button.rij.compact.les.tint-1 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t1-acc) 55%, transparent); }
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) button.rij.compact.les.tint-2 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t2-acc) 55%, transparent); }
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) button.rij.compact.les.tint-3 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t3-acc) 55%, transparent); }
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) button.rij.compact.les.tint-4 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t4-acc) 55%, transparent); }
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) button.rij.compact.les.tint-5 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t5-acc) 55%, transparent); }
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) button.rij.compact.les.tint-6 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t6-acc) 55%, transparent); }
+}

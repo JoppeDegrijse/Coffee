@@ -792,6 +792,8 @@ mark { background: color-mix(in srgb, var(--karamel) 38%, transparent); color: i
 /* ---------- Weekoverzicht: vandaag + zoeken in alle lessen ---------- */
 .weekdag.vandaag { background: color-mix(in srgb, var(--karamel) 16%, var(--oppervlak)); outline: 2px solid var(--karamel); border-radius: var(--r-groot); padding: 10px; margin: -10px; }
 .weekdag.vandaag h3::after { content: none; }
+/* de omranding van vandaag steekt 10 px uit: ruimte bovenaan, zodat ze niet tegen de weekpijltjes botst */
+.weekraster:has(> .weekdag.vandaag) { padding-top: 12px; }
 .vandaag-label { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: var(--karamel); color: #241a15; font-size: .78rem; font-weight: 800; vertical-align: middle; }
 main.weergave-week .weekraster { gap: 22px 18px; }
 .naar-vandaag { display: flex; justify-content: center; margin: -6px 0 10px; }

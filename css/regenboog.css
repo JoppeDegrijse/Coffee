@@ -292,3 +292,39 @@
 :root[data-stijl="regenboog"] :is(.kaart.deadlines, .kaart.afspraken, .toetsvoorstellen) { border: 0; }
 :root[data-stijl="regenboog"] :is(.kaart.deadlines, .kaart.afspraken) h4 { font-family: var(--titel); font-weight: 800; font-size: 1.1rem; }
 :root[data-stijl="regenboog"] .toast-knop { border-color: currentColor; background: transparent; }
+
+/* ---------- Espresso: lichtere, heldere accenten (dec. 2026, keuze Joppe) ----------
+   Heldere pastels op het donker (perzik, mint, lavendel, aqua …): vaklabels zijn gevulde pastelchips met donkere letters,
+   de lestegels krijgen een duidelijkere zweem van hun vakkleur, de band van het huidige lesuur is fel pastel.
+   Enkel in de agenda (Nu, Week, zoeken); evaluatie en huiswerk houden hun eigen kleuren. */
+:root[data-stijl="regenboog"][data-thema="donker"] {
+  --t1-acc: #6fd0d8; --t2-acc: #f3d27e; --t3-acc: #74d6ad; --t4-acc: #aeacf6; --t5-acc: #fbb98c; --t6-acc: #f6a69c;
+  --t1-bg: color-mix(in srgb, var(--t1-acc) 20%, #262524); --t2-bg: color-mix(in srgb, var(--t2-acc) 18%, #262524);
+  --t3-bg: color-mix(in srgb, var(--t3-acc) 19%, #262524); --t4-bg: color-mix(in srgb, var(--t4-acc) 21%, #262524);
+  --t5-bg: color-mix(in srgb, var(--t5-acc) 19%, #262524); --t6-bg: color-mix(in srgb, var(--t6-acc) 20%, #262524);
+  --t1-band: var(--t1-acc); --t2-band: var(--t2-acc); --t3-band: var(--t3-acc); --t4-band: var(--t4-acc); --t5-band: var(--t5-acc); --t6-band: var(--t6-acc);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) {
+    --t1-acc: #6fd0d8; --t2-acc: #f3d27e; --t3-acc: #74d6ad; --t4-acc: #aeacf6; --t5-acc: #fbb98c; --t6-acc: #f6a69c;
+    --t1-bg: color-mix(in srgb, var(--t1-acc) 20%, #262524); --t2-bg: color-mix(in srgb, var(--t2-acc) 18%, #262524);
+    --t3-bg: color-mix(in srgb, var(--t3-acc) 19%, #262524); --t4-bg: color-mix(in srgb, var(--t4-acc) 21%, #262524);
+    --t5-bg: color-mix(in srgb, var(--t5-acc) 19%, #262524); --t6-bg: color-mix(in srgb, var(--t6-acc) 20%, #262524);
+    --t1-band: var(--t1-acc); --t2-band: var(--t2-acc); --t3-band: var(--t3-acc); --t4-band: var(--t4-acc); --t5-band: var(--t5-acc); --t6-band: var(--t6-acc);
+  }
+}
+/* vaklabels in Espresso: gevulde pastelchip met donkere letters (overal waar vakLabel staat, ook in de lestegels) */
+:root[data-stijl="regenboog"][data-thema="donker"] .vak.tint-1, :root[data-stijl="regenboog"][data-thema="donker"] .rij.compact .vak.tint-1 { background: var(--t1-acc); color: #1f1e1d; }
+:root[data-stijl="regenboog"][data-thema="donker"] .vak.tint-2, :root[data-stijl="regenboog"][data-thema="donker"] .rij.compact .vak.tint-2 { background: var(--t2-acc); color: #1f1e1d; }
+:root[data-stijl="regenboog"][data-thema="donker"] .vak.tint-3, :root[data-stijl="regenboog"][data-thema="donker"] .rij.compact .vak.tint-3 { background: var(--t3-acc); color: #1f1e1d; }
+:root[data-stijl="regenboog"][data-thema="donker"] .vak.tint-4, :root[data-stijl="regenboog"][data-thema="donker"] .rij.compact .vak.tint-4 { background: var(--t4-acc); color: #1f1e1d; }
+:root[data-stijl="regenboog"][data-thema="donker"] .vak.tint-5, :root[data-stijl="regenboog"][data-thema="donker"] .rij.compact .vak.tint-5 { background: var(--t5-acc); color: #1f1e1d; }
+:root[data-stijl="regenboog"][data-thema="donker"] .vak.tint-6, :root[data-stijl="regenboog"][data-thema="donker"] .rij.compact .vak.tint-6 { background: var(--t6-acc); color: #1f1e1d; }
+@media (prefers-color-scheme: dark) {
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) .vak.tint-1,   :root[data-stijl="regenboog"]:not([data-thema="licht"]) .rij.compact .vak.tint-1 { background: var(--t1-acc); color: #1f1e1d; }
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) .vak.tint-2,   :root[data-stijl="regenboog"]:not([data-thema="licht"]) .rij.compact .vak.tint-2 { background: var(--t2-acc); color: #1f1e1d; }
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) .vak.tint-3,   :root[data-stijl="regenboog"]:not([data-thema="licht"]) .rij.compact .vak.tint-3 { background: var(--t3-acc); color: #1f1e1d; }
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) .vak.tint-4,   :root[data-stijl="regenboog"]:not([data-thema="licht"]) .rij.compact .vak.tint-4 { background: var(--t4-acc); color: #1f1e1d; }
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) .vak.tint-5,   :root[data-stijl="regenboog"]:not([data-thema="licht"]) .rij.compact .vak.tint-5 { background: var(--t5-acc); color: #1f1e1d; }
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) .vak.tint-6,   :root[data-stijl="regenboog"]:not([data-thema="licht"]) .rij.compact .vak.tint-6 { background: var(--t6-acc); color: #1f1e1d; }
+}

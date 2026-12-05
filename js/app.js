@@ -828,13 +828,13 @@ function volgendeSchooldagKnop(n) {
 // ---------- Weergave: Week ----------
 async function toonWeek(doel) {
   if (!staat.weken.length) { doel.replaceChildren(h("p", {}, "Geen weekdocumenten gevonden.")); return; }
-  if (staat.weekIndex == null) {
-    const huidige = W.weekVoorDatum(staat.weken, nu());
-    staat.weekIndex = huidige ? staat.weken.indexOf(huidige) : staat.weken.length - 1;
-  }
-  const week = staat.weken[staat.weekIndex];
   const n = nu();
-  const huidigeWeek = W.weekVoorDatum(staat.weken, n);
+  // in het weekend telt de komende week als "deze week" (als die al bestaat)
+  const dagNr = n.getDay();
+  const huidigeWeek = (dagNr === 6 || dagNr === 0 ? W.weekVoorDatum(staat.weken, W.plusDagen(n, dagNr === 6 ? 2 : 1)) : null)
+    || W.weekVoorDatum(staat.weken, n);
+  if (staat.weekIndex == null) staat.weekIndex = huidigeWeek ? staat.weken.indexOf(huidigeWeek) : staat.weken.length - 1;
+  const week = staat.weken[staat.weekIndex];
   const zoekbalk = lessenZoekbalk();
   const navigatie = h("div", { class: "weeknav" },
     h("button", { class: "knop secundair pijl", disabled: staat.weekIndex === 0, "aria-label": "Vorige week", title: "Vorige week", onclick: () => { staat.weekIndex--; toon(); } }, "←"),
@@ -4919,8 +4919,14 @@ window.addEventListener("popstate", () => {
 });
 // vensters en het Meer-menu komen rechtstreeks in <body>: zo merkt Coffee! wanneer ze open- of dichtgaan
 new MutationObserver(() => terugBijwerken()).observe(document.body, { childList: true });
+let vorigeWeergave = null;
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 async function toon() {
   const mijnBeurt = ++bezigMetTonen;
+  // naar een ander scherm (ook met de terugknop): altijd bovenaan beginnen
+  const nieuwScherm = staat.weergave !== vorigeWeergave;
+  vorigeWeergave = staat.weergave;
+  if (nieuwScherm) window.scrollTo(0, 0);
   if (staat.docWeken) bouwWeken();
   const app = $("app");
   const inhoud = h("main", { class: "weergave-" + staat.weergave });
@@ -4939,6 +4945,7 @@ async function toon() {
     else if (staat.weergave === "doelen") toonDoelen(inhoud);
     else if (staat.weergave === "gwp") await toonGwp(inhoud);
     else await toonNu(inhoud);
+    if (nieuwScherm && mijnBeurt === bezigMetTonen) { window.scrollTo(0, 0); inhoud.querySelectorAll(".nu-rechts").forEach(el => { el.scrollTop = 0; }); }
   } catch (e) {
     if (mijnBeurt !== bezigMetTonen) return;
     toonFout(inhoud, e);

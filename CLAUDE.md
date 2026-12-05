@@ -185,6 +185,9 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   (zachte landing en middagpauze blijven; waarschuwing als er lessen met inhoud verdwijnen; niet ongedaan te maken).
   Een dagtitel met zo'n tweede regel in het Doc = vrije dag, ook zonder kalender-item (`staat.docDagen`). Vervallen lessen tellen niet mee voor vorige les,
   GWP en zoeken; vakantieweken niet voor huiswerk.
+- **Leesvenster (les groot bekijken):** pijltjes ← → (ook met de pijltoetsen) naar de vorige/volgende les in volgorde:
+  in Week over de hele week, in Nu over de dag. Pauzes, blokken en vervallen uren worden overgeslagen (`openLesVenster(rij, datum, reeks)`).
+- **Volgende schooldag** (in Nu): een speciale dag telt als schooldag en toont zijn tegel (bv. "Sinterklaas · voormiddag").
 - **Probleem melden:** driehoekje rechtsonder op elk scherm (op gsm boven het menu). Coffee! stuurt zelf niets door:
   Joppe beschrijft het probleem, Coffee! zet er technische gegevens bij (versie uit `sw.js`, scherm, thema, toestel,
   verbinding, laatste foutmeldingen; geen namen of inhoud) en **Kopiëren voor Claude** zet alles op het klembord.

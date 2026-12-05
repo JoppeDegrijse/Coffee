@@ -474,36 +474,74 @@ function blokKaart(rij, datum, opties = {}) {
 }
 
 const hoofdletter = (t) => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
-// Een les of blok groot bekijken (alleen lezen), met een knop om te bewerken
-function openLesVenster(rij, datum) {
-  const sluit = () => { venster.sluit(); document.removeEventListener("keydown", opEscape); };
-  const opEscape = (e) => { if (e.key === "Escape" && document.querySelectorAll(".venster").length === 1) sluit(); };
-  document.addEventListener("keydown", opEscape);
-  const kanBewerken = rij.soort === "les" && rij.bron && rij.week && !rij.week.extra && rij.week.bestand.mimeType === G.DOC_TYPE;
-  const kaart = rijKaart(rij, datum, { groot: true, geenBewerkKnop: true });
-  if (rij.week && rij.week.extra) kaart.prepend(h("p", { class: "klein extra-bron" }, ic("map"), "Uit " + rij.week.extra + " (enkel om te zoeken)"));
-  const nt = lesNotities(rij, datum);
-  const inhoud = kaart.querySelector(".lesinhoud");
-  if (nt && inhoud) inhoud.before(nt);
-  const dagNaam = datumTekst(datum, { weekday: "long", day: "numeric", month: "long", year: ander(datum) ? "numeric" : undefined });
-  const venster = sluitbaarVenster([
-    h("header", { class: "venster-kop" },
-      h("div", {}, h("h2", {}, rij.soort === "les" ? hoofdletter(vakVoluit(rij.vak)) || "Les" : rij.soort === "vrij" ? "Vrij" : rij.titel),
-        h("div", { class: "klein" }, dagNaam.charAt(0).toUpperCase() + dagNaam.slice(1) + ", " + rij.uur)),
-      h("div", { class: "knoppen" },
-        h("button", { class: "knop secundair", onclick: sluit }, "Sluiten"),
-        kanBewerken ? h("button", { class: "knop", onclick: () => { sluit(); openBewerker(rij); } }, ic("potlood"), "Bewerken") : null)),
-    kaart
-  ], { lezen: true });
+// Een les of blok groot bekijken (alleen lezen), met een knop om te bewerken.
+// reeks = de uren in volgorde (bv. de hele week): dan kun je met de pijltjes (of ← →) naar de vorige/volgende les.
+function openLesVenster(rij, datum, reeks) {
+  reeks = reeks || [];
+  const sluit = () => { venster.sluit(); document.removeEventListener("keydown", opToets); };
+  const naast = (stap) => {
+    const i = reeks.findIndex(x => x.rij === rij);
+    if (i < 0) return null;
+    for (let j = i + stap; j >= 0 && j < reeks.length; j += stap) if (reeks[j].rij.soort === "les") return reeks[j];
+    return null;
+  };
+  const ga = (x) => { if (!x) return; rij = x.rij; datum = x.datum; teken(); };
+  const opToets = (e) => {
+    if (document.querySelectorAll(".venster").length !== 1) return;
+    if (e.key === "Escape") sluit();
+    else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")) {
+      const x = naast(e.key === "ArrowLeft" ? -1 : 1);
+      if (x) { e.preventDefault(); ga(x); }
+    }
+  };
+  document.addEventListener("keydown", opToets);
+  const pijlKnop = (x, stap) => {
+    const wat = stap < 0 ? "Vorige les" : "Volgende les";
+    const uitleg = x ? wat + ": " + (vakVoluit(x.rij.vak) || "les") + ", " + datumTekst(x.datum, { weekday: "short", day: "numeric", month: "short" }) + " " + W.tijdTekst(x.rij.start) : "Geen " + wat.toLowerCase();
+    return h("button", { type: "button", class: "knop secundair pijl", disabled: !x, title: uitleg, "aria-label": uitleg, onclick: () => ga(x) }, stap < 0 ? "←" : "→");
+  };
+  const inhoudVoor = () => {
+    const kanBewerken = rij.soort === "les" && rij.bron && rij.week && !rij.week.extra && rij.week.bestand.mimeType === G.DOC_TYPE;
+    const kaart = rijKaart(rij, datum, { groot: true, geenBewerkKnop: true });
+    if (rij.week && rij.week.extra) kaart.prepend(h("p", { class: "klein extra-bron" }, ic("map"), "Uit " + rij.week.extra + " (enkel om te zoeken)"));
+    const nt = lesNotities(rij, datum);
+    const inhoud = kaart.querySelector(".lesinhoud");
+    if (nt && inhoud) inhoud.before(nt);
+    const dagNaam = datumTekst(datum, { weekday: "long", day: "numeric", month: "long", year: ander(datum) ? "numeric" : undefined });
+    const metPijlen = reeks.some(x => x.rij.soort === "les" && x.rij !== rij);
+    const deRij = rij;
+    return [
+      h("header", { class: "venster-kop" },
+        h("div", {}, h("h2", {}, rij.soort === "les" ? hoofdletter(vakVoluit(rij.vak)) || "Les" : rij.soort === "vrij" ? "Vrij" : rij.titel),
+          h("div", { class: "klein" }, dagNaam.charAt(0).toUpperCase() + dagNaam.slice(1) + ", " + rij.uur)),
+        h("div", { class: "knoppen" },
+          metPijlen ? h("div", { class: "les-pijlen" }, pijlKnop(naast(-1), -1), pijlKnop(naast(1), 1)) : null,
+          h("button", { class: "knop secundair", onclick: sluit }, "Sluiten"),
+          kanBewerken ? h("button", { class: "knop bewerk-knop", onclick: () => { sluit(); openBewerker(deRij); } }, ic("potlood"), "Bewerken") : null)),
+      kaart
+    ];
+  };
+  const venster = sluitbaarVenster(inhoudVoor(), { lezen: true });
+  const vak = venster.element.querySelector(".venster-inhoud");
+  const focusKnop = () => { const k = venster.element.querySelector(".venster-kop .bewerk-knop") || venster.element.querySelector(".venster-kop .knop:not(.pijl)"); if (k) k.focus(); };
+  function teken() {
+    const actief = document.activeElement && document.activeElement.classList.contains("pijl") ? document.activeElement.textContent : null;
+    vak.replaceChildren(...inhoudVoor());
+    vak.scrollTop = 0; venster.element.scrollTop = 0;
+    // de focus blijft op hetzelfde pijltje (zo kun je blijven klikken of Enter drukken)
+    const pijl = actief && [...vak.querySelectorAll(".les-pijlen .pijl")].find(k => k.textContent === actief && !k.disabled);
+    if (pijl) pijl.focus(); else focusKnop();
+  }
   venster.element.addEventListener("click", (e) => { if (e.target === venster.element) sluit(); });
   venster.element.terug = sluit;
-  setTimeout(() => { const k = venster.element.querySelector(".venster-kop .knop:last-child"); if (k) k.focus(); }, 0);
+  setTimeout(focusKnop, 0);
 }
 
 function rijKaart(rij, datum, opties) { return rij.soort === "les" ? lesKaart(rij, opties) : blokKaart(rij, datum, opties); }
 
 function dagLijst(dag, datum, nuMin, opties = {}) {
   const lijst = h("div", { class: "daglijst" });
+  if (opties.reeks) for (const rij of dag.rijen) opties.reeks.push({ rij, datum });
   for (const rij of dag.rijen) {
     const bezig = nuMin != null && rij.start != null && nuMin >= rij.start && nuMin < rij.eind;
     const voorbij = nuMin != null && rij.eind != null && nuMin >= rij.eind;
@@ -511,7 +549,7 @@ function dagLijst(dag, datum, nuMin, opties = {}) {
     if (opties.compact) {
       // weekoverzicht: een klik opent de les groot in een venster
       lijst.appendChild(h("button", { type: "button", class: "rij compact " + rijKlasse(rij) + (bezig ? " bezig" : "") + (voorbij ? " voorbij" : ""),
-        onclick: () => openLesVenster(rij, datum) },
+        onclick: () => openLesVenster(rij, datum, opties.reeks) },
         h("span", { class: "tijd" }, W.tijdTekst(rij.start)),
         rijLabel(rij),
         // geen bolletjes voor therapie of uitroeptekens in het weekoverzicht (rustiger); ze staan in het leesvenster
@@ -681,6 +719,7 @@ async function toonNu(doel) {
 // De dag als smalle tijdlijn: voorbije uren gedimd, het lopende uur met voortgang, een streepje voor "nu"
 function dagTijdlijn(dag, datum, nuMin) {
   const lijst = h("ol", { class: "tijdlijn" });
+  const reeks = dag.rijen.map(rij => ({ rij, datum }));
   let streepGezet = false;
   const streep = () => h("li", { class: "nu-streep", "aria-label": "Nu, " + W.tijdTekst(nuMin) }, h("span", {}, W.tijdTekst(nuMin)));
   const l = landingVoorDag(dag, datum);
@@ -701,7 +740,7 @@ function dagTijdlijn(dag, datum, nuMin) {
     const procent = bezig ? Math.round((nuMin - rij.start) / Math.max(1, rij.eind - rij.start) * 100) : 0;
     lijst.appendChild(h("li", { class: "tijdlijn-item" + (bezig ? " bezig" : "") + (voorbij ? " voorbij" : "") },
       h("button", { type: "button", class: "rij compact " + rijKlasse(rij) + (bezig ? " bezig" : "") + (voorbij ? " voorbij" : ""),
-        style: duurStijl(rij), "aria-current": bezig ? "time" : null, onclick: () => openLesVenster(rij, datum) },
+        style: duurStijl(rij), "aria-current": bezig ? "time" : null, onclick: () => openLesVenster(rij, datum, reeks) },
         h("span", { class: "tijd" }, W.tijdTekst(rij.start)),
         rijLabel(rij),
         h("span", { class: "titel" + (rij.soort === "les" && !weergaveRij(rij).onderwerp ? " open" : "") }, titel),
@@ -737,10 +776,15 @@ async function toonVolgendeSchooldag(doel, n) {
     if (!week) continue;
     let dagen;
     try { dagen = await dagenVan(week); await koppelIdem(week); } catch (e) { continue; }
-    const dag = echteDag(dagen.find(x => x.weekdag === weekdagVan(d)), d);
-    if (dag && dag.rijen.some(r => r.soort === "les")) {
+    const dagRuw = dagen.find(x => x.weekdag === weekdagVan(d));
+    const dag = echteDag(dagRuw, d);
+    const b = dag && dag.bijzonder;
+    // een speciale dag (ook een hele dag, bv. Sinterklaas) is een schooldag; een vrije dag niet
+    if (dag && (dag.rijen.some(r => r.soort === "les") || (b && b.soort === "speciaal"))) {
       doel.appendChild(h("h3", { class: "sectie" }, "Volgende schooldag: " + datumTekst(d)));
-      doel.appendChild(dagLijst(dag, d, null));
+      const lijst = dagLijst(dag, d, null);
+      if (b) { const tegel = bijzondereTegel(b, d, dagRuw, week, dagen.indexOf(dagRuw)); if (b.deel === "nm") lijst.append(tegel); else lijst.prepend(tegel); }
+      doel.appendChild(lijst);
       return;
     }
   }
@@ -785,6 +829,7 @@ async function toonWeek(doel) {
   await koppelIdem(week);
   weekdeel.querySelector(".laden").remove();
   const raster = h("div", { class: "weekraster" });
+  const reeks = []; // alle uren van de week, voor de pijltjes in het leesvenster
   for (const dagRuw of dagen) {
     const datum = W.plusDagen(week.maandag, Math.max(0, dagRuw.weekdag));
     const vandaag = W.middernacht(n).getTime() === datum.getTime();
@@ -797,7 +842,7 @@ async function toonWeek(doel) {
         !week.vakantie && dagRuw.weekdag >= 0 && dagRuw.weekdag < 5 ? h("button", { type: "button", class: "dagmenu-knop", title: "Speciale of vrije dag",
           "aria-label": "Soort dag kiezen voor " + titel, onclick: () => openDagMenu(dagRuw, datum, week, dagen.indexOf(dagRuw)) }, "⋯") : null),
       (() => {
-        const lijst = dagLijst(dag, datum, vandaag ? W.minutenVan(n) : null, { compact: true });
+        const lijst = dagLijst(dag, datum, vandaag ? W.minutenVan(n) : null, { compact: true, reeks });
         const l = !b || b.deel === "nm" ? landingVoorDag(dag, datum) : null;
         if (l && !dag.rijen.some(r => /zachte\s*landing/i.test((r.titel || "") + " " + (r.onderwerp || "")))) lijst.prepend(landingKnop(l));
         if (b) { const tegel = bijzondereTegel(b, datum, dagRuw, week, dagen.indexOf(dagRuw)); if (b.deel === "nm") lijst.append(tegel); else lijst.prepend(tegel); }

@@ -4792,7 +4792,7 @@ function kopbalk() {
   // Tablet zonder muis: dezelfde knoppen als een balk bovenaan (iconen verborgen, behalve bij thema en instellingen).
   const inhoud = (icoon, tekst) => [h("span", { class: "tab-icoon", "aria-hidden": "true" }, ic(icoon)), h("span", { class: "tab-tekst" }, tekst)];
   const knop = (id, icoon, tekst, klasse = "") => h("button", { class: "tab" + klasse + (staat.weergave === id ? " actief" : ""), title: tekst,
-    "aria-current": staat.weergave === id ? "page" : null, onclick: () => { staat.weergave = id; toon(); } }, ...inhoud(icoon, tekst));
+    "aria-current": staat.weergave === id ? "page" : null, onclick: () => { staat.weergave = id; toon(); window.scrollTo(0, 0); } }, ...inhoud(icoon, tekst));
   const thema = THEMA_INFO[staat.inst.thema || "auto"];
   const ongedaan = ongedaanKnop("tab kop-ongedaan");
   ongedaan.append(h("span", { class: "tab-tekst" }, "Ongedaan maken"));

@@ -602,22 +602,23 @@ button.rij.compact.bezig .titel { font-weight: 700; }
   main.weergave-week .weekdag h3 { font-size: 1.05rem; min-height: 1.3em; }
   main.weergave-week .vandaag-label { margin-left: 6px; }
   /* compact, zodat een volle schooldag zonder scrollen op het scherm past (keuze Joppe):
-     uur, vak en lesonderwerp (max. 2 regels) op één lijn; pauzes zijn dunne regeltjes */
+     bovenaan uur + vak, daaronder het lesonderwerp (altijd 2 regels plaats: alle lesvakjes even hoog); pauzes zijn dunne regeltjes */
   main.weergave-week { padding-top: 12px; }
   main.weergave-week .weeknav { margin-bottom: 8px; min-height: 44px; }
   main.weergave-week .weeknav h2 { font-size: 1.35rem; }
   main.weergave-week .weekdag h3 { margin-bottom: 4px; }
   main.weergave-week .daglijst { gap: 3px; }
-  main.weergave-week button.rij.compact { display: grid; grid-template-columns: 2.6rem 3.6rem minmax(0, 1fr); column-gap: 6px;
-    align-items: center; padding: 5px 8px; min-height: 0; }
+  main.weergave-week button.rij.compact { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 3px;
+    align-items: center; padding: 6px 10px; min-height: 0; }
   main.weergave-week button.rij.compact > .tijd { grid-column: 1; grid-row: 1; padding-top: 0; font-size: .84rem; line-height: 1.25; }
   main.weergave-week button.rij.compact > .vak { grid-column: 2; grid-row: 1; justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: .76rem; padding: 0 5px; min-width: 0; }
-  main.weergave-week button.rij.compact > .titel { grid-column: 3; grid-row: 1; -webkit-line-clamp: 2; font-size: .9rem; line-height: 1.25; }
-  main.weergave-week button.rij.compact > .ic { grid-column: 1 / span 2; grid-row: 1; }
+  main.weergave-week button.rij.compact > .titel { grid-column: 1 / span 2; grid-row: 2; align-self: start; min-height: 2.5em; -webkit-line-clamp: 2; font-size: .94rem; line-height: 1.25; }
+  main.weergave-week button.rij.compact > .ic { grid-column: 1; grid-row: 1; }
   /* --les-extra wordt berekend in schaalWeek (js/app.js): zo vult de langste dag het scherm */
-  main.weergave-week button.rij.compact:not(.blok):not(.dag-tegel) { padding-block: calc(5px + var(--les-extra, 0px) / 2); align-content: center; }
+  main.weergave-week button.rij.compact:not(.blok):not(.dag-tegel) { padding-block: calc(6px + var(--les-extra, 0px) / 2); align-content: center; }
   main.weergave-week button.rij.compact.blok { display: flex; align-items: center; gap: 8px; padding: 1px 8px; }
   main.weergave-week button.rij.compact.blok > .titel { font-size: .82rem; }
+  main.weergave-week :is(button.rij.compact.blok, button.rij.compact.dag-tegel, button.rij.compact.landing-rij) > .titel { min-height: 0; font-weight: 400; }
   main.weergave-week button.rij.compact.blok.bewaking { padding: 4px 8px; }
   main.weergave-week button.rij.compact.dag-tegel, main.weergave-week button.rij.compact.landing-rij { display: flex; align-items: center; gap: 8px; }
 }

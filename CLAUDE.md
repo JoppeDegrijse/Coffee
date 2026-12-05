@@ -150,7 +150,8 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   tabbladen in Chrome). Elke knop in `kopbalk()` = `.tab-icoon` + `.tab-tekst`. Tablet zonder muis: gewone balk bovenaan.
 - Gsm (≤ 700 px): menu onderaan (☕ Nu, 🗓️ Week, ✅ To-do, ☰ Meer). Pc (≥ 1100 px): Nu in twee
   kolommen, weekoverzicht in 5 kolommen, **compact zodat een volle dag zonder scrollen past** (± 1536×700):
-  uur, vak en lesonderwerp (max. 2 regels) op één lijn (keuze Joppe), pauzes als dunne regeltjes.
+  per lesvakje bovenaan uur + vaklabel, daaronder het lesonderwerp (altijd plaats voor 2 regels, zodat alle lesvakjes
+  even hoog zijn; keuze Claude op vraag van Joppe "netter schikken"), pauzes als dunne regeltjes.
   Daarna rekt `schaalWeek` (js/app.js) elke les evenveel uit (`--les-extra`, max. 80 px; niet de tegels van speciale/vrije
   dagen, en gemeten aan de inhoud, niet aan het kader) zodat de langste dag tot
   onderaan het scherm reikt (ook bij venstergrootte wijzigen); pauzes blijven dun.

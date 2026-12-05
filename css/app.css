@@ -1171,3 +1171,6 @@ button.rij.compact.dag-tegel.speciaal { background: var(--perm); border-color: v
 .melden-venster textarea { margin-top: 6px; }
 @media (max-width: 700px) { .meld-knop { right: 10px; bottom: calc(84px + env(safe-area-inset-bottom)); width: 36px; height: 36px; } .meld-knop::before { inset: 8px; } }
 @media print { .meld-knop { display: none; } }
+
+/* Kaders met een gekleurd boordje links: dat boordje is een recht lijntje (linkerhoeken recht, rechterkant blijft afgerond) */
+:root:not([data-stijl="regenboog"]) :is(.kaart.herinneringen, .notitie, .kaart.gemist-lijst, .rij.bezig) { border-top-left-radius: 0; border-bottom-left-radius: 0; }

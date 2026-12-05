@@ -131,6 +131,8 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   **Niet in het weekoverzicht** (keuze Joppe: rustiger); daar staan ze enkel in het leesvenster.
 - Instellingen staan in groepen met snelkoppelingen bovenaan (`INSTEL_GROEPEN`); een nieuwe instelkaart
   daar ook toevoegen. "Opgeslagen" verschijnt als melding onderaan.
+- **Gekleurd boordje links** aan een kader (gemiste to-do's, herinneringen, notitie, huidig lesuur in Latte) = recht verticaal lijntje:
+  de linkerhoeken zijn recht, de rechterkant blijft afgerond (keuze Joppe).
 - Hover-effecten enkel binnen `@media (hover: hover)` (geen blijvende hover op gsm); velden op gsm 16 px
   (anders zoomt de iPhone in).
 - **Iconen in plaats van emoji:** gebruik `ic("naam")` (svg's in `icons/i/`, klassen in `css/iconen.css`; ze kleuren

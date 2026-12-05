@@ -236,7 +236,7 @@
 :root[data-stijl="regenboog"] .staaf > span { background: var(--tekst-zacht); }
 :root[data-stijl="regenboog"] mark { background: var(--t2-band); }
 :root[data-stijl="regenboog"] .teller-rood { background: var(--rood); color: var(--achtergrond); }
-:root[data-stijl="regenboog"] .gemist-lijst { border-left: 0; box-shadow: inset 4px 0 0 var(--rood); }
+:root[data-stijl="regenboog"] .gemist-lijst { border-left: 0; box-shadow: inset 4px 0 0 var(--rood); border-top-left-radius: 0; border-bottom-left-radius: 0; }
 :root[data-stijl="regenboog"] .slotgroep { background: var(--oppervlak); border: 0; }
 :root[data-stijl="regenboog"] .slotgroep.perm { background: var(--achtergrond); box-shadow: inset 0 0 0 1.5px var(--perm-lijn); }
 

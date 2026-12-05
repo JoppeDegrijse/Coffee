@@ -4405,7 +4405,7 @@ function openBewerker(rij, herstel = null) {
     onclick: () => { zetPaneel(false); toonPaneel(welk); } }, h("span", {}, tekst));
   const ladeStroken = h("div", { class: "lade-stroken" }, strook("vorige", "Vorige les"), strook("zoeken", "Les zoeken"));
   const rechts = h("div", { class: "rechts", id: "bewerk-paneel" },
-    h("div", { class: "paneel-tabs", role: "tablist" }, tabVorige, tabZoeken, ladeKnop), ladeStroken,
+    h("div", { class: "paneel-tabs", role: "tablist" }, ladeKnop, tabVorige, tabZoeken), ladeStroken,
     h("div", { class: "paneel-inhoud" }, vorigePaneel, zoekPaneel));
 
   const zetVeld = (naam, waarde, veld) => { v[naam] = waarde; veld.value = waarde; if (veld.groei) veld.groei(); };

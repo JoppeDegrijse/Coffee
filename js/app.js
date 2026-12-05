@@ -880,6 +880,7 @@ async function toonWeek(doel) {
   weekdeel.appendChild(raster);
   schaalWeek();
   if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(schaalWeek);
+  setTimeout(schaalWeek, 400); // wat er bovenaan nog bijkomt (zoekbalk, knoppen) kan de week wat lager duwen
 }
 
 // Pc: de lessen in het weekoverzicht worden zo hoog dat de langste dag (ongeveer) tot onderaan het scherm reikt
@@ -892,19 +893,22 @@ function schaalWeek() {
   if (!WEEK_PC.matches) return;
   // Per dag: hoe ver komt de inhoud (niet het kader: een vrije dag of vakantiedag rekt zijn kader tot onderaan uit)
   // en hoeveel lessen kunnen meegroeien. De dag die het eerst onderaan botst, bepaalt de extra hoogte.
-  const grens = window.innerHeight - 20; // 20 px marge onderaan
-  let extra = Infinity, meeste = 0;
-  raster.querySelectorAll(".daglijst").forEach(l => {
-    const lessen = l.querySelectorAll("button.rij.compact:not(.blok):not(.dag-tegel)").length;
-    const laatste = l.lastElementChild;
-    if (!lessen || !laatste) return;
-    meeste = Math.max(meeste, lessen);
-    const onder = laatste.getBoundingClientRect().bottom + window.scrollY;
-    extra = Math.min(extra, (grens - onder) / lessen);
-  });
-  if (meeste < 3 || extra === Infinity) return; // bv. een vakantieweek: niets uitrekken
+  const grens = document.documentElement.clientHeight - 24; // zichtbare hoogte (zonder schuifbalk), 24 px marge onderaan
+  const dagen = [...raster.querySelectorAll(".daglijst")].map(l => ({ l, lessen: l.querySelectorAll("button.rij.compact:not(.blok):not(.dag-tegel)").length }))
+    .filter(d => d.lessen && d.l.lastElementChild);
+  // onderkant van de inhoud, plus de rand van het kader van vandaag (die steekt onder de lessen uit)
+  const onder = (d) => d.l.lastElementChild.getBoundingClientRect().bottom + window.scrollY + (d.l.closest(".weekdag.vandaag") ? 12 : 0);
+  if (!dagen.length || Math.max(...dagen.map(d => d.lessen)) < 3) return; // bv. een vakantieweek: niets uitrekken
+  let extra = Math.min(...dagen.map(d => (grens - onder(d)) / d.lessen));
   extra = Math.max(0, Math.min(80, Math.floor(extra)));
   raster.style.setProperty("--les-extra", extra + "px");
+  // nameten: rekt iets anders mee (afronding, tekst die anders afbreekt), dan een beetje terug tot alles past
+  for (let i = 0; i < 4 && extra > 0; i++) {
+    const teveel = Math.max(...dagen.map(d => (onder(d) - grens) / d.lessen));
+    if (teveel <= 0) break;
+    extra = Math.max(0, extra - Math.ceil(teveel));
+    raster.style.setProperty("--les-extra", extra + "px");
+  }
 }
 let weekSchaalWacht = 0;
 window.addEventListener("resize", () => { clearTimeout(weekSchaalWacht); weekSchaalWacht = setTimeout(schaalWeek, 120); });

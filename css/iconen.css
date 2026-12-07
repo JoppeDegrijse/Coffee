@@ -17,6 +17,7 @@
 .ic-afspelen { --ic: url(../icons/i/afspelen.svg); }
 .ic-afvinken { --ic: url(../icons/i/afvinken.svg); }
 .ic-bel { --ic: url(../icons/i/bel.svg); }
+.ic-bezem { --ic: url(../icons/i/bezem.svg); }
 .ic-herhalen { --ic: url(../icons/i/herhalen.svg); }
 .ic-ongedaan { --ic: url(../icons/i/ongedaan.svg); }
 .ic-boek { --ic: url(../icons/i/boek.svg); }
@@ -65,3 +66,4 @@
 .ic-zon { --ic: url(../icons/i/zon.svg); }
 .ic-zon-wolk { --ic: url(../icons/i/zon-wolk.svg); }
 .ic-zonsopgang { --ic: url(../icons/i/zonsopgang.svg); }
+.vak.perm.poets .ic { margin-inline-end: .2em; vertical-align: -.18em; }

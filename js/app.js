@@ -208,6 +208,35 @@ function bouwWeken() {
   if (huidig) { const i = staat.weken.findIndex(w => w.maandag.getTime() === huidig.maandag.getTime()); staat.weekIndex = i >= 0 ? i : null; }
 }
 
+// ---------- Om de week: zwemmen (½ P) en poetsen ----------
+// Vakantieweken tellen niet mee in het ritme. Een vakantieweek = aangeduid als vakantieweek (+ Nieuwe week),
+// een week met vijf vrije dagen, of een week zonder weekdocument tussen het eerste en het laatste weekdocument.
+let vakantieGeheugen = null;
+function isVakantieweek(maandag) {
+  const iso = W.isoDatum(W.maandagVan(maandag));
+  const k = kalender();
+  if (k.vakantieweken.includes(iso)) return true;
+  const ma = W.vanIso(iso);
+  if ([0, 1, 2, 3, 4].every(i => { const d = k.dagen[W.isoDatum(W.plusDagen(ma, i))]; return d && d.soort === "vrij"; })) return true;
+  const docs = staat.docWeken || [];
+  if (!vakantieGeheugen || vakantieGeheugen.docs !== docs) {
+    const isos = docs.filter(w => w.maandag && w.dag == null).map(w => W.isoDatum(w.maandag)).sort();
+    vakantieGeheugen = { docs, set: new Set(isos), eerste: isos[0], laatste: isos[isos.length - 1] };
+  }
+  const g = vakantieGeheugen;
+  return !g.set.has(iso) && !!g.eerste && iso > g.eerste && iso < g.laatste;
+}
+const isZwemweek = (datum) => W.isZwemweek(staat.inst.zwemweek, datum, isVakantieweek);
+// Het gekozen permanentie-uur (staat.inst.poets = { dag: 0–4, start: minuten, begin: iso }) in een week waarin je poetst
+function isPoetsuur(rij, datum = rij && rij.datum) {
+  const p = staat.inst.poets;
+  if (!p || !p.begin || !rij || rij.soort !== "perm" || !datum || rij.start !== p.start || weekdagVan(datum) !== p.dag) return false;
+  return W.isWisselweek(p.begin, datum, isVakantieweek) === true;
+}
+// Is dit het gekozen poetsuur (ongeacht de week)?
+const isPoetsRij = (rij, datum = rij && rij.datum) => { const p = staat.inst.poets;
+  return !!(p && rij && rij.soort === "perm" && datum && rij.start === p.start && weekdagVan(datum) === p.dag); };
+
 // ---------- Sluimerstand ----------
 // Is je Google-sleutel verlopen, dan opent Coffee! meteen met de laatst geladen gegevens van deze en volgende week
 // (enkel op dit toestel, gewist bij afmelden). Je eerste klik vernieuwt de verbinding op de achtergrond.
@@ -338,7 +367,9 @@ function vakVoluit(vak) { return VAKNAMEN[W.vakSleutel(vak)] || vak; }
 // Label vooraan een rij: vak, P / ½ P, LO of niets
 function rijLabel(rij) {
   if (rij.soort === "les") return vakLabel(rij.vak);
-  if (rij.soort === "perm") return h("span", { class: "vak perm" }, rij.halfP ? "½ P" : "P");
+  if (rij.soort === "perm") return isPoetsuur(rij)
+    ? h("span", { class: "vak perm poets", title: "Deze week poets je tijdens dit uur" }, ic("bezem", "Poetsen"), rij.halfP ? "½ P" : "P")
+    : h("span", { class: "vak perm" }, rij.halfP ? "½ P" : "P");
   if (rij.soort === "vrij") return vakLabel("LO");
   return h("span", { class: "vak leeg" }, "");
 }
@@ -454,13 +485,17 @@ function blokKaart(rij, datum, opties = {}) {
   } else if (rij.soort === "perm") {
     let zwem = null;
     if (rij.halfP) {
-      const z = W.isZwemweek(staat.inst.zwemweek, datum);
+      const z = isZwemweek(datum);
       zwem = z === null
         ? h("p", { class: "klein" }, "½ P: stel bij Instellingen in welke week je meegaat zwemmen.")
         : h("p", { class: "nadruk" }, z ? [ic("golven"), "Deze week ga je mee zwemmen."] : [ic("koffie"), "Deze week heb je permanentie."]);
     }
-    const echtePerm = !rij.halfP || W.isZwemweek(staat.inst.zwemweek, datum) === false;
-    extra = h("div", {}, zwem,
+    const poetsen = isPoetsuur(rij, datum);
+    const poets = isPoetsRij(rij, datum)
+      ? h("p", { class: "nadruk" }, poetsen ? [ic("bezem"), "Deze week poets je tijdens dit uur."] : [ic("koffie"), "Deze week moet je niet poetsen."])
+      : null;
+    const echtePerm = (!rij.halfP || isZwemweek(datum) === false) && !poetsen;
+    extra = h("div", {}, zwem, poets,
       echtePerm ? todoBlok({ datum: W.isoDatum(datum), start: rij.start, eind: rij.eind, soort: "perm", titel: rij.titel }) : null);
   }
   return h("article", { class: "kaart blok " + rijKlasse(rij) + (opties.groot ? " groot" : "") },
@@ -1229,10 +1264,11 @@ function toonInstellingen(doel) {
     ),
     h("section", { class: "kaart" },
       h("h3", {}, "Zwemmen (½ P)"),
-      h("p", { class: "klein" }, "Kies een dag in een week waarin je meegaat zwemmen. Coffee! wisselt vanaf dan elke week af tussen zwemmen en permanentie."),
+      h("p", { class: "klein" }, "Kies een dag in een week waarin je meegaat zwemmen. Coffee! wisselt vanaf dan elke schoolweek af tussen zwemmen en permanentie. Vakantieweken tellen niet mee."),
       zwemVeld,
       h("button", { class: "knop", onclick: () => { inst.zwemweek = zwemVeld.value || null; bewaarInstellingen(); zeg("ok", "Zwemritme opgeslagen."); } }, "Opslaan")
     ),
+    poetsKaart(zeg),
     h("section", { class: "kaart" },
       h("h3", {}, "Zachte landing"),
       h("p", { class: "klein" }, "Wie doet de zachte landing (8.00–8.40 u.)? Typ \u201cik\u201d voor jezelf. Dit staat in je weekoverzicht; inplannen kan elke schooldag, wie het ook doet. Bewaard in je gegevensbestand op Drive."),
@@ -1373,7 +1409,7 @@ function agendaKaart(zeg) {
 
 // Instellingen in groepen, met bovenaan snelkoppelingen. Kaarten die niet in de lijst staan, komen bij "Andere".
 const INSTEL_GROEPEN = [
-  ["agenda", "kalender", "Agenda", ["Agendamap", "Extra lessenmappen (zoeken)", "Zwemmen (½ P)", "Zachte landing"]],
+  ["agenda", "kalender", "Agenda", ["Agendamap", "Extra lessenmappen (zoeken)", "Zwemmen (½ P)", "Poetsen", "Zachte landing"]],
   ["planning", "afvinken", "To-do's plannen", ["Avondblok", "Deadlines", "Google Agenda"]],
   ["klas", "grafiek", "Evaluatie en huiswerk", ["Evaluatie: grenzen", "Woordleestoets: grenzen", "Huiswerk"]],
   ["uitzicht", "palet", "Uitzicht", ["Thema"]],
@@ -2164,7 +2200,8 @@ async function openInplanner(todo) {
       if (dg) dagen.set(W.isoDatum(d), dg);
     } catch (e) { /* week niet leesbaar: overslaan */ }
   }
-  const slots = T.zonderAfspraken(T.vrijeBlokken(dagen, nu(), 14, { zwemweek: staat.inst.zwemweek, avond: avondInstelling() }), await laadAfspraken());
+  const slots = T.zonderAfspraken(T.vrijeBlokken(dagen, nu(), 14, { zwemweek: staat.inst.zwemweek, avond: avondInstelling(),
+    vakantie: isVakantieweek, isPoets: (rij, datum) => isPoetsuur(rij, datum) }), await laadAfspraken());
   if (!slots.length) { lijst.replaceChildren(h("p", { class: "klein" }, "Geen vrije momenten gevonden in de komende twee weken.")); return; }
   const perDag = new Map();
   for (const s of slots) { if (!perDag.has(s.datum)) perDag.set(s.datum, []); perDag.get(s.datum).push(s); }
@@ -4656,6 +4693,50 @@ function meldingenKaart() {
 }
 
 // ---------- Instellingen: extra lessenmappen ----------
+// Poetsen: één permanentie-uur, om de (school)week. Bewaard per toestel, zoals het zwemritme.
+function poetsKaart(zeg) {
+  const inst = staat.inst;
+  const p = inst.poets || null;
+  const uurKeuze = h("select", { "aria-label": "Permanentie-uur waarin je poetst" }, h("option", { value: "" }, "Bezig met je permanentie-uren te zoeken…"));
+  const beginVeld = h("input", { type: "date", value: (p && p.begin) || "", "aria-label": "Een dag in een week waarin je poetst" });
+  const sleutel = (dag, start) => dag + "|" + start;
+  (async () => {
+    // de permanentie-uren uit de week van vandaag (of de dichtstbijzijnde week met een document)
+    const docs = (staat.docWeken || []).filter(w => w.dag == null);
+    const n = nu().getTime();
+    const weken = [...docs].sort((a, b) => Math.abs(a.maandag - n) - Math.abs(b.maandag - n)).slice(0, 3);
+    const uren = new Map();
+    for (const w of weken) {
+      let dagen = [];
+      try { dagen = await dagenVan(w); } catch (e) { continue; }
+      for (const d of dagen) {
+        if (d.weekdag == null || d.weekdag < 0 || d.weekdag > 4) continue;
+        for (const r of d.rijen) if (r.soort === "perm" && r.start != null && !uren.has(sleutel(d.weekdag, r.start)))
+          uren.set(sleutel(d.weekdag, r.start), { dag: d.weekdag, start: r.start, tekst: WEEKDAGNAMEN[d.weekdag].toLowerCase() + " " + W.tijdTekst(r.start) + (r.halfP ? " (½ P)" : " (P)") });
+      }
+      if (uren.size) break;
+    }
+    if (p && !uren.has(sleutel(p.dag, p.start)))
+      uren.set(sleutel(p.dag, p.start), { dag: p.dag, start: p.start, tekst: WEEKDAGNAMEN[p.dag].toLowerCase() + " " + W.tijdTekst(p.start) });
+    const lijst = [...uren.values()].sort((a, b) => a.dag - b.dag || a.start - b.start);
+    uurKeuze.replaceChildren(h("option", { value: "" }, lijst.length ? "Ik poets niet" : "Geen permanentie-uren gevonden"),
+      ...lijst.map(u => h("option", { value: sleutel(u.dag, u.start) }, u.tekst)));
+    if (p) uurKeuze.value = sleutel(p.dag, p.start);
+  })();
+  return h("section", { class: "kaart" },
+    h("h3", {}, "Poetsen"),
+    h("p", { class: "klein" }, "Kies het permanentie-uur waarin je poetst en een dag in een week waarin je poetst. Coffee! wisselt vanaf dan elke schoolweek af; vakantieweken tellen niet mee. " +
+      "In een poetsweek staat er een bezempje bij dat uur, en Coffee! plant er dan geen to-do's in."),
+    h("label", {}, "Permanentie-uur"), uurKeuze,
+    h("label", {}, "Een dag in een poetsweek"), beginVeld,
+    h("button", { class: "knop", onclick: () => {
+      if (!uurKeuze.value) { delete inst.poets; bewaarInstellingen(); return zeg("ok", "Poetsen uitgezet."); }
+      if (!beginVeld.value) return zeg("fout", "Kies ook een dag in een week waarin je poetst.");
+      const [dag, start] = uurKeuze.value.split("|").map(Number);
+      inst.poets = { dag, start, begin: beginVeld.value }; bewaarInstellingen(); zeg("ok", "Poetsritme opgeslagen.");
+    } }, "Opslaan"));
+}
+
 function zoekMappenKaart() {
   const kaart = h("section", { class: "kaart" });
   // meldingen in de kaart zelf (de melding bovenaan de pagina valt buiten beeld als je naar beneden gescrold bent)

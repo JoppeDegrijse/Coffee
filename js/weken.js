@@ -136,10 +136,18 @@ export function volgendeInReeks(onderwerp) {
   return (m[1] || "") + (parseInt(m[2], 10) + 1) + (m[3] || "");
 }
 
-// ---------- Zwemritme (½ P) ----------
-// referentie = iso-datum van een week waarin je meegaat zwemmen
-export function isZwemweek(referentie, datum) {
+// ---------- Om de week (zwemmen bij ½ P, poetsen) ----------
+// referentie = iso-datum van een week "aan" (bv. een zwemweek of poetsweek). Daarna wisselt het elke schoolweek af;
+// vakantieweken (isVakantie(maandag) = true) tellen niet mee. Geeft true (aan), false (uit) of null (niet ingesteld).
+export function isWisselweek(referentie, datum, isVakantie = () => false) {
   if (!referentie) return null;
-  const verschil = Math.round((maandagVan(datum) - maandagVan(vanIso(referentie))) / (7 * DAG_MS));
-  return Math.abs(verschil) % 2 === 0;
+  const ref = maandagVan(vanIso(referentie));
+  const weken = Math.round((maandagVan(datum) - ref) / (7 * DAG_MS));
+  const richting = weken < 0 ? -1 : 1;
+  let schoolweken = 0;
+  for (let i = 1; i <= Math.abs(weken); i++) {
+    if (!isVakantie(plusDagen(ref, richting * i * 7))) schoolweken++;
+  }
+  return schoolweken % 2 === 0;
 }
+export const isZwemweek = isWisselweek;

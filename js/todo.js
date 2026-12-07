@@ -134,7 +134,7 @@ export function landingVan(dag, datum) {
 
 // Vrije blokken in de komende dagen.
 // dagenPerDatum: Map("YYYY-MM-DD" → dag uit de parser), avond = { start: "19:30", eind: "21:00" } of null
-export function vrijeBlokken(dagenPerDatum, vanaf, aantalDagen, { zwemweek = null, avond = null } = {}) {
+export function vrijeBlokken(dagenPerDatum, vanaf, aantalDagen, { zwemweek = null, avond = null, vakantie = () => false, isPoets = () => false } = {}) {
   const uit = [];
   const nuMin = W.minutenVan(vanaf);
   for (let i = 0; i < aantalDagen; i++) {
@@ -145,7 +145,8 @@ export function vrijeBlokken(dagenPerDatum, vanaf, aantalDagen, { zwemweek = nul
     if (dag) {
       for (const rij of dag.rijen) {
         if (rij.start == null) continue;
-        const isPerm = rij.soort === "perm" && !(rij.halfP && W.isZwemweek(zwemweek, datum) === true);
+        // ½ P in een zwemweek of het poetsuur in een poetsweek: geen tijd voor to-do's
+        const isPerm = rij.soort === "perm" && !(rij.halfP && W.isZwemweek(zwemweek, datum, vakantie) === true) && !isPoets(rij, datum);
         if (!isPerm && rij.soort !== "vrij") continue;
         if (vandaag && rij.eind <= nuMin) continue;
         uit.push({ datum: iso, start: rij.start, eind: rij.eind, soort: rij.soort === "vrij" ? "vrij" : "perm",

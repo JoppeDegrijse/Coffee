@@ -227,15 +227,16 @@ function isVakantieweek(maandag) {
   return !g.set.has(iso) && !!g.eerste && iso > g.eerste && iso < g.laatste;
 }
 const isZwemweek = (datum) => W.isZwemweek(staat.inst.zwemweek, datum, isVakantieweek);
-// Het gekozen permanentie-uur (staat.inst.poets = { dag: 0–4, start: minuten, begin: iso }) in een week waarin je poetst
+// Is dit het gekozen poetsuur (ongeacht de week)? Een permanentie-uur (P / ½ P) of een vrij uur (LO).
+// staat.inst.poets = { dag: 0–4, start: minuten, begin: iso }
+const isPoetsRij = (rij, datum = rij && rij.datum) => { const p = staat.inst.poets;
+  return !!(p && rij && (rij.soort === "perm" || rij.soort === "vrij") && datum && rij.start === p.start && weekdagVan(datum) === p.dag); };
+// Het gekozen poetsuur in een week waarin je poetst
 function isPoetsuur(rij, datum = rij && rij.datum) {
   const p = staat.inst.poets;
-  if (!p || !p.begin || !rij || rij.soort !== "perm" || !datum || rij.start !== p.start || weekdagVan(datum) !== p.dag) return false;
+  if (!p || !p.begin || !isPoetsRij(rij, datum)) return false;
   return W.isWisselweek(p.begin, datum, isVakantieweek) === true;
 }
-// Is dit het gekozen poetsuur (ongeacht de week)?
-const isPoetsRij = (rij, datum = rij && rij.datum) => { const p = staat.inst.poets;
-  return !!(p && rij && rij.soort === "perm" && datum && rij.start === p.start && weekdagVan(datum) === p.dag); };
 
 // ---------- Sluimerstand ----------
 // Is je Google-sleutel verlopen, dan opent Coffee! meteen met de laatst geladen gegevens van deze en volgende week
@@ -370,7 +371,11 @@ function rijLabel(rij) {
   if (rij.soort === "perm") return isPoetsuur(rij)
     ? h("span", { class: "vak perm poets", title: "Deze week poets je tijdens dit uur" }, ic("bezem", "Poetsen"), rij.halfP ? "½ P" : "P")
     : h("span", { class: "vak perm" }, rij.halfP ? "½ P" : "P");
-  if (rij.soort === "vrij") return vakLabel("LO");
+  if (rij.soort === "vrij") {
+    const label = vakLabel("LO");
+    if (isPoetsuur(rij)) { label.classList.add("poets"); label.title = "Deze week poets je tijdens dit uur"; label.prepend(ic("bezem", "Poetsen")); }
+    return label;
+  }
   return h("span", { class: "vak leeg" }, "");
 }
 const rijKlasse = (rij) => rij.soort + (rij.bewaking ? " bewaking" : "") + rijTint(rij);
@@ -480,8 +485,12 @@ async function koppelIdem(week) {
 function blokKaart(rij, datum, opties = {}) {
   let extra = null;
   if (rij.soort === "vrij") {
-    extra = h("div", {}, h("p", { class: "nadruk" }, "Je bent vrij en hoeft niet op school te zijn."),
-      todoBlok({ datum: W.isoDatum(datum), start: rij.start, eind: rij.eind, soort: "vrij", titel: "LO (vrij)" }));
+    const poetsen = isPoetsuur(rij, datum);
+    extra = poetsen
+      ? h("div", {}, h("p", { class: "nadruk" }, ic("bezem"), "Deze week poets je tijdens dit uur."))
+      : h("div", {}, h("p", { class: "nadruk" }, "Je bent vrij en hoeft niet op school te zijn."),
+        isPoetsRij(rij, datum) ? h("p", { class: "klein" }, "Deze week moet je niet poetsen.") : null,
+        todoBlok({ datum: W.isoDatum(datum), start: rij.start, eind: rij.eind, soort: "vrij", titel: "LO (vrij)" }));
   } else if (rij.soort === "perm") {
     let zwem = null;
     if (rij.halfP) {
@@ -4697,11 +4706,11 @@ function meldingenKaart() {
 function poetsKaart(zeg) {
   const inst = staat.inst;
   const p = inst.poets || null;
-  const uurKeuze = h("select", { "aria-label": "Permanentie-uur waarin je poetst" }, h("option", { value: "" }, "Bezig met je permanentie-uren te zoeken…"));
+  const uurKeuze = h("select", { "aria-label": "Uur waarin je poetst" }, h("option", { value: "" }, "Bezig met je permanentie-uren en vrije uren te zoeken…"));
   const beginVeld = h("input", { type: "date", value: (p && p.begin) || "", "aria-label": "Een dag in een week waarin je poetst" });
   const sleutel = (dag, start) => dag + "|" + start;
   (async () => {
-    // de permanentie-uren uit de week van vandaag (of de dichtstbijzijnde week met een document)
+    // de permanentie-uren en vrije uren (LO) uit de week van vandaag (of de dichtstbijzijnde week met een document)
     const docs = (staat.docWeken || []).filter(w => w.dag == null);
     const n = nu().getTime();
     const weken = [...docs].sort((a, b) => Math.abs(a.maandag - n) - Math.abs(b.maandag - n)).slice(0, 3);
@@ -4711,23 +4720,23 @@ function poetsKaart(zeg) {
       try { dagen = await dagenVan(w); } catch (e) { continue; }
       for (const d of dagen) {
         if (d.weekdag == null || d.weekdag < 0 || d.weekdag > 4) continue;
-        for (const r of d.rijen) if (r.soort === "perm" && r.start != null && !uren.has(sleutel(d.weekdag, r.start)))
-          uren.set(sleutel(d.weekdag, r.start), { dag: d.weekdag, start: r.start, tekst: WEEKDAGNAMEN[d.weekdag].toLowerCase() + " " + W.tijdTekst(r.start) + (r.halfP ? " (½ P)" : " (P)") });
+        for (const r of d.rijen) if ((r.soort === "perm" || r.soort === "vrij") && r.start != null && !uren.has(sleutel(d.weekdag, r.start)))
+          uren.set(sleutel(d.weekdag, r.start), { dag: d.weekdag, start: r.start, tekst: WEEKDAGNAMEN[d.weekdag].toLowerCase() + " " + W.tijdTekst(r.start) + (r.soort === "vrij" ? " (LO, vrij)" : r.halfP ? " (½ P)" : " (P)") });
       }
       if (uren.size) break;
     }
     if (p && !uren.has(sleutel(p.dag, p.start)))
       uren.set(sleutel(p.dag, p.start), { dag: p.dag, start: p.start, tekst: WEEKDAGNAMEN[p.dag].toLowerCase() + " " + W.tijdTekst(p.start) });
     const lijst = [...uren.values()].sort((a, b) => a.dag - b.dag || a.start - b.start);
-    uurKeuze.replaceChildren(h("option", { value: "" }, lijst.length ? "Ik poets niet" : "Geen permanentie-uren gevonden"),
+    uurKeuze.replaceChildren(h("option", { value: "" }, lijst.length ? "Ik poets niet" : "Geen permanentie-uren of vrije uren gevonden"),
       ...lijst.map(u => h("option", { value: sleutel(u.dag, u.start) }, u.tekst)));
     if (p) uurKeuze.value = sleutel(p.dag, p.start);
   })();
   return h("section", { class: "kaart" },
     h("h3", {}, "Poetsen"),
-    h("p", { class: "klein" }, "Kies het permanentie-uur waarin je poetst en een dag in een week waarin je poetst. Coffee! wisselt vanaf dan elke schoolweek af; vakantieweken tellen niet mee. " +
+    h("p", { class: "klein" }, "Kies het permanentie-uur of vrije uur (LO) waarin je poetst en een dag in een week waarin je poetst. Coffee! wisselt vanaf dan elke schoolweek af; vakantieweken tellen niet mee. " +
       "In een poetsweek staat er een bezempje bij dat uur, en Coffee! plant er dan geen to-do's in."),
-    h("label", {}, "Permanentie-uur"), uurKeuze,
+    h("label", {}, "Uur"), uurKeuze,
     h("label", {}, "Een dag in een poetsweek"), beginVeld,
     h("button", { class: "knop", onclick: () => {
       if (!uurKeuze.value) { delete inst.poets; bewaarInstellingen(); return zeg("ok", "Poetsen uitgezet."); }

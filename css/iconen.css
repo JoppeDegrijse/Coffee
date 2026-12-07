@@ -66,4 +66,4 @@
 .ic-zon { --ic: url(../icons/i/zon.svg); }
 .ic-zon-wolk { --ic: url(../icons/i/zon-wolk.svg); }
 .ic-zonsopgang { --ic: url(../icons/i/zonsopgang.svg); }
-.vak.perm.poets .ic { margin-inline-end: .2em; vertical-align: -.18em; }
+.vak.poets .ic { margin-inline-end: .2em; vertical-align: -.18em; }

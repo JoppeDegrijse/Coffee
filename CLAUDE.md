@@ -95,8 +95,8 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 - **Om de week (dec. 2026):** zwemmen (½ P) en **poetsen** wisselen per *schoolweek* af (`W.isWisselweek` in `js/weken.js`);
   vakantieweken tellen niet mee (`isVakantieweek` in `js/app.js`: aangeduid als vakantieweek, vijf vrije dagen, of een week
   zonder weekdocument tussen het eerste en laatste weekdocument). **Poetsen:** Instellingen → Agenda → Poetsen: één
-  permanentie-uur (weekdag + beginuur) + een dag in een poetsweek (`inst.poets = { dag, start, begin }`, per toestel).
-  In een poetsweek: bezempje (`ic("bezem")`) in het P-label van dat uur (overal, ook in het weekoverzicht), tekst in het
+  permanentie-uur of vrij uur (LO) (weekdag + beginuur) + een dag in een poetsweek (`inst.poets = { dag, start, begin }`, per toestel).
+  In een poetsweek: bezempje (`ic("bezem")`) in het P- of LO-label van dat uur (overal, ook in het weekoverzicht), tekst in het
   leesvenster, en geen to-do's in dat uur.
 - Inhoud: Lesonderwerp / Doelen ("Ik kan…") / Verloop (Inl – Kern – Slot).
 - Kleuren in het Doc: **groen = therapie/afwezigheid**, **rood = herinnering**.

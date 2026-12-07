@@ -147,7 +147,7 @@ export function vrijeBlokken(dagenPerDatum, vanaf, aantalDagen, { zwemweek = nul
         if (rij.start == null) continue;
         // ½ P in een zwemweek of het poetsuur in een poetsweek: geen tijd voor to-do's
         const isPerm = rij.soort === "perm" && !(rij.halfP && W.isZwemweek(zwemweek, datum, vakantie) === true) && !isPoets(rij, datum);
-        if (!isPerm && rij.soort !== "vrij") continue;
+        if (!isPerm && !(rij.soort === "vrij" && !isPoets(rij, datum))) continue;
         if (vandaag && rij.eind <= nuMin) continue;
         uit.push({ datum: iso, start: rij.start, eind: rij.eind, soort: rij.soort === "vrij" ? "vrij" : "perm",
                    titel: rij.soort === "vrij" ? "LO (vrij)" : rij.titel });

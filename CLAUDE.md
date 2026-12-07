@@ -35,7 +35,8 @@ Online: https://joppedegrijse.github.io/Coffee/ (GitHub Pages vanaf `main`).
 - **Alles zelf gehost:** lettertypes (OFL) in `fonts/`, JSZip (MIT) in `js/vendor/`. Geen CDN,
   geen Google Fonts, geen analytics, geen externe bibliotheken via internet.
 - **Service worker** bewaart enkel eigen code; verzoeken naar Google gaan altijd rechtstreeks en
-  worden nooit gecachet.
+  worden nooit gecachet. Bij installeren haalt hij alles vers op (`cache: "reload"`), anders kon een nieuwe
+  versie oude bestanden uit de browsercache (GitHub Pages: 10 min.) bevatten. Een wijziging aan `sw.js` zelf geeft ook een nieuwe versie.
 - **Afmelden** trekt de Google-sleutel in en wist alle lokale gegevens (gegevens, leerlijn,
   sluimerkopie van de agenda). Enkel instellingen blijven staan.
 - In gesprekken: Joppe deelt geen echte namen of scores. Vraag er ook nooit om; werk met testnamen.

@@ -10,8 +10,10 @@ h = hashlib.sha256()
 for b in bestanden:
     if b != "./":
         h.update(b.encode()); h.update((wortel / b).read_bytes())
-versie = h.hexdigest()[:12]
 sw = (wortel / "sw.js").read_text()
+# ook een wijziging aan sw.js zelf geeft een nieuwe versie (zonder de versie zelf mee te tellen)
+h.update(re.sub(r"const BESTANDEN = .*?;\n", "", re.sub(r'const VERSIE = "[^"]*";', "", sw), flags=re.S).encode())
+versie = h.hexdigest()[:12]
 sw = re.sub(r'const VERSIE = "[^"]*";', 'const VERSIE = "' + versie + '";', sw)
 sw = re.sub(r"const BESTANDEN = .*?;\n", "const BESTANDEN = " + json.dumps(bestanden) + ";\n", sw, flags=re.S)
 (wortel / "sw.js").write_text(sw)

@@ -80,6 +80,8 @@ export function isAangemeld() { return !!token && token.verloopt > Date.now(); }
 export function wasAangemeld() { return !!localStorage.getItem(HINT_SLEUTEL); }
 // Minuten tot de sleutel verloopt (negatief = al verlopen)
 export function minutenGeldig() { return token ? (token.verloopt - Date.now()) / 60000 : -1; }
+// Herkent de huidige sleutel (om hem niet twee keer te vernieuwen)
+export function sleutelId() { return token ? token.access_token.slice(-16) : null; }
 export function onthoudAccount(email) { if (email) bewaar(HINT_SLEUTEL, email); }
 
 // Moet vanuit een klik gebeuren (Google opent een venstertje; als je al toestemming gaf, sluit het meteen weer)

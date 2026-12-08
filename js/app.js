@@ -5185,14 +5185,20 @@ setInterval(() => {
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { D.ververs(); toonVerbindBalk(); } });
 
 // ---------- Ingelogd blijven ----------
-// Google geeft een sleutel die ± 1 uur geldig is. Nadert het einde, dan vernieuwt Coffee! hem bij je volgende klik
-// (een venstertje van Google flitst dan even open en dicht). Is hij toch verlopen, dan volstaat één klik op de balk.
-let laatsteVernieuwing = 0;
+// Google geeft een sleutel die ± 1 uur geldig is. Nadert het einde (laatste 10 min.), dan vernieuwt Coffee! hem bij je
+// volgende klik: een wit venstertje van Google flitst dan even open en dicht. Dat gebeurt hoogstens één keer per sleutel:
+// lukt het niet (of geeft Google dezelfde sleutel terug), dan probeert Coffee! het pas opnieuw als de sleutel echt verlopen
+// is (dan volstaat één klik op de balk). Zo komt het venstertje niet bij elke klik terug.
+const VERNIEUW_MIN = 10;
+let laatsteVernieuwing = 0, geprobeerdVoor = null;
 const vernieuwBijKlik = () => {
   if (!G.wasAangemeld() || !staat.gebruiker) return;
   const min = G.minutenGeldig();
-  if (min > 20 || Date.now() - laatsteVernieuwing < 30000) return;
-  laatsteVernieuwing = Date.now();
+  if (min > VERNIEUW_MIN) return;
+  const id = G.sleutelId();
+  if (min > 0 && id && id === geprobeerdVoor) return;
+  if (Date.now() - laatsteVernieuwing < (min > 0 ? 30000 : 120000)) return;
+  laatsteVernieuwing = Date.now(); geprobeerdVoor = id;
   G.meldAan().then(() => { verbergVerbindBalk(); if (staat.slaapt) wakker(); else if (min <= 0) toon(); }).catch(() => toonVerbindBalk());
 };
 document.addEventListener("click", vernieuwBijKlik, true);

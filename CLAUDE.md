@@ -81,8 +81,9 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   bijgehouden en na 60 dagen opgeruimd. Nieuwe lijsten in het gegevensbestand moeten hier ook in mee.
 - **Instellingen per toestel** (client-ID, agendamap, zwemritme, thema, avondblok, grenzen, bouw,
   GWP-vinkjes …) staan in localStorage. De code bevat geen gegevens of ID's.
-- Aanmelden: Google-sleutel (± 1 uur) in localStorage, vernieuwen bij klik/Enter vanaf 20 min vóór het
-  verlopen. Verlopen/geen internet → **sluimerstand** met de bewaarde agenda; eerste klik verbindt.
+- Aanmelden: Google-sleutel (± 1 uur) in localStorage, vernieuwen bij klik/Enter vanaf 10 min vóór het
+  verlopen, hoogstens één keer per sleutel (dec. 2026: het witte Google-venstertje flitste anders steeds open; zonder
+  eigen sleutelserver is het niet helemaal te vermijden, ± 1× per uur). Verlopen/geen internet → **sluimerstand** met de bewaarde agenda; eerste klik verbindt.
   Geen eigen sleutelserver (bewust niet gekozen: extra partij).
 
 ### Weekagenda-formaat

@@ -172,13 +172,13 @@ a.knop.secundair { color: var(--accent); }
 .knop.klein { color: var(--oppervlak); min-height: 32px; font-size: .84rem; padding: 4px 10px; margin: 4px 6px 0 0; border-radius: var(--r-klein); }
 .knop:disabled { opacity: .45; cursor: default; filter: none; }
 .knoppen { display: flex; flex-wrap: wrap; gap: 6px; }
-input[type=text], input[type=date], input[type=datetime-local], textarea {
+input[type=text], input[type=date], input[type=datetime-local], input[type=number], textarea {
   width: 100%; min-height: 40px; padding: 8px 11px; border: 1px solid var(--lijn); border-radius: var(--r);
   font: inherit; font-size: .95rem; background: var(--veld); color: var(--tekst);
   transition: border-color .15s, background-color .15s;
 }
 input::placeholder, textarea::placeholder { color: var(--tekst-zacht); opacity: .8; }
-@media (hover: hover) { input[type=text]:hover, input[type=date]:hover, input[type=search]:hover, textarea:hover, select:hover { border-color: color-mix(in srgb, var(--karamel) 50%, var(--lijn)); } }
+@media (hover: hover) { input[type=text]:hover, input[type=date]:hover, input[type=number]:hover, input[type=time]:hover, input[type=search]:hover, textarea:hover, select:hover { border-color: color-mix(in srgb, var(--karamel) 50%, var(--lijn)); } }
 textarea { resize: vertical; line-height: 1.55; }
 input:focus, textarea:focus, select:focus { outline: 2px solid var(--focus); outline-offset: -1px; border-color: transparent; background: var(--oppervlak); }
 label { display: block; font-size: .88rem; font-weight: 700; color: var(--tekst-zacht); margin-bottom: 4px; }

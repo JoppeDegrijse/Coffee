@@ -18,9 +18,12 @@ Online: https://joppedegrijse.github.io/Coffee/ (GitHub Pages vanaf `main`).
 3. **Rechtstreeks op `main` committen en pushen** mag (enige gebruiker, zo gaat het meteen live).
    Geen branches of pull requests nodig, tenzij Joppe erom vraagt.
 4. Commitberichten in het Nederlands, kort en beschrijvend.
-5. **Test met verzonnen namen en een nagebootste agenda.** Na de push: zeg Joppe dat hij in Coffee! op
+5. **Controleer na de push of GitHub Pages opnieuw bouwde**
+   (`gh api "repos/JoppeDegrijse/Coffee/actions/runs?per_page=3"`: een run "pages build and deployment" met je commit).
+   Dec. 2026 bouwde Pages een push niet, waardoor Joppe de nieuwe versie nooit kreeg; een volgende push startte hem wel.
+6. **Test met verzonnen namen en een nagebootste agenda.** Na de push: zeg Joppe dat hij in Coffee! op
    "Klik om de nieuwe versie van Coffee! te laden" (balk met kopje-icoon) moet klikken, en wat hij precies moet testen.
-6. Twijfel over een ontwerpkeuze? Vraag het Joppe eerst, met 2–3 concrete opties.
+7. Twijfel over een ontwerpkeuze? Vraag het Joppe eerst, met 2–3 concrete opties.
 
 ## Privacy – topprioriteit, nooit van afwijken
 

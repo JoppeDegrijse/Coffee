@@ -147,6 +147,7 @@ function metLinks(tekst) {
 // ---------- Gegevens ----------
 async function laadWeken() {
   const bestanden = await G.agendaBestanden(staat.inst.map.id);
+  verseWeken.clear();
   const n = nu();
   staat.weken = bestanden
     .map(b => ({ bestand: b, maandag: W.weekUitNaam(b.name, n) }))
@@ -269,6 +270,56 @@ function sluimerStart() {
   staat.slaapt = true;
   return true;
 }
+// ---------- Weekgeheugen (sneller zoeken) ----------
+// Elke ingelezen week wordt op dit toestel onthouden (IndexedDB), samen met het tijdstip van de laatste wijziging in Drive.
+// Zoeken en het GWP halen een week daarna enkel opnieuw bij Google als het document intussen gewijzigd is.
+// Enkel voor weken die al voorbij zijn: deze en volgende weken worden altijd vers gelezen. Gewist bij afmelden.
+// Verandert wat de parser teruggeeft? Verhoog dan WEEKGEHEUGEN_VERSIE, anders blijven oude uitlezingen staan.
+const WEEKGEHEUGEN = "coffee-weken", WEEKGEHEUGEN_VERSIE = 1;
+let weekDb = null;
+function weekGeheugen() {
+  if (!weekDb) weekDb = new Promise((ok, nee) => {
+    if (!window.indexedDB) return nee(new Error("geen IndexedDB"));
+    const r = indexedDB.open(WEEKGEHEUGEN, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("weken");
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => nee(r.error);
+  }).catch(e => { console.warn("Weekgeheugen niet beschikbaar", e); return null; });
+  return weekDb;
+}
+async function weekUitGeheugen(bestand) {
+  const db = await weekGeheugen();
+  if (!db) return null;
+  return new Promise(ok => {
+    try {
+      const r = db.transaction("weken").objectStore("weken").get(bestand.id);
+      r.onsuccess = () => { const x = r.result; ok(x && x.v === WEEKGEHEUGEN_VERSIE && x.mt === bestand.modifiedTime ? x.dagen : null); };
+      r.onerror = () => ok(null);
+    } catch (e) { ok(null); }
+  });
+}
+async function weekInGeheugen(bestand, dagen) {
+  if (!bestand.modifiedTime) return;
+  let schoon;
+  try { schoon = JSON.parse(JSON.stringify(dagen, (k, v) => (k === "week" || k === "idemVan" || k === "plaats" || k === "datum") ? undefined : v)); }
+  catch (e) { return; }
+  const db = await weekGeheugen();
+  if (!db) return;
+  try {
+    db.transaction("weken", "readwrite").objectStore("weken").put({ v: WEEKGEHEUGEN_VERSIE, mt: bestand.modifiedTime, dagen: schoon }, bestand.id);
+  } catch (e) { /* niet erg: dan gewoon opnieuw laden */ }
+}
+// Na een wijziging in het Doc: niet meer uit het weekgeheugen halen tot de lijst van Drive vernieuwd is
+const verseWeken = new Set();
+function vergeetWeek(id) { staat.cache.delete(id); verseWeken.add(id); }
+async function wisWeekGeheugen() {
+  try { const db = await weekGeheugen(); if (db) db.close(); } catch (e) { /* niets */ }
+  await new Promise(ok => { try { const r = indexedDB.deleteDatabase(WEEKGEHEUGEN); r.onsuccess = r.onerror = r.onblocked = () => ok(); } catch (e) { ok(); } });
+}
+// Een week die al voorbij is (vóór de vorige maandag) mag uit het weekgeheugen komen
+const uitGeheugenMag = (week) => !verseWeken.has(week.bestand.id) && week.bestand.modifiedTime &&
+  week.maandag < W.plusDagen(W.maandagVan(nu()), -7);
+
 // Na het vernieuwen van de sleutel: alles opnieuw ophalen
 async function wakker() {
   if (!staat.slaapt) return;
@@ -304,8 +355,10 @@ function dagenVan(week) {
     return staat.cache.get(week.bestand.id);
   }
   if (!staat.cache.has(week.bestand.id)) {
-    const p = G.leesWeekBestand(week.bestand)
-      .then(dagen => {
+    const p = (uitGeheugenMag(week) ? weekUitGeheugen(week.bestand) : Promise.resolve(null))
+      .then(bewaard => bewaard ? { dagen: bewaard, uitGeheugen: true } : G.leesWeekBestand(week.bestand).then(dagen => ({ dagen })))
+      .then(({ dagen, uitGeheugen }) => {
+        if (!uitGeheugen) weekInGeheugen(week.bestand, dagen);
         // dagdocument van een extra map: alles in dit document hoort bij die ene dag
         if (week.dag != null) {
           const titel = W.plusDagen(week.maandag, week.dag).toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
@@ -1042,7 +1095,7 @@ function openDagMenu(dagRuw, datum, week, dagIndex) {
       bewaar.disabled = true; bewaar.textContent = "Bezig met je Google Doc…";
       try {
         await G.zetBijzondereDag(week.bestand, dagIndex, dagRuw.weekdag, keuze);
-        staat.cache.delete(week.bestand.id);
+        vergeetWeek(week.bestand.id);
       } catch (e) {
         bewaar.disabled = false; bewaar.textContent = "Bewaren";
         melding.className = "melding fout"; melding.textContent = "In Coffee! is de dag aangepast, maar je Google Doc niet: " + (e.message || e);
@@ -1452,6 +1505,7 @@ async function afmelden() {
   G.meldAf();
   D.wisLokaal();
   try { localStorage.removeItem(LEERLIJN_LOKAAL); localStorage.removeItem(SLUIMER); localStorage.removeItem(KLADVERSIE); } catch (e) { /* niets */ }
+  await wisWeekGeheugen();
   staat.leerlijn = null; staat.leerlijnGecontroleerd = false;
   try { sessionStorage.clear(); } catch (e) { /* niets */ }
   location.reload();
@@ -4388,14 +4442,14 @@ function openBewerker(rij, herstel = null) {
     opslaanKnop.disabled = true; opslaanKnop.textContent = "Bezig met opslaan…";
     try {
       await G.schrijfLes(rij.week.bestand, rij.plaats, rij.bron.tekst, v, cellen);
-      staat.cache.delete(rij.week.bestand.id);
+      vergeetWeek(rij.week.bestand.id);
       venster.sluit(); document.removeEventListener("keydown", opEscape);
       toon();
     } catch (e) {
       opslaanKnop.disabled = false; opslaanKnop.textContent = "Opslaan in Google Docs";
       if (e instanceof G.ConflictFout) {
         zeg("fout", e.message + " Je wijzigingen zijn niet opgeslagen. Kopieer ze eventueel, en herlaad daarna. ",
-          h("button", { class: "knop klein", onclick: () => { staat.cache.delete(rij.week.bestand.id); venster.sluit(); document.removeEventListener("keydown", opEscape); toon(); } }, "Herladen"));
+          h("button", { class: "knop klein", onclick: () => { vergeetWeek(rij.week.bestand.id); venster.sluit(); document.removeEventListener("keydown", opEscape); toon(); } }, "Herladen"));
       } else if (e instanceof G.AanmeldFout) {
         zeg("fout", "Je aanmelding is verlopen. Verbind opnieuw en klik daarna nog eens op Opslaan. Je wijzigingen blijven staan. ",
           h("button", { class: "knop klein", onclick: async () => { try { await G.meldAan(); zeg("ok", "Verbonden. Klik nu op Opslaan."); } catch (x) { zeg("fout", x.message); } } }, "Opnieuw verbinden"));

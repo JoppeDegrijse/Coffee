@@ -41,7 +41,7 @@ Online: https://joppedegrijse.github.io/Coffee/ (GitHub Pages vanaf `main`).
   worden nooit gecachet. Bij installeren haalt hij alles vers op (`cache: "reload"`), anders kon een nieuwe
   versie oude bestanden uit de browsercache (GitHub Pages: 10 min.) bevatten. Een wijziging aan `sw.js` zelf geeft ook een nieuwe versie.
 - **Afmelden** trekt de Google-sleutel in en wist alle lokale gegevens (gegevens, leerlijn,
-  sluimerkopie van de agenda). Enkel instellingen blijven staan.
+  sluimerkopie van de agenda, weekgeheugen). Enkel instellingen blijven staan.
 - In gesprekken: Joppe deelt geen echte namen of scores. Vraag er ook nooit om; werk met testnamen.
 
 ## Architectuur
@@ -258,6 +258,10 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   De melding wordt ook bewaard (`instellingen` → `{ id: "melding-…", soort: "melding", tijd, tekst, opgelost? }`) en staat
   in Instellingen → Uitproberen → **Gemelde problemen** (kopiëren / opgelost). Plakt Joppe een "Probleemmelding Coffee!"
   in de chat: probeer het na te bootsen met de nagebootste agenda, los het op en zeg wat hij moet testen.
+- **Weekgeheugen (dec. 2026, sneller zoeken):** elke ingelezen week wordt op het toestel bewaard (IndexedDB `coffee-weken`,
+  met het `modifiedTime` van Drive). Zoeken (ook in het bewerkvenster) en het GWP halen een week die al voorbij is
+  (vóór de vorige maandag) daarna uit dat geheugen, tenzij het document intussen gewijzigd is. Deze en volgende weken worden
+  altijd vers gelezen; na opslaan in het Doc: `vergeetWeek(id)`. Verandert de uitvoer van de parser: `WEEKGEHEUGEN_VERSIE` verhogen.
 - **GWP:** per periode van 2 maanden, per vak, enkel al gegeven lessen, zonder AI (vaste regels in
   `js/gwp.js`), enkel kopiëren (niets bewaren).
 

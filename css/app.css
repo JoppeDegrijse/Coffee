@@ -808,7 +808,7 @@ main.weergave-week .weekraster { gap: 22px 18px; }
 .zoekveld-wrap { position: relative; flex: 1; }
 .zoekveld-wrap .zoek-sluit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 1.4rem; line-height: 1; color: var(--tekst-zacht); }
 .lessen-zoekbalk.open { margin-bottom: 12px; }
-main.met-zoekknop .lessen-zoekbalk:not(.open) { position: absolute; }
+main.met-zoekknop .lessen-zoekbalk:not(.open) { position: absolute; z-index: 2; }
 main.met-zoekknop { position: relative; }
 main.met-zoekknop .lessen-zoekbalk:not(.open) + .lessen-zoekvak + .weekdeel .weeknav { padding-left: 56px; }
 .lessen-zoek { width: 100%; font-size: 1.02rem; padding: 11px 40px 11px 14px; margin: 0; border-radius: var(--r-groot); }

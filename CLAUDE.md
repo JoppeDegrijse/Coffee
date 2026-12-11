@@ -188,6 +188,11 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   in "Niet vergeten vandaag" in Nu, en rechts in het to-do-scherm samen met de rode regels uit de weekagenda (komende 14 dagen).
   Een eigen herinnering komt **niet** in het Google Doc. Melding op het moment zelf als Coffee! open staat (niet in testtijd).
   Leesvenster van een les: knop "Herinnering".
+- **Systeemmeldingen (dec. 2026):** Instellingen → To-do's plannen → "Meldingen op dit toestel" (`inst.systeemMeldingen`, per toestel,
+  `js/systeemmelding.js`). Herinneringen (eigen op tijdstip/les, rode regels uit het Doc bij het begin van dat uur, om 7 u. één melding voor
+  "hele dag") en één keer per dag de deadlines verschijnen als melding van het toestel zelf (via `showNotification` van de service worker),
+  enkel als je niet naar Coffee! kijkt; anders de gewone melding onderaan. Zonder server: Coffee! moet open staan (achtergrond mag).
+  Klik op de melding → Coffee! naar voren, juist scherm (`notificationclick` in `sw.js`, `?scherm=`). Dubbels vermeden via localStorage.
 - **Toetsen uit de agenda (dec. 2026):** een les van taal/wiskunde/WO met "toets" of "dictee" (onderwerp of inhoud) krijgt
   de knop "Toets aanmaken in Evaluatie" (of "Toets in Evaluatie →"); bovenaan Evaluatie de kaart "Toetsen in je agenda"
   (voorbije 3 en komende 2 weken) met Aanmaken / Negeren (`instellingen` → `{ id: "toetsvoorstellen", genegeerd }`).

@@ -32,6 +32,10 @@ Online: https://joppedegrijse.github.io/Coffee/ (GitHub Pages vanaf `main`).
 - **Deze repo is openbaar.** Er komen nooit namen in (geen leerlingen, geen collega's), geen scores,
   geen map-ID's, geen client-ID, geen namen van gedeelde drives, en niet de leerlijn van school.
   Controleer dit bij elke commit (ook in testbestanden en voorbeelddata).
+- **Uitzondering (dec. 2026, uitdrukkelijke keuze Joppe): eigen pushdienst** voor meldingen als Coffee! gesloten is:
+  een Cloudflare Worker in Joppes eigen gratis account (`tools/pushdienst/worker.js`, uitleg in `UITLEG.md`). Coffee! versleutelt
+  elke melding op het toestel voor het ontvangende toestel (RFC 8291, `js/push.js`); de dienst ziet enkel tijdstip, toesteladres en
+  een onleesbaar pakketje. Nooit leesbare tekst naar de pushdienst sturen. Geen andere servers.
 - **Content-Security-Policy** in `index.html`: enkel verbinden met `www.googleapis.com`,
   `docs.googleapis.com` en `accounts.google.com/gsi`; scripts enkel van Coffee! zelf + Google-aanmelden.
   Nooit versoepelen zonder uitdrukkelijke toestemming van Joppe.
@@ -193,6 +197,11 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   "hele dag") en één keer per dag de deadlines verschijnen als melding van het toestel zelf (via `showNotification` van de service worker),
   enkel als je niet naar Coffee! kijkt; anders de gewone melding onderaan. Zonder server: Coffee! moet open staan (achtergrond mag).
   Klik op de melding → Coffee! naar voren, juist scherm (`notificationclick` in `sw.js`, `?scherm=`). Dubbels vermeden via localStorage.
+  **Ook als Coffee! gesloten is:** pushdienst (zie Privacy). In het gegevensbestand: `instellingen` → `{ id: "pushdienst", url, geheim }`
+  en per toestel `{ id: "pushtoestel-…", soort: "pushtoestel", endpoint, p256dh, auth, naam }`. Elk open toestel stuurt de planning van
+  de komende 14 dagen (`bouwPushPlan`: eigen herinneringen, rode regels, hele dag om 7 u., deadlines om 7 u.) per toestel versleuteld
+  door (`stuurPushPlan`, na elke wijziging, enkel als er iets veranderde). Push komt binnen in `sw.js` (`push`). Is dit toestel aangemeld,
+  dan geen extra systeemmelding vanuit de open app (`pushBedientDitToestel`). Afmelden meldt het toestel ook af voor push.
 - **Toetsen uit de agenda (dec. 2026):** een les van taal/wiskunde/WO met "toets" of "dictee" (onderwerp of inhoud) krijgt
   de knop "Toets aanmaken in Evaluatie" (of "Toets in Evaluatie →"); bovenaan Evaluatie de kaart "Toetsen in je agenda"
   (voorbije 3 en komende 2 weken) met Aanmaken / Negeren (`instellingen` → `{ id: "toetsvoorstellen", genegeerd }`).

@@ -1386,3 +1386,11 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
 .kladbalk > span { display: flex; flex-direction: column; margin-right: 8px; }
 .kladbalk .knop { white-space: nowrap; }
 @media (max-width: 700px) { .kladbalk { bottom: calc(84px + env(safe-area-inset-bottom)); flex-wrap: wrap; width: auto; } }
+
+/* Meldingen: pushdienst (ook als Coffee! gesloten is) */
+.push-sectie { margin-top: 14px; padding-top: 12px; border-top: 1px dashed currentColor; border-top-color: color-mix(in srgb, currentColor 25%, transparent); }
+.push-sectie h4 { margin: 0 0 4px; }
+.push-sectie input.breed { width: min(100%, 26rem); }
+.push-toestellen { list-style: none; padding: 0; margin: 6px 0 10px; display: grid; gap: 4px; }
+.push-toestellen li { display: flex; align-items: center; gap: 6px; }
+.push-toestellen .uit-blok { margin-left: auto; }

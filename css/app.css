@@ -432,7 +432,10 @@ input[type=time] { min-height: 40px; padding: 8px 10px; border: 1px solid var(--
 .todo .greep:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; opacity: 1; }
 .sleeplijst.bezig-slepen { cursor: grabbing; user-select: none; -webkit-user-select: none; }
 .sleeplijst.bezig-slepen .greep { cursor: grabbing; }
-.todo.sleept { position: relative; z-index: 2; background: var(--oppervlak); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18); opacity: .96; }
+.sleeplijst .todo { transition: box-shadow .18s ease-out, scale .18s cubic-bezier(.2, .8, .2, 1), background-color .18s; }
+.todo.sleept, .todo.landt { position: relative; z-index: 2; background: var(--oppervlak); border-radius: 8px; }
+.todo.sleept { box-shadow: 0 10px 24px -6px rgba(0,0,0,.28); scale: 1.02; }
+@media (prefers-reduced-motion: reduce) { .sleeplijst .todo { transition: none; } .todo.sleept { scale: none; } }
 .todo.sleept .greep { opacity: 1; }
 @media (hover: hover) { .todo .greep:hover { opacity: 1; background-color: var(--lijn); } }
 

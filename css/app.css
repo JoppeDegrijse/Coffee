@@ -1386,3 +1386,35 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
 .kladbalk > span { display: flex; flex-direction: column; margin-right: 8px; }
 .kladbalk .knop { white-space: nowrap; }
 @media (max-width: 700px) { .kladbalk { bottom: calc(84px + env(safe-area-inset-bottom)); flex-wrap: wrap; width: auto; } }
+
+/* ---------- Overzicht afdrukken (Evaluatie → Overzicht afdrukken) ---------- */
+.pdf-periode { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+.pdf-periode label { display: flex; align-items: center; gap: 8px; margin: 0; white-space: nowrap; }
+@media screen { #afdruk { display: none; } }
+@media print {
+  @page { size: A4 portrait; margin: 14mm 14mm 16mm; }
+  html, body { background: #fff !important; }
+  body.drukt-af > *:not(#afdruk) { display: none !important; }
+  #afdruk { display: block; color: #000; font-family: var(--lees); font-size: 10.5pt; line-height: 1.35;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #afdruk .pdf-leerling + .pdf-leerling { break-before: page; }
+  #afdruk .pdf-kop { border-bottom: 1.5pt solid #000; padding-bottom: 6pt; margin-bottom: 10pt; }
+  #afdruk h1 { font-family: var(--titel); font-size: 20pt; line-height: 1.15; margin: 0 0 2pt; color: #000; }
+  #afdruk .pdf-kop p { margin: 0; font-size: 9.5pt; color: #333; }
+  #afdruk .pdf-vak { margin: 0 0 12pt; }
+  #afdruk h2 { font-family: var(--titel); font-size: 13pt; margin: 0 0 4pt; color: #000; display: flex; align-items: baseline; gap: 10pt;
+    break-after: avoid; }
+  #afdruk .pdf-gem { font-family: var(--lees); font-size: 10pt; font-weight: 700; margin-left: auto; }
+  #afdruk table { width: 100%; border-collapse: collapse; margin: 0 0 6pt; }
+  #afdruk th { text-align: left; font-size: 8.5pt; font-weight: 700; color: #333; border-bottom: 1pt solid #000; padding: 2pt 4pt; }
+  #afdruk td { padding: 2pt 4pt; vertical-align: top; color: #000; }
+  #afdruk tbody { break-inside: avoid; }
+  #afdruk tbody tr:first-child td { border-top: .5pt solid #bbb; }
+  #afdruk .d { width: 16%; white-space: nowrap; }
+  #afdruk .s { width: 13%; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  #afdruk .pdf-toets td { font-weight: 700; }
+  #afdruk .pdf-onderdeel td { font-size: 9.5pt; color: #333; }
+  #afdruk .pdf-onderdeel td:nth-child(2) { padding-left: 14pt; }
+  #afdruk .pdf-woord { margin-top: 6pt; }
+  #afdruk .pdf-voet { font-size: 8.5pt; color: #444; margin: 4pt 0 0; }
+}

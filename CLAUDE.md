@@ -208,6 +208,13 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 - **Evaluatie:** niveaus ★ Sterk ≥ 80 %, ✓ Goed 65–79 %, ⚠ Aandacht 50–64 %, ! Zorg < 50 % (instelbaar).
   a = afwezig, v = vrijgesteld. Woordleestoets: goed/fout per minuut, vergelijking met z-score
   (steekproef-SD, n − 1), grenzen standaard ±0,5 en −1 (instelbaar); telt niet mee in de procenten.
+- **Overzicht afdrukken (dec. 2026, keuzes Joppe):** knop "Overzicht afdrukken" bovenaan Evaluatie → venster met periode
+  (van/tot, leeg = alles) en vinkjes per leerling → afdrukken via de browser ("Opslaan als pdf"; `drukOverzichtAf` in `js/app.js`,
+  gegevens uit `E.afdrukLeerling`). Staand A4, elke leerling een eigen pagina, per vak een tabel: toets (score zoals ingegeven +
+  omgezet naar 10, afgerond op 0,5) met de onderdelen eronder; afw / vrij / – (niet ingevuld); vrijgesteld en niet ingevulde onderdelen
+  tellen niet mee in het totaal (* bij onvolledig). Gemiddelde op 10 per vak, **geen klasgemiddelde** (blad kan naar ouders).
+  Woordleestoetsen apart (goed/fout, niet op 10). Enkel toetsen waar al iemand punten voor heeft. Altijd zwart op wit, ook in Espresso.
+  Print-CSS onderaan `css/app.css` (`#afdruk`, klassen `pdf-…`). Niets wordt bewaard.
 - **Huiswerk:** taal op maandag, rekenen op donderdag, enkel weken met een agenda; rood → groen ✓ →
   oranje L → rood.
 - **Doelen:** leerlijn WO wordt door Joppe zelf geladen (niet in de repo); hoofd- en tussendoelen

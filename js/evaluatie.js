@@ -264,3 +264,38 @@ export function klasoverzicht(g, vak) {
   });
   return { toetsen: ts, rijen };
 }
+
+// ---------- Afdrukoverzicht (pdf) ----------
+// Elke score zoals ingegeven + omgezet naar 10, afgerond op een half punt.
+export const op10 = (w, max) => (typeof w === "number" && Number(max) > 0) ? Math.round(w / max * 20) / 2 : null;
+
+// Per vak de toetsen van één leerling (oudste eerst), met elk onderdeel en het totaal op 10.
+// Enkel toetsen waar al iemand punten voor heeft; de leerling zit in de groep of heeft zelf punten.
+// van/tot: "YYYY-MM-DD" of leeg (= alles).
+export function afdrukLeerling(g, leerlingId, { van = "", tot = "" } = {}) {
+  const l = (g.leerlingen || []).find(x => x.id === leerlingId);
+  const heeftScore = (t, id) => t.scores[id] && Object.keys(t.scores[id]).length;
+  const ts = toetsen(g).filter(t => (!van || t.datum >= van) && (!tot || t.datum <= tot)
+    && Object.keys(t.scores).some(id => heeftScore(t, id))
+    && ((l && l.groepen.includes(t.groep)) || heeftScore(t, leerlingId))).reverse();
+  const uit = [];
+  for (const [vak, info] of Object.entries(VAKKEN)) {
+    const vakTs = ts.filter(t => t.vak === vak);
+    const rijen = vakTs.filter(t => !isWoordlezen(t)).map(t => {
+      const s = t.scores[leerlingId] || {};
+      const r = resultaat(t, leerlingId);
+      return {
+        toets: t,
+        onderdelen: t.onderdelen.map(o => ({ naam: o.naam, max: Number(o.max) || 0, waarde: s[o.id] ?? null, op10: op10(s[o.id], o.max) })),
+        totaal: r.totaal, max: r.max, status: r.status,
+        op10: r.totaal != null && r.max ? Math.round(r.totaal / r.max * 20) / 2 : null,
+        verhouding: r.totaal != null && r.max ? r.totaal / r.max : null
+      };
+    });
+    const woord = vakTs.filter(isWoordlezen).map(t => ({ toets: t, res: woordResultaat(t, leerlingId) }));
+    const vh = rijen.map(r => r.verhouding).filter(x => x != null);
+    if (rijen.length || woord.length) uit.push({ vak, naam: info.naam, rijen, woord,
+      gemiddelde: vh.length ? Math.round(vh.reduce((a, b) => a + b, 0) / vh.length * 20) / 2 : null });
+  }
+  return uit;
+}

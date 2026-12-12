@@ -4,6 +4,7 @@
 //          gepland: null | { datum: "YYYY-MM-DD", start, eind, soort: "landing"|"perm"|"vrij"|"avond"|"woensdag"|"weekend"|"vrijedag", titel },
 //          herhaal?: { soort: "week", weekdag: 0–6 (ma = 0) } | { soort: "dagen", n } | { soort: "maand", dag: 1–31 },
 //          reeks?: id van de herhaalreeks (elke keer is een aparte to-do met id reeks + ":" + deadline),
+//          volgorde?: getal (zelf gekozen volgorde door te slepen; laag = bovenaan),
 //          aangemaakt, gewijzigd, verwijderd? }
 // herinnering = { id, tekst, datum: "YYYY-MM-DD", tijd: minuten | null (hele dag), les?: { start, vak }, gewijzigd, verwijderd? }
 // gegevens = { versie: 1, todos: [todo], herinneringen: [herinnering], … }
@@ -64,7 +65,7 @@ export function volgendeVan(t, nu) {
   for (let i = 0; d < vandaag && i < 500; i++) d = volgendeKeer(t.herhaal, d);
   const tijd = Date.now();
   return { id: (t.reeks || t.id) + ":" + d, reeks: t.reeks || t.id, tekst: t.tekst, klaar: false, deadline: d, gepland: null,
-           herhaal: { ...t.herhaal }, aangemaakt: tijd, gewijzigd: tijd };
+           herhaal: { ...t.herhaal }, ...(typeof t.volgorde === "number" ? { volgorde: t.volgorde } : {}), aangemaakt: tijd, gewijzigd: tijd };
 }
 const WEEKDAG_LANG = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"];
 export function herhaalTekst(h) {
@@ -187,6 +188,37 @@ export function isVoorbij(gepland, nu) {
   return gepland.datum < iso || (gepland.datum === iso && gepland.eind <= W.minutenVan(nu));
 }
 
+// ---------- Zelf gekozen volgorde (slepen) ----------
+// To-do's die je versleept hebben, krijgen een 'volgorde' (een getal). Die staan eerst, van laag naar hoog; to-do's zonder
+// volgorde (nieuwe, of nog nooit versleept) komen daarna, in de oude volgorde ('rest', bv. op deadline).
+export const opVolgorde = (rest) => (a, b) => {
+  const va = typeof a.volgorde === "number", vb = typeof b.volgorde === "number";
+  if (va && vb) return a.volgorde - b.volgorde || rest(a, b);
+  if (va !== vb) return va ? -1 : 1;
+  return rest(a, b);
+};
+// lijst = de to-do's zoals ze nu getoond worden; 'id' gaat naar plaats 'naar'.
+// Geeft { id: nieuwe volgorde } terug. Liefst verandert enkel de verplaatste to-do (een getal tussen zijn nieuwe buren),
+// zodat laptop en gsm elkaars volgorde niet overschrijven; anders (nog geen getallen, of geen ruimte meer) de hele lijst.
+export function nieuweVolgorde(lijst, id, naar) {
+  const rest = lijst.filter(t => t.id !== id), wie = lijst.find(t => t.id === id);
+  if (!wie) return {};
+  naar = Math.max(0, Math.min(naar, rest.length));
+  const nieuw = [...rest.slice(0, naar), wie, ...rest.slice(naar)];
+  const voor = nieuw[naar - 1], na = nieuw[naar + 1];
+  const getal = (t) => !t || typeof t.volgorde === "number";
+  if (rest.every(t => typeof t.volgorde === "number") && getal(voor) && getal(na)) {
+    let v = null;
+    if (voor && na) v = (voor.volgorde + na.volgorde) / 2;
+    else if (voor) v = voor.volgorde + 1;
+    else if (na) v = na.volgorde - 1;
+    if (v != null && (!voor || v > voor.volgorde) && (!na || v < na.volgorde) && Math.abs(v - (voor || na).volgorde) > 1e-6) return { [id]: v };
+  }
+  const uit = {};
+  nieuw.forEach((t, i) => { if (t.volgorde !== i + 1) uit[t.id] = i + 1; });
+  return uit;
+}
+
 // Indeling voor het to-do-scherm
 export function groepeer(todos, nu) {
   const zichtbaar = todos.filter(t => !t.verwijderd);
@@ -195,8 +227,7 @@ export function groepeer(todos, nu) {
   const gemist = open.filter(t => t.gepland && isVoorbij(t.gepland, nu));
   const opDeadline = (a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999") || a.aangemaakt - b.aangemaakt;
   gemist.sort((a, b) => a.gepland.datum.localeCompare(b.gepland.datum) || a.gepland.start - b.gepland.start || opDeadline(a, b));
-  const teplannen = open.filter(t => !t.gepland)
-    .sort((a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999") || a.aangemaakt - b.aangemaakt);
+  const teplannen = open.filter(t => !t.gepland).sort(opVolgorde(opDeadline));
   const perSlot = new Map();
   for (const t of open.filter(t => t.gepland && !isVoorbij(t.gepland, nu))) {
     const k = slotSleutel(t.gepland);
@@ -204,7 +235,7 @@ export function groepeer(todos, nu) {
     perSlot.get(k).items.push(t);
   }
   const gepland = [...perSlot.values()].sort((a, b) => a.slot.datum.localeCompare(b.slot.datum) || a.slot.start - b.slot.start);
-  gepland.forEach(g => g.items.sort((a, b) => a.aangemaakt - b.aangemaakt));
+  gepland.forEach(g => g.items.sort(opVolgorde((a, b) => a.aangemaakt - b.aangemaakt)));
   const klaar = zichtbaar.filter(t => t.klaar).sort((a, b) => b.gewijzigd - a.gewijzigd);
   return { teplannen, gemist, gepland, klaar, later };
 }
@@ -212,7 +243,7 @@ export function groepeer(todos, nu) {
 // To-do's in één blok (voor het dashboard)
 export function inBlok(todos, iso, start, soort) {
   return todos.filter(t => !t.verwijderd && t.gepland && t.gepland.datum === iso && t.gepland.start === start &&
-                           (!soort || t.gepland.soort === soort));
+                           (!soort || t.gepland.soort === soort)).sort(opVolgorde((a, b) => a.aangemaakt - b.aangemaakt));
 }
 
 export function aantalOpen(todos, nu) {

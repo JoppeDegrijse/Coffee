@@ -421,6 +421,20 @@ input[type=time] { min-height: 40px; padding: 8px 10px; border: 1px solid var(--
 .slot.gekozen { outline: 2px solid var(--karamel); }
 .slot-aantal { background: var(--karamel); color: #241a15; border-radius: 999px; font-size: .75rem; font-weight: 700; padding: 0 6px; }
 .todo .uit-blok { margin-left: auto; flex: none; align-self: center; }
+/* Zelf de volgorde kiezen: greepje rechts (zes puntjes), slepen met muis of vinger, of pijltjes op het toetsenbord */
+.sleeplijst { position: relative; }
+.todo .greep {
+  flex: none; align-self: center; width: 28px; height: 32px; margin: -4px -6px -4px 0; padding: 8px 9px; border: 0; border-radius: 6px;
+  cursor: grab; touch-action: none; color: var(--tekst-zacht); opacity: .75; background-color: transparent;
+  background-image: radial-gradient(circle, currentColor 1.4px, transparent 1.8px);
+  background-size: 5px 5.33px; background-origin: content-box; background-clip: content-box;
+}
+.todo .greep:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; opacity: 1; }
+.sleeplijst.bezig-slepen { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.sleeplijst.bezig-slepen .greep { cursor: grabbing; }
+.todo.sleept { position: relative; z-index: 2; background: var(--oppervlak); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.18); opacity: .96; }
+.todo.sleept .greep { opacity: 1; }
+@media (hover: hover) { .todo .greep:hover { opacity: 1; background-color: var(--lijn); } }
 
 /* ---------- Bewerken: vorige les ---------- */
 .rechts { min-width: 0; }

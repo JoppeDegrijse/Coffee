@@ -89,7 +89,7 @@
   <section class="kaart verborgen" id="stap3">
     <h2><span class="nr" id="nr3">3</span> Je agendamap</h2>
     <p class="klein">Het pad naar je eigen agendamap, met de gedeelde drive als eerste deel. Scheid de delen met een <code>/</code>.</p>
-    <input type="text" id="mapPad" autocomplete="off">
+    <input type="text" id="mapPad" autocomplete="off" placeholder="bv. Schoolnaam / SCHOOLJAAR 26 - 27 / AGENDA / MIJN MAP">
     <button id="zoekMap">Zoek deze map</button>
     <button id="bladerMap" class="secundair">Zelf bladeren</button>
     <div id="mapMelding"></div>
@@ -126,7 +126,6 @@ const SCOPES = [
 ].join(" ");
 const OPSLAG_SLEUTEL = "lkd_client_id";
 const MAP_SLEUTEL = "coffee_agendamap";          // { id, pad }
-const STANDAARD_PAD = "Klimop / SCHOOLJAAR 26 - 27 / AGENDA / JOPPE";
 const MAP_TYPE = "application/vnd.google-apps.folder";
 const DOC_TYPE = "application/vnd.google-apps.document";
 const DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -315,11 +314,10 @@ function startMapKeuze() {
   $("stap3").classList.remove("verborgen");
   let bewaard = null;
   try { bewaard = JSON.parse(localStorage.getItem(MAP_SLEUTEL) || "null"); } catch (e) { /* leeg */ }
-  $("mapPad").value = bewaard ? bewaard.pad : STANDAARD_PAD;
+  $("mapPad").value = bewaard ? bewaard.pad : "";
   $("zoekMap").onclick = () => zoekPad($("mapPad").value);
   $("bladerMap").onclick = () => toonBladeren(null, []);
   if (bewaard) bewaarMap(bewaard.id, bewaard.pad);
-  else zoekPad(STANDAARD_PAD);
 }
 
 async function zoekPad(pad) {

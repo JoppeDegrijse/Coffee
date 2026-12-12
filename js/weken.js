@@ -62,7 +62,7 @@ export function dagUitNaamInSchooljaar(naam, beginjaar) {
   return d;
 }
 
-// Beginjaar van het schooljaar uit een mappad, bv. "Klimop / SCHOOLJAAR 25 - 26 / AGENDA" → 2025 (null als er geen staat)
+// Beginjaar van het schooljaar uit een mappad, bv. "Schoolnaam / SCHOOLJAAR 25 - 26 / AGENDA" → 2025 (null als er geen staat)
 export function schooljaarUitPad(pad) {
   const m = (pad || "").match(/(?:^|\D)(\d{2}|\d{4})\s*[-–\/]\s*(\d{2}|\d{4})(?:\D|$)/);
   if (!m) return null;

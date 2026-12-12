@@ -10,6 +10,8 @@ import * as H from "./huiswerk.js";
 import * as L from "./doelen.js";
 import * as S from "./stempels.js";
 import * as GW from "./gwp.js";
+import * as SM from "./systeemmelding.js";
+import * as PU from "./push.js";
 
 // ---------- Instellingen (in deze browser) ----------
 const INST_SLEUTEL = "coffee_instellingen";
@@ -64,6 +66,11 @@ const staat = {
   fout: null
 };
 const nu = () => staat.testtijd ? new Date(staat.testtijd) : new Date();
+// Geopend via een klik op een systeemmelding (Coffee! was dicht): meteen het juiste scherm
+{
+  const scherm = new URLSearchParams(location.search).get("scherm");
+  if (["nu", "week", "todo"].includes(scherm)) { staat.weergave = scherm; history.replaceState(history.state, "", location.pathname); }
+}
 
 // ---------- Kleine hulpjes ----------
 function h(tag, attrs, ...kids) {
@@ -1360,6 +1367,7 @@ function toonInstellingen(doel) {
           h("button", { class: "knop", onclick: () => { const v = Math.round(Number(veld.value)); if (!(v >= 0 && v <= 30)) return zeg("fout", "Kies een getal van 0 tot 30."); inst.deadlineDagen = v; bewaarInstellingen(); zeg("ok", "Opgeslagen."); } }, "Opslaan"));
       })()
     ),
+    systeemMeldingKaart(zeg),
     agendaKaart(zeg),
     h("section", { class: "kaart" },
       h("h3", {}, "Evaluatie: grenzen"),
@@ -1420,6 +1428,218 @@ function toonInstellingen(doel) {
 }
 
 // Google Agenda aan/uit en welke agenda's
+// Systeemmeldingen (per toestel): herinneringen en deadlines als melding van je computer of gsm zelf
+function systeemMeldingKaart(zeg) {
+  const inst = staat.inst;
+  const kaart = h("section", { class: "kaart" });
+  const teken = () => {
+    const recht = SM.toestemming(), aan = systeemAan();
+    const zetAan = async () => {
+      const antwoord = await SM.vraagToestemming();
+      if (antwoord === "granted") {
+        inst.systeemMeldingen = true; bewaarInstellingen(); teken();
+        SM.toon("Meldingen staan aan", "Zo ziet een melding van Coffee! eruit.", { tag: "coffee-test" });
+        zeg("ok", "Meldingen staan aan.");
+      } else { teken(); zeg("fout", antwoord === "denied" ? "Je browser blokkeert meldingen van Coffee!. Zie de uitleg in de kaart Meldingen." : "Je gaf (nog) geen toestemming."); }
+    };
+    kaart.replaceChildren(h("h3", {}, "Meldingen op dit toestel"),
+      h("p", { class: "klein" }, "Een melding van je computer of gsm zelf wanneer een herinnering valt (op het tijdstip, bij het begin van de les, of om 7 uur " +
+        "voor een herinnering voor de hele dag) en één keer per dag als de deadline van een to-do nadert. Je krijgt ze als je niet naar Coffee! kijkt: " +
+        "een ander venster, geminimaliseerd, of je gsm op slot. Coffee! moet daarvoor wel open staan (op de achtergrond mag). " +
+        "Er gaat niets naar een server: je toestel toont de melding zelf."),
+      ...(aan ? [h("p", { class: "klein" }, "✓ Meldingen staan aan op dit toestel."),
+          h("div", { class: "knoppen" },
+            h("button", { class: "knop", onclick: async () => { zeg("ok", (await SM.toon("Testmelding van Coffee!", "Zo ziet een herinnering eruit.", { tag: "coffee-test", weergave: "nu" })) ? "Testmelding verstuurd." : "De melding kon niet getoond worden."); } }, ic("bel"), "Testmelding"),
+            h("button", { class: "knop secundair", onclick: () => { inst.systeemMeldingen = false; bewaarInstellingen(); teken(); zeg("ok", "Meldingen staan uit op dit toestel."); } }, "Uitzetten")),
+          PU.kan() ? pushSectie(zeg) : null]
+      : recht === "niet" ? [h("p", { class: "klein" }, SM.isIos() && !isGeinstalleerd()
+          ? "Op iPhone of iPad: zet Coffee! eerst op je beginscherm (zie “Coffee! als app”), open het via dat icoon en zet de meldingen daar aan."
+          : "Deze browser kan geen meldingen tonen. Probeer Chrome, Edge of Safari.")]
+      : recht === "denied" ? [h("p", { class: "klein" }, "Je browser blokkeert meldingen van Coffee!. Op de pc: klik op het icoontje links van het adres " +
+          "en zet Meldingen op Toestaan. Op Android: houd het icoon van Coffee! ingedrukt → App-info → Meldingen. Kom daarna hier terug.")]
+      : [h("button", { class: "knop", onclick: zetAan }, ic("bel"), "Meldingen aanzetten")]));
+  };
+  teken();
+  return kaart;
+}
+// ---------- Meldingen als Coffee! gesloten is (pushdienst) ----------
+// Je eigen pushdienst (Cloudflare Worker, tools/pushdienst/) verstuurt op het juiste moment een versleuteld seintje.
+// In je gegevensbestand: instellingen → { id: "pushdienst", url, geheim } en per toestel { id: "pushtoestel-…", soort: "pushtoestel",
+// endpoint, p256dh, auth, naam }. Elk open toestel stuurt de planning van de komende 14 dagen door, per toestel versleuteld.
+const pushDienst = () => (D.data().instellingen || []).find(i => i.id === "pushdienst" && !i.verwijderd && i.url && i.geheim) || null;
+const pushToestellen = () => (D.data().instellingen || []).filter(i => i.soort === "pushtoestel" && !i.verwijderd && i.endpoint);
+let ditPushToestel = null;            // { endpoint, … } als dit toestel aangemeld is
+const pushBedientDitToestel = () => !!(pushDienst() && ditPushToestel && pushToestellen().some(t => t.endpoint === ditPushToestel.endpoint) && pushStaat.ok);
+const pushStaat = { ok: false, laatste: 0, fout: null, gepland: null };
+function toestelNaam() {
+  const ua = navigator.userAgent;
+  const soort = /Android/i.test(ua) ? "Android-gsm" : /iPhone|iPad/i.test(ua) ? "iPhone of iPad" : /Windows/i.test(ua) ? "Windows-computer" : /Mac/i.test(ua) ? "Mac" : "Computer";
+  const browser = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /Chrome\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "";
+  return soort + (browser ? " (" + browser + ")" : "");
+}
+function pushSectie(zeg) {
+  const vak = h("div", { class: "push-sectie" });
+  const teken = async () => {
+    const dienst = pushDienst();
+    const kop = h("h4", {}, "Ook als Coffee! gesloten is");
+    if (!dienst) {
+      const veld = h("input", { type: "url", placeholder: "https://coffee-push.….workers.dev", "aria-label": "Adres van je pushdienst", class: "breed" });
+      vak.replaceChildren(kop,
+        h("p", { class: "klein" }, "Met je eigen pushdienst krijg je meldingen zoals bij elke andere app, ook als Coffee! dicht is. " +
+          "De tekst van elke melding wordt op dit toestel versleuteld: de pushdienst ziet enkel wanneer hij een seintje moet sturen. " +
+          "Hoe je hem maakt, staat in de uitleg in Coffee! op GitHub (tools/pushdienst/UITLEG.md)."),
+        h("div", { class: "rij-tijden" }, h("label", {}, "Adres van je pushdienst", veld),
+          h("button", { class: "knop", onclick: async () => {
+            const url = veld.value.trim().replace(/\/+$/, "");
+            if (!/^https:\/\/[^/]+$/.test(url)) return zeg("fout", "Plak het adres van je pushdienst, bv. https://coffee-push.jouwnaam.workers.dev");
+            const geheim = PU.b64url(crypto.getRandomValues(new Uint8Array(32)));
+            try { await PU.koppel(url, geheim); }
+            catch (e) { return zeg("fout", "Koppelen lukte niet: " + (e.message || e) + ". Klopt het adres?"); }
+            D.wijzig(g => { g.instellingen = g.instellingen || []; const x = g.instellingen.find(i => i.id === "pushdienst");
+              if (x) Object.assign(x, { url, geheim, verwijderd: false, gewijzigd: Date.now() }); else g.instellingen.push({ id: "pushdienst", url, geheim, gewijzigd: Date.now() }); },
+              { label: "pushdienst gekoppeld" });
+            zeg("ok", "Pushdienst gekoppeld. Meld nu dit toestel aan.");
+            teken();
+          } }, "Koppelen")));
+      return;
+    }
+    const toestellen = pushToestellen();
+    const hier = ditPushToestel && toestellen.find(t => t.endpoint === ditPushToestel.endpoint);
+    vak.replaceChildren(kop,
+      h("p", { class: "klein" }, hier ? "✓ Dit toestel krijgt meldingen, ook als Coffee! gesloten is." :
+        "Meld dit toestel aan om meldingen te krijgen als Coffee! gesloten is. Doe dat op elk toestel waarop je meldingen wil (gsm en pc)."),
+      toestellen.length ? h("ul", { class: "push-toestellen" }, toestellen.map(t => h("li", {},
+        ic("scherm"), " ", t.naam || "Toestel", t === hier ? h("span", { class: "minichip" }, "dit toestel") : null,
+        h("button", { type: "button", class: "minichip uit-blok", title: "Toestel verwijderen", "aria-label": "Toestel verwijderen", onclick: async () => {
+          if (t === hier) { try { await PU.meldToestelAf(); } catch (e) { /* niets */ } ditPushToestel = null; }
+          D.wijzig(g => { const x = g.instellingen.find(i => i.id === t.id); if (x) { x.verwijderd = true; x.gewijzigd = Date.now(); } }, { label: "toestel verwijderd" });
+          teken();
+        } }, "✕")))) : null,
+      pushStaat.fout ? h("p", { class: "melding fout" }, "Laatste keer doorsturen mislukte: " + pushStaat.fout) :
+        pushStaat.laatste ? h("p", { class: "klein" }, "Planning doorgestuurd om " + new Date(pushStaat.laatste).toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" }) +
+          (pushStaat.gepland != null ? " (" + pushStaat.gepland + (pushStaat.gepland === 1 ? " melding" : " meldingen") + " gepland)" : "") + ".") : null,
+      h("div", { class: "knoppen" },
+        hier ? h("button", { class: "knop", onclick: async () => {
+          try {
+            const inhoud = await PU.versleutel(JSON.stringify({ titel: "Testmelding via je pushdienst", tekst: "Zo komen je herinneringen ook binnen als Coffee! gesloten is.", tag: "coffee-pushtest", weergave: "nu" }), hier);
+            const r = await PU.stuurNu(dienst.url, dienst.geheim, [{ id: "test-" + Date.now(), wanneer: Date.now(), endpoint: hier.endpoint, inhoud, ttl: 300 }]);
+            const st = r.resultaat && r.resultaat[0] && r.resultaat[0].status;
+            zeg(st >= 200 && st < 300 ? "ok" : "fout", st >= 200 && st < 300 ? "Testmelding verstuurd: ze verschijnt binnen enkele seconden." : "De pushdienst kon de melding niet bezorgen (code " + st + "). Meld dit toestel opnieuw aan.");
+          } catch (e) { zeg("fout", "Testmelding lukte niet: " + (e.message || e)); }
+        } }, ic("bel"), "Testmelding via pushdienst")
+        : h("button", { class: "knop", onclick: async () => {
+          try { await meldDitToestelAan(dienst); zeg("ok", "Dit toestel is aangemeld."); }
+          catch (e) { zeg("fout", "Aanmelden lukte niet: " + (e.message || e)); }
+          teken();
+        } }, ic("bel"), "Dit toestel aanmelden"),
+        h("button", { class: "knop secundair", onclick: () => {
+          D.wijzig(g => { const x = g.instellingen.find(i => i.id === "pushdienst"); if (x) { x.verwijderd = true; x.gewijzigd = Date.now(); } }, { label: "pushdienst ontkoppeld" });
+          teken();
+        } }, "Pushdienst ontkoppelen")));
+  };
+  vak.replaceChildren(h("h4", {}, "Ook als Coffee! gesloten is"), h("p", { class: "klein" }, "Laden…"));
+  PU.huidigToestel().then(t => { ditPushToestel = t; }).catch(() => {}).finally(teken);
+  return vak;
+}
+async function meldDitToestelAan(dienst) {
+  const t = await PU.meldToestelAan(dienst.url);
+  const id = await PU.toestelId(t.endpoint);
+  ditPushToestel = t;
+  D.wijzig(g => {
+    g.instellingen = g.instellingen || [];
+    const x = g.instellingen.find(i => i.id === id);
+    const nieuw = { id, soort: "pushtoestel", ...t, naam: toestelNaam(), verwijderd: false, gewijzigd: Date.now() };
+    if (x) Object.assign(x, nieuw); else g.instellingen.push(nieuw);
+  }, { label: "toestel aangemeld" });
+  await stuurPushPlan(true);
+}
+
+// De meldingen van de komende 14 dagen: [{ id, wanneer (ms), titel, tekst, tag, weergave }]
+const PUSH_DAGEN = 14, PUSH_OCHTEND = 7 * 60;
+async function bouwPushPlan() {
+  const n = nu(), vanaf = n.getTime() + 30000, uit = [];
+  const op = (iso, min) => { const d = W.vanIso(iso); d.setHours(0, min, 0, 0); return d.getTime(); };
+  const vandaag = W.isoDatum(n), grens = W.isoDatum(W.plusDagen(n, PUSH_DAGEN - 1));
+  const eigen = eigenHerinneringen().filter(x => x.datum >= vandaag && x.datum <= grens);
+  for (const x of eigen.filter(x => x.tijd != null))
+    uit.push({ id: "h-" + x.id + "-" + x.datum + "-" + x.tijd, wanneer: op(x.datum, x.tijd), titel: "Niet vergeten: " + x.tekst, tekst: herinneringTijd(x), tag: "coffee-h-" + x.id, weergave: "nu" });
+  const heleDag = new Map();
+  for (const x of eigen.filter(x => x.tijd == null)) { if (!heleDag.has(x.datum)) heleDag.set(x.datum, []); heleDag.get(x.datum).push(x); }
+  for (const [iso, lijst] of heleDag)
+    uit.push({ id: "heledag-" + iso + "-" + lijst.map(x => x.id).join(","), wanneer: op(iso, PUSH_OCHTEND), tag: "coffee-heledag-" + iso, weergave: "nu",
+      titel: lijst.length === 1 ? "Vandaag niet vergeten: " + lijst[0].tekst : "Vandaag niet vergeten", tekst: lijst.length === 1 ? "Herinnering voor vandaag" : lijst.map(x => x.tekst).join(" · ") });
+  // rode regels uit je weekagenda, bij het begin van het lesuur
+  const perUur = new Map();
+  for (const x of await komendeHerinneringen(PUSH_DAGEN)) {
+    const k = x.datum + "|" + x.tijd;
+    if (x.tijd == null) continue;
+    if (!perUur.has(k)) perUur.set(k, []);
+    perUur.get(k).push(x);
+  }
+  for (const [k, lijst] of perUur) {
+    const [iso, tijd] = k.split("|"), rij = lijst[0].rij;
+    const wanneer = W.tijdTekst(Number(tijd)) + (rij && rij.soort === "les" ? " " + hoofdletter(vakVoluit(rij.vak)) : "");
+    uit.push({ id: "agenda-" + k, wanneer: op(iso, Number(tijd)), tag: "coffee-agenda-" + iso + "-" + tijd, weergave: "nu",
+      titel: lijst.length === 1 ? "Niet vergeten: " + lijst[0].tekst : "Niet vergeten", tekst: lijst.length === 1 ? wanneer : wanneer + ": " + lijst.map(x => x.tekst).join(" · ") });
+  }
+  // deadlines: elke ochtend dat er een deadline nadert
+  for (let i = 0; i < PUSH_DAGEN; i++) {
+    const iso = W.isoDatum(W.plusDagen(n, i)), moment = new Date(op(iso, PUSH_OCHTEND));
+    const lijst = T.deadlineNadert(todos(), moment, deadlineDagen());
+    if (!lijst.length) continue;
+    const laat = lijst.filter(t => T.dagenTot(t.deadline, moment) <= 0).length;
+    uit.push({ id: "deadline-" + iso, wanneer: moment.getTime(), tag: "coffee-deadline-" + iso, weergave: "todo",
+      titel: lijst.length === 1 ? "Deadline nadert: " + lijst[0].tekst : lijst.length + " to-do's met een deadline die nadert",
+      tekst: laat ? (laat === 1 ? "1 ervan is vandaag of al te laat" : laat + " ervan zijn vandaag of al te laat") : "Binnen " + deadlineDagen() + " dagen" });
+  }
+  return uit.filter(x => x.wanneer > vanaf).sort((a, b) => a.wanneer - b.wanneer);
+}
+
+// De planning versleutelen (per toestel) en naar je pushdienst sturen. Enkel als er iets veranderde (of na 6 uur).
+const PUSH_VORIGE = "coffee_push_plan";
+let pushBezig = null, pushTimer = null;
+function planPushSturen(ms = 8000) { clearTimeout(pushTimer); pushTimer = setTimeout(() => stuurPushPlan(), ms); }
+async function stuurPushPlan(altijd = false) {
+  if (pushBezig) return pushBezig;
+  pushBezig = (async () => {
+    const dienst = pushDienst();
+    if (!dienst || staat.testtijd || !staat.gebruiker) return;
+    try {
+      if (!ditPushToestel) ditPushToestel = await PU.huidigToestel().catch(() => null);
+      let toestellen = pushToestellen();
+      if (!toestellen.length) return;
+      const plan = await bouwPushPlan();
+      const vingerafdruk = JSON.stringify([dienst.url, toestellen.map(t => t.endpoint), plan]);
+      let vorige = {};
+      try { vorige = JSON.parse(localStorage.getItem(PUSH_VORIGE) || "{}"); } catch (e) { /* niets */ }
+      if (!altijd && vorige.v === vingerafdruk && Date.now() - vorige.t < 6 * 3600e3) { pushStaat.ok = true; return; }
+      // toestellen die de pushdienst als "verlopen" meldde (bv. Coffee! verwijderd van de gsm): niet meer gebruiken
+      try {
+        const st = await PU.status(dienst.url, dienst.geheim);
+        const weg = toestellen.filter(t => (st.verlopen || []).includes(t.endpoint));
+        if (weg.length) {
+          D.wijzig(g => weg.forEach(t => { const x = g.instellingen.find(i => i.id === t.id); if (x) { x.verwijderd = true; x.gewijzigd = Date.now(); } }), { label: "verlopen toestel verwijderd" });
+          toestellen = pushToestellen();
+        }
+      } catch (e) { /* status is niet nodig om door te sturen */ }
+      const items = [];
+      for (const x of plan) for (const t of toestellen) {
+        items.push({ id: x.id + "@" + t.id, wanneer: x.wanneer, endpoint: t.endpoint, ttl: 3600,
+          inhoud: await PU.versleutel(JSON.stringify({ titel: x.titel, tekst: x.tekst, tag: x.tag, weergave: x.weergave }), t) });
+      }
+      const r = await PU.stuurPlan(dienst.url, dienst.geheim, items);
+      try { localStorage.setItem(PUSH_VORIGE, JSON.stringify({ v: vingerafdruk, t: Date.now() })); } catch (e) { /* niets */ }
+      Object.assign(pushStaat, { ok: true, laatste: Date.now(), fout: null, gepland: plan.length });
+    } catch (e) {
+      Object.assign(pushStaat, { ok: false, fout: e.message || String(e) });
+      console.warn("Planning naar de pushdienst mislukt", e);
+    }
+  })().finally(() => { pushBezig = null; });
+  return pushBezig;
+}
+D.opWijziging((wat) => { if (wat === "gewijzigd" || wat === "geladen") planPushSturen(); });
+setInterval(() => stuurPushPlan(), 30 * 60 * 1000);
+
 function agendaKaart(zeg) {
   const inst = staat.inst;
   const kaart = h("section", { class: "kaart" }, h("h3", {}, "Google Agenda"));
@@ -1472,7 +1692,7 @@ function agendaKaart(zeg) {
 // Instellingen in groepen, met bovenaan snelkoppelingen. Kaarten die niet in de lijst staan, komen bij "Andere".
 const INSTEL_GROEPEN = [
   ["agenda", "kalender", "Agenda", ["Agendamap", "Extra lessenmappen (zoeken)", "Zwemmen (½ P)", "Poetsvrouw", "Zachte landing"]],
-  ["planning", "afvinken", "To-do's plannen", ["Avondblok", "Deadlines", "Google Agenda"]],
+  ["planning", "afvinken", "To-do's plannen", ["Avondblok", "Deadlines", "Meldingen op dit toestel", "Google Agenda"]],
   ["klas", "grafiek", "Evaluatie en huiswerk", ["Evaluatie: grenzen", "Woordleestoets: grenzen", "Huiswerk"]],
   ["uitzicht", "palet", "Uitzicht", ["Thema"]],
   ["google", "slot", "Google en privacy", ["Google-koppeling", "Coffee! als app", "Privacy"]],
@@ -1502,6 +1722,8 @@ function groepeerInstellingen(doel) {
 // Afmelden: sleutel intrekken én alle Coffee!-gegevens op dit toestel wissen (je Drive blijft ongemoeid)
 async function afmelden() {
   if (D.heeftOnbewaard()) { toast("Even geduld", "Coffee! bewaart nog je laatste wijziging"); return; }
+  // dit toestel krijgt geen meldingen van de pushdienst meer (de browser vergeet zijn adres)
+  try { await PU.meldToestelAf(); localStorage.removeItem(PUSH_VORIGE); } catch (e) { /* niets */ }
   G.meldAf();
   D.wisLokaal();
   try { localStorage.removeItem(LEERLIJN_LOKAAL); localStorage.removeItem(SLUIMER); localStorage.removeItem(KLADVERSIE); } catch (e) { /* niets */ }
@@ -2030,23 +2252,55 @@ function herinneringenLijst(agenda) {
     }))));
 }
 
-// Op het moment zelf (als Coffee! open staat): een melding voor je eigen herinneringen met een tijdstip of les
+// ---------- Meldingen op het moment zelf ----------
+// Altijd een melding onderaan in Coffee! zelf. Staan systeemmeldingen aan (Instellingen → Meldingen) en kijk je niet naar
+// Coffee! (ander venster, geminimaliseerd, gsm op slot), dan ook een melding van je computer of gsm zelf.
+// Werkt zolang Coffee! open staat (mag op de achtergrond); zonder eigen server kan het niet als Coffee! dicht is.
+const systeemAan = () => !!staat.inst.systeemMeldingen && SM.toestemming() === "granted";
+const kijktNaarCoffee = () => document.visibilityState === "visible" && document.hasFocus();
+function meld(titel, tekst, { tag, weergave, niveau = 1, actie = null } = {}) {
+  toast(titel, tekst, niveau, actie);
+  if (systeemAan() && !kijktNaarCoffee() && !pushBedientDitToestel()) SM.toon(titel, tekst, { tag, weergave });
+}
+// Wat al gemeld werd (gedeeld door alle vensters van Coffee!, zodat je geen dubbele meldingen krijgt)
 const HERINNERD = "coffee_herinnerd";
-function controleerHerinneringen() {
-  if (staat.testtijd || !staat.gebruiker) return;
-  let gehad = {};
-  try { gehad = JSON.parse(localStorage.getItem(HERINNERD) || "{}"); } catch (e) { gehad = {}; }
-  const n = nu(), iso = W.isoDatum(n), min = W.minutenVan(n);
-  const nu_ = eigenHerinneringen().filter(x => x.datum === iso && x.tijd != null && x.tijd <= min && min - x.tijd < 15 && !gehad[x.id]);
-  if (!nu_.length) return;
-  for (const x of nu_) gehad[x.id] = iso;
+function gemeld() { try { return JSON.parse(localStorage.getItem(HERINNERD) || "{}"); } catch (e) { return {}; } }
+function bewaarGemeld(gehad, iso) {
   for (const k of Object.keys(gehad)) if (gehad[k] < iso) delete gehad[k];
   try { localStorage.setItem(HERINNERD, JSON.stringify(gehad)); } catch (e) { /* niet erg */ }
-  toast(nu_.length === 1 ? "Niet vergeten: " + nu_[0].tekst : "Niet vergeten", nu_.length === 1 ? herinneringTijd(nu_[0]) : nu_.map(x => x.tekst).join(" · "), 1);
 }
-setInterval(controleerHerinneringen, 30000);
+// Herinneringen op het moment zelf: je eigen (op een tijdstip of in een les), de rode regels uit je weekagenda (bij het begin
+// van dat lesuur) en, vanaf 7 uur, één melding voor je eigen herinneringen voor de hele dag.
+const HELE_DAG_VANAF = 7 * 60;
+async function controleerHerinneringen() {
+  if (staat.testtijd || !staat.gebruiker) return;
+  const n = nu(), iso = W.isoDatum(n), min = W.minutenVan(n);
+  const nuBezig = (tijd) => tijd != null && tijd <= min && min - tijd < 15;
+  const eigen = eigenHerinneringen().filter(x => x.datum === iso);
+  let agenda = [];
+  try {
+    const week = W.weekVoorDatum(staat.weken, n);
+    const dag = week ? echteDag((await dagenVan(week)).find(x => x.weekdag === weekdagVan(n)), n) : null;
+    agenda = ((dag && dag.rijen) || []).filter(r => nuBezig(r.start))
+      .flatMap(r => (r.rood || []).map(t => ({ id: "agenda|" + iso + "|" + r.start + "|" + t, tekst: t, tijd: r.start, rij: r })));
+  } catch (e) { /* week niet leesbaar: enkel je eigen herinneringen */ }
+  const gehad = gemeld();
+  const nieuw = eigen.filter(x => nuBezig(x.tijd)).map(x => ({ id: x.id, tekst: x.tekst, wanneer: herinneringTijd(x) }))
+    .concat(agenda.map(x => ({ id: x.id, tekst: x.tekst, wanneer: W.tijdTekst(x.tijd) + (x.rij.soort === "les" ? " " + hoofdletter(vakVoluit(x.rij.vak)) : "") })))
+    .filter(x => !gehad[x.id]);
+  const heleDag = min >= HELE_DAG_VANAF && !gehad["heledag|" + iso] ? eigen.filter(x => x.tijd == null) : [];
+  if (!nieuw.length && !heleDag.length) return;
+  for (const x of nieuw) gehad[x.id] = iso;
+  if (min >= HELE_DAG_VANAF) gehad["heledag|" + iso] = iso;
+  bewaarGemeld(gehad, iso);
+  if (nieuw.length) meld(nieuw.length === 1 ? "Niet vergeten: " + nieuw[0].tekst : "Niet vergeten",
+    nieuw.length === 1 ? nieuw[0].wanneer : nieuw.map(x => x.tekst).join(" · "), { tag: "coffee-herinnering-" + iso + "-" + min, weergave: "nu" });
+  if (heleDag.length) meld(heleDag.length === 1 ? "Vandaag niet vergeten: " + heleDag[0].tekst : "Vandaag niet vergeten",
+    heleDag.length === 1 ? "Herinnering voor vandaag" : heleDag.map(x => x.tekst).join(" · "), { tag: "coffee-heledag-" + iso, weergave: "nu" });
+}
+setInterval(() => { controleerHerinneringen(); meldDeadlines(); }, 30000);
 
-// Eén keer per dag (bij het openen): to-do's met een deadline die nadert
+// Eén keer per dag (bij het openen, of zodra een nieuwe dag begint terwijl Coffee! open staat): to-do's met een deadline die nadert
 const DEADLINE_GEMELD = "coffee_deadline_gemeld";
 function meldDeadlines() {
   if (staat.testtijd || !staat.gebruiker) return;
@@ -2056,10 +2310,19 @@ function meldDeadlines() {
   if (!lijst.length) return;
   try { localStorage.setItem(DEADLINE_GEMELD, iso); } catch (e) { /* niets */ }
   const laat = lijst.filter(t => T.dagenTot(t.deadline, nu()) <= 0).length;
-  toast(lijst.length === 1 ? "Deadline nadert: " + lijst[0].tekst : lijst.length + " to-do's met een deadline die nadert",
-    laat ? (laat === 1 ? "1 ervan is vandaag of al te laat" : laat + " ervan zijn vandaag of al te laat") : "Binnen " + deadlineDagen() + " dagen", 1,
-    staat.weergave === "todo" ? null : { tekst: "Bekijken", icoon: "afvinken", doe: () => { staat.weergave = "todo"; toon(); } });
+  meld(lijst.length === 1 ? "Deadline nadert: " + lijst[0].tekst : lijst.length + " to-do's met een deadline die nadert",
+    laat ? (laat === 1 ? "1 ervan is vandaag of al te laat" : laat + " ervan zijn vandaag of al te laat") : "Binnen " + deadlineDagen() + " dagen",
+    { tag: "coffee-deadline-" + iso, weergave: "todo",
+      actie: staat.weergave === "todo" ? null : { tekst: "Bekijken", icoon: "afvinken", doe: () => { staat.weergave = "todo"; toon(); } } });
 }
+// Klik op een systeemmelding terwijl Coffee! open staat: naar het juiste scherm
+function naarSchermVanMelding(weergave) {
+  if (!["nu", "week", "todo"].includes(weergave) || document.querySelector(".venster")) return;
+  staat.weergave = weergave; toon();
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.soort === "meldingklik") naarSchermVanMelding(e.data.weergave); });
+window.addEventListener("coffee-meldingklik", (e) => naarSchermVanMelding(e.detail));
+
 // Kaart in Nu: deadlines die naderen
 function deadlineKaart() {
   return levendVak(() => {
@@ -5383,7 +5646,7 @@ async function start(viaKlik) {
     }
     if (staat.inst.map) await laadWeken();
     await toon();
-    meldDeadlines(); controleerHerinneringen(); biedKladversieAan();
+    meldDeadlines(); controleerHerinneringen(); biedKladversieAan(); planPushSturen(3000);
   } catch (e) {
     if (e instanceof G.AanmeldFout) startScherm(e.message);
     else startScherm("Er liep iets mis: " + (e.message || e));

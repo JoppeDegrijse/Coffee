@@ -154,7 +154,7 @@ export async function submappen(id) {
 
 const gelijk = (a, b) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.replace(/\s+/g, " ").trim().toLowerCase();
 
-// "Klimop / SCHOOLJAAR 26 - 27 / AGENDA / JOPPE" → map-id
+// "Schoolnaam / SCHOOLJAAR 26 - 27 / AGENDA / MIJN MAP" → map-id
 export async function zoekPad(pad) {
   const delen = pad.split("/").map(d => d.trim()).filter(Boolean);
   if (!delen.length) throw new Error("Geef een pad op.");

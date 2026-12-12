@@ -15,7 +15,6 @@ import * as PU from "./push.js";
 
 // ---------- Instellingen (in deze browser) ----------
 const INST_SLEUTEL = "coffee_instellingen";
-const STANDAARD_PAD = "Klimop / SCHOOLJAAR 26 - 27 / AGENDA / JOPPE";
 
 function laadInstellingen() {
   let inst = {};
@@ -1277,7 +1276,7 @@ function toonInstellingen(doel) {
   };
 
   const clientVeld = h("input", { type: "text", value: inst.clientId || "", placeholder: "…apps.googleusercontent.com" });
-  const padVeld = h("input", { type: "text", value: (inst.map && inst.map.pad) || STANDAARD_PAD });
+  const padVeld = h("input", { type: "text", value: (inst.map && inst.map.pad) || "", placeholder: "bv. Schoolnaam / SCHOOLJAAR 26 - 27 / AGENDA / MIJN MAP", "aria-label": "Pad van je agendamap" });
   const zwemVeld = h("input", { type: "date", value: inst.zwemweek || "" });
   const testVeld = h("input", { type: "datetime-local", value: staat.testtijd ? lokaal(staat.testtijd) : "" });
 
@@ -5231,7 +5230,7 @@ function zoekMappenKaart() {
   const huidigJaar = W.schooljaarVan(nu());
   const teken = () => {
     const mappen = zoekMappen();
-    const padVeld = h("input", { type: "text", placeholder: "bv. Klimop / SCHOOLJAAR 25 - 26 / AGENDA / JOPPE", "aria-label": "Pad van de extra map" });
+    const padVeld = h("input", { type: "text", placeholder: "bv. Schoolnaam / SCHOOLJAAR 25 - 26 / AGENDA / MIJN MAP", "aria-label": "Pad van de extra map" });
     const jaren = [];
     for (let j = huidigJaar; j >= huidigJaar - 10; j--) jaren.push(j);
     const jaarVeld = h("select", { "aria-label": "Schooljaar van deze map" }, jaren.map(j => h("option", { value: String(j) }, schooljaarTekst(j))));
@@ -5641,9 +5640,6 @@ async function start(viaKlik) {
     staat.gebruiker = await G.gebruiker();
     G.onthoudAccount(staat.gebruiker.emailAddress);
     await D.laad();
-    if (!staat.inst.map) {
-      try { staat.inst.map = await G.zoekPad(STANDAARD_PAD); bewaarInstellingen(); } catch (e) { /* zelf instellen */ }
-    }
     if (staat.inst.map) await laadWeken();
     await toon();
     meldDeadlines(); controleerHerinneringen(); biedKladversieAan(); planPushSturen(3000);

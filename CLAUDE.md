@@ -172,7 +172,13 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 - **Pc met muis (> 700 px, hover + fijne aanwijzer): zijbalk links** (dec. 2026, keuze Joppe): smalle strook (64 px) met enkel
   iconen; muis 0,6 s erover (`--lade-wacht`, zodat je snel een icoon kan klikken) of Tab → schuift open als een lade (232 px) over de pagina en de namen verschijnen (zoals verticale
   tabbladen in Chrome). Elke knop in `kopbalk()` = `.tab-icoon` + `.tab-tekst`. Tablet zonder muis: gewone balk bovenaan.
-- Gsm (≤ 700 px): menu onderaan (☕ Nu, 🗓️ Week, ✅ To-do, ☰ Meer). Pc (≥ 1100 px): Nu in twee
+- Gsm (≤ 700 px): menu onderaan (☕ Nu, 🗓️ Week, ✅ To-do, ☰ Meer). **Geen kopbalk op de gsm** (dec. 2026, Joppe: logo en
+  ongedaan-knop bovenaan zijn overbodig in de app); enkel de testtijd-chip als die aan staat (`.balk.met-testtijd`). **Ongedaan maken**
+  (met wat) en **Probleem melden** staan in het Meer-menu; geen driehoekje op de gsm. Strook achter de iPhone-statusbalk (`body::before`).
+  Vensters op de gsm: kop (titel + knoppen) blijft bovenaan staan tijdens het scrollen, knoppen op een rij onder de titel; in het
+  leesvenster enkel een icoon voor Herinnering en Sluiten (`.tekst-pc` / `.tekst-gsm`). Kleine vensters = blad dat van onderaan komt.
+  Meldingen (toast) breed en compact. Alle gsm-regels staan onderaan `css/app.css` binnen `max-width: 700px`; de pc bleef pixel
+  per pixel gelijk (getest). Bij gsm-werk: testen op iPhone 13, iPhone SE en Pixel 7 (niets mag uit het scherm steken). Pc (≥ 1100 px): Nu in twee
   kolommen, weekoverzicht in 5 kolommen, **compact zodat een volle dag zonder scrollen past** (± 1536×700):
   per lesvakje bovenaan uur + vaklabel, daaronder het lesonderwerp (altijd plaats voor 2 regels, zodat alle lesvakjes
   even hoog zijn; keuze Claude op vraag van Joppe "netter schikken"), pauzes als dunne regeltjes.
@@ -290,7 +296,7 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 - **Leesvenster (les groot bekijken):** pijltjes ← → (ook met de pijltoetsen) naar de vorige/volgende les in volgorde:
   in Week over de hele week, in Nu over de dag. Pauzes, blokken en vervallen uren worden overgeslagen (`openLesVenster(rij, datum, reeks)`).
 - **Volgende schooldag** (in Nu): een speciale dag telt als schooldag en toont zijn tegel (bv. "Sinterklaas · voormiddag").
-- **Probleem melden:** driehoekje rechtsonder op elk scherm (op gsm boven het menu). Coffee! stuurt zelf niets door:
+- **Probleem melden:** driehoekje rechtsonder op elk scherm (op gsm: in het Meer-menu). Coffee! stuurt zelf niets door:
   Joppe beschrijft het probleem, Coffee! zet er technische gegevens bij (versie uit `sw.js`, scherm, thema, toestel,
   verbinding, laatste foutmeldingen; geen namen of inhoud) en **Kopiëren voor Claude** zet alles op het klembord.
   De melding wordt ook bewaard (`instellingen` → `{ id: "melding-…", soort: "melding", tijd, tekst, opgelost? }`) en staat

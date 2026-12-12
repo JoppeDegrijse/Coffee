@@ -627,8 +627,8 @@ function openLesVenster(rij, datum, reeks) {
         h("div", { class: "knoppen" },
           metPijlen ? h("div", { class: "les-pijlen" }, pijlKnop(naast(-1), -1), pijlKnop(naast(1), 1)) : null,
           rij.start != null && datum && rij.soort !== "blok" ? h("button", { class: "knop secundair", title: "Herinnering zetten bij dit lesuur",
-            onclick: () => openHerinneringVenster(null, { les: { ...deRij, datum } }) }, ic("bel"), "Herinnering") : null,
-          h("button", { class: "knop secundair", onclick: sluit }, "Sluiten"),
+            "aria-label": "Herinnering", onclick: () => openHerinneringVenster(null, { les: { ...deRij, datum } }) }, ic("bel"), h("span", { class: "tekst-pc" }, "Herinnering")) : null,
+          h("button", { class: "knop secundair", "aria-label": "Sluiten", onclick: sluit }, h("span", { class: "tekst-gsm", "aria-hidden": "true" }, "✕"), h("span", { class: "tekst-pc" }, "Sluiten")),
           kanBewerken ? h("button", { class: "knop bewerk-knop", onclick: () => { sluit(); openBewerker(deRij); } }, ic("potlood"), "Bewerken") : null)),
       kaart
     ];
@@ -5576,7 +5576,7 @@ function kopbalk() {
   const thema = THEMA_INFO[staat.inst.thema || "auto"];
   const ongedaan = ongedaanKnop("tab kop-ongedaan");
   ongedaan.append(h("span", { class: "tab-tekst" }, "Ongedaan maken"));
-  return h("header", { class: "balk" },
+  return h("header", { class: "balk" + (staat.testtijd ? " met-testtijd" : "") },
     h("div", { class: "merk" }, h("span", { class: "merk-icoon", "aria-hidden": "true" }, ic("koffie")), h("span", { class: "merk-tekst" }, "Coffee!")),
     staat.testtijd ? h("button", { class: "testtijd", title: "Klik om terug te keren naar de echte tijd", onclick: () => { staat.testtijd = null; toon(); } },
       h("span", { class: "tab-icoon", "aria-hidden": "true" }, ic("klok")),
@@ -5615,7 +5615,13 @@ function openMeer(knop, ga) {
     h("div", { class: "meer-blad" },
       MEER.map(([id, icoon, tekst]) => h("button", { class: "meer-knop" + (staat.weergave === id ? " actief" : ""), onclick: () => ga(id) },
         h("span", { class: "onder-icoon", "aria-hidden": "true" }, ic(icoon)), tekst)),
-      h("button", { class: "meer-knop", onclick: () => { sluitMeer(); volgendThema(); } }, h("span", { class: "onder-icoon", "aria-hidden": "true" }, ic(thema[0])), thema[1])));
+      h("button", { class: "meer-knop", onclick: () => { sluitMeer(); volgendThema(); } }, h("span", { class: "onder-icoon", "aria-hidden": "true" }, ic(thema[0])), thema[1]),
+      h("div", { class: "meer-lijn", "aria-hidden": "true" }),
+      D.kanOngedaan() ? h("button", { class: "meer-knop", onclick: () => { sluitMeer(); maakOngedaan(); } },
+        h("span", { class: "onder-icoon", "aria-hidden": "true" }, ic("ongedaan")),
+        h("span", { class: "meer-tekst" }, "Ongedaan maken", D.laatsteStap() ? h("span", { class: "meer-sub" }, D.laatsteStap().label) : null)) : null,
+      h("button", { class: "meer-knop", onclick: () => { sluitMeer(); openMelden(); } },
+        h("span", { class: "onder-icoon meld-icoon", "aria-hidden": "true" }), "Probleem melden")));
   document.body.appendChild(paneel);
   paneel.querySelector(".meer-knop").focus();
   const opEsc = (e) => { if (e.key === "Escape") { sluitMeer(); knop.focus(); document.removeEventListener("keydown", opEsc); } };

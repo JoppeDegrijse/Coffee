@@ -2700,6 +2700,7 @@ function toonEvaluatie(doel) {
     h("div", { class: "nu-kop" }, h("h2", {}, "Evaluatie"),
       h("div", { class: "knoppen" },
         h("button", { class: "knop secundair", onclick: () => gaNaar("leerlingen") }, ic("leerlingen"), "Leerlingen"),
+        ll.length ? h("button", { class: "knop secundair", onclick: () => openAfdrukVenster() }, ic("printer"), "Overzicht afdrukken") : null,
         ll.length ? h("button", { class: "knop", onclick: () => openToetsVenster() }, "＋ Nieuwe toets") : null)),
     !ll.length ? h("div", { class: "kaart leeg-staat" },
       h("h3", {}, "Begin met je leerlingen"),
@@ -3262,6 +3263,95 @@ function toonLeerling(doel, l) {
     terugKnop(),
     h("div", { class: "nu-kop" }, h("div", {}, h("h2", {}, l.naam), h("div", { class: "klein" }, l.groepen.map(k => E.GROEPEN[k]).join(", ") || "geen groep"))),
     ...blokken);
+}
+
+// ----- Overzicht afdrukken (opslaan als pdf) -----
+// Per leerling een pagina: per vak elke toets met de score zoals ingegeven en omgezet naar 10 (op een half punt),
+// de onderdelen eronder, onderaan een gemiddelde op 10 per vak. Woordleestoetsen apart (goed/fout, niet op 10).
+// Geen klasgemiddelden (het blad kan naar ouders). Afdrukken via de browser: "Opslaan als pdf". Niets wordt bewaard.
+function openAfdrukVenster() {
+  const ll = E.leerlingen(D.data());
+  const vinken = new Map(ll.map(l => [l.id, h("input", { type: "checkbox", checked: true })]));
+  const van = h("input", { type: "date", "aria-label": "Van" });
+  const tot = h("input", { type: "date", "aria-label": "Tot en met" });
+  const melding = h("p", { class: "klein", role: "status" });
+  const alle = (aan) => vinken.forEach(v => { v.checked = aan; });
+  const venster = sluitbaarVenster([
+    h("h2", {}, "Overzicht afdrukken"),
+    h("p", { class: "klein" }, "Per leerling een pagina met alle toetsen per vak. Elke score staat er zoals je hem ingaf én omgezet naar 10. Kies in het afdrukvenster “Opslaan als pdf”."),
+    h("h3", { class: "sectie" }, "Welke toetsen?"),
+    h("div", { class: "pdf-periode" }, h("label", {}, "Van ", van), h("label", {}, "Tot en met ", tot)),
+    h("p", { class: "klein" }, "Leeg laten = alle toetsen."),
+    h("h3", { class: "sectie" }, "Welke leerlingen?"),
+    h("div", { class: "knoppen" },
+      h("button", { class: "knop klein secundair", onclick: () => alle(true) }, "Iedereen"),
+      h("button", { class: "knop klein secundair", onclick: () => alle(false) }, "Niemand")),
+    h("div", { class: "groepkeuze" }, ll.map(l => h("label", {}, vinken.get(l.id), " " + l.naam))),
+    melding,
+    h("div", { class: "knoppen" },
+      h("button", { class: "knop", onclick: () => {
+        const ids = ll.filter(l => vinken.get(l.id).checked).map(l => l.id);
+        if (!ids.length) { melding.textContent = "Duid minstens één leerling aan."; return; }
+        if (van.value && tot.value && van.value > tot.value) { melding.textContent = "De datum “van” ligt na “tot en met”."; return; }
+        venster.sluit();
+        drukOverzichtAf(ids, { van: van.value, tot: tot.value });
+      } }, ic("printer"), "Afdrukken"),
+      h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Annuleren"))
+  ], { klein: true });
+}
+
+function drukOverzichtAf(ids, periode) {
+  const g = D.data();
+  const getal = (w) => E.toonScore(w);
+  const opTien = (x) => x == null ? "" : getal(x) + "/10";
+  const waarde = (w, max) => w == null ? "–" : w === "afw" ? "afw" : w === "vrij" ? "vrij" : getal(w) + (max ? "/" + getal(max) : "");
+  const lang = (iso) => datumTekst(W.vanIso(iso), { day: "numeric", month: "long", year: "numeric" });
+  const kort = (iso) => datumTekst(W.vanIso(iso), { day: "numeric", month: "short" });
+  const vandaag = nu();
+  const jaar = W.schooljaarVan(periode.van ? W.vanIso(periode.van) : vandaag);
+  const periodeTekst = periode.van && periode.tot ? "toetsen van " + lang(periode.van) + " tot en met " + lang(periode.tot)
+    : periode.van ? "toetsen vanaf " + lang(periode.van) : periode.tot ? "toetsen tot en met " + lang(periode.tot) : "alle toetsen";
+  const paginas = ids.map(id => {
+    const l = g.leerlingen.find(x => x.id === id);
+    const vakken = E.afdrukLeerling(g, id, periode);
+    return h("section", { class: "pdf-leerling" },
+      h("header", { class: "pdf-kop" },
+        h("h1", {}, l.naam),
+        h("p", {}, "Evaluatieoverzicht · schooljaar " + jaar + "–" + (jaar + 1) + " · " + periodeTekst),
+        h("p", {}, "Afgedrukt op " + datumTekst(vandaag, { day: "numeric", month: "long", year: "numeric" }))),
+      vakken.length ? vakken.map(v => h("section", { class: "pdf-vak" },
+        h("h2", {}, v.naam, v.gemiddelde != null ? h("span", { class: "pdf-gem" }, "gemiddeld " + opTien(v.gemiddelde)) : null),
+        v.rijen.length ? h("table", {},
+          h("thead", {}, h("tr", {}, h("th", { class: "d" }, "Datum"), h("th", {}, "Toets"), h("th", { class: "s" }, "Score"), h("th", { class: "s" }, "Op 10"))),
+          v.rijen.map(r => {
+            const enkel = r.toets.onderdelen.length === 1;
+            const totaal = r.status === "leeg" ? "–" : r.status === "afw" || r.status === "vrij" ? r.status
+              : getal(r.totaal) + "/" + getal(r.max) + (r.status === "onvolledig" ? "*" : "");
+            return h("tbody", {},
+              h("tr", { class: "pdf-toets" },
+                h("td", { class: "d" }, kort(r.toets.datum)), h("td", {}, r.toets.titel),
+                h("td", { class: "s" }, totaal), h("td", { class: "s" }, opTien(r.op10))),
+              enkel ? null : r.onderdelen.map(o => h("tr", { class: "pdf-onderdeel" },
+                h("td", { class: "d" }), h("td", {}, o.naam),
+                h("td", { class: "s" }, waarde(o.waarde, o.max)), h("td", { class: "s" }, opTien(o.op10)))));
+          })) : null,
+        v.woord.length ? h("table", { class: "pdf-woord" },
+          h("thead", {}, h("tr", {}, h("th", { class: "d" }, "Datum"), h("th", {}, "Woordlezen (per minuut)"), h("th", { class: "s" }, "Goed"), h("th", { class: "s" }, "Fout"))),
+          h("tbody", {}, v.woord.map(({ toets, res }) => h("tr", {},
+            h("td", { class: "d" }, kort(toets.datum)), h("td", {}, toets.titel),
+            h("td", { class: "s" }, res.status === "afw" || res.status === "vrij" ? res.status : res.goed == null ? "–" : getal(res.goed)),
+            h("td", { class: "s" }, res.status === "afw" || res.status === "vrij" ? "" : res.fout == null ? "–" : getal(res.fout)))))) : null))
+        : h("p", {}, "Geen toetsen in deze periode."),
+      vakken.some(v => v.rijen.some(r => r.status === "onvolledig")) ? h("p", { class: "pdf-voet" }, "* Niet alle onderdelen zijn ingevuld; het totaal telt enkel de ingevulde onderdelen.") : null,
+      h("p", { class: "pdf-voet" }, "afw = afwezig · vrij = vrijgesteld (telt niet mee) · – = niet ingevuld. Omgezet naar 10 en afgerond op een half punt."));
+  });
+  document.getElementById("afdruk")?.remove();
+  const blad = h("div", { id: "afdruk" }, paginas);
+  document.body.appendChild(blad);
+  document.body.classList.add("drukt-af");
+  const opruimen = () => { blad.remove(); document.body.classList.remove("drukt-af"); window.removeEventListener("afterprint", opruimen); };
+  window.addEventListener("afterprint", opruimen);
+  setTimeout(() => window.print(), 50);
 }
 
 // ---------- Huiswerk ----------

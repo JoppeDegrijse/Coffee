@@ -2610,13 +2610,27 @@ function sleepLijst(items, klasse, maakLi) {
   }, { label: "volgorde van je to-do's", apart: true }));
   return ul;
 }
-// klaar(id, naarPlaats) wordt opgeroepen als een item op een andere plaats losgelaten wordt
+// klaar(id, naarPlaats) wordt opgeroepen als een item op een andere plaats losgelaten wordt.
+// Animatie: oppakken = to-do komt iets omhoog (schaal + schaduw, CSS), de buren glijden opzij (FLIP: eerst de oude plaats
+// onthouden, dan verplaatsen, dan vanaf de oude plaats naar de nieuwe laten schuiven), loslaten = zacht op zijn plaats.
+// Bij "minder beweging" verspringt alles meteen.
+const SLEEP_EASE = "cubic-bezier(.2, .8, .2, 1)";
+const minderBeweging = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// el staat (zonder transform) op een nieuwe plaats; vanTop = waar hij op het scherm stond → laat hem daarvandaan glijden
+function glijVan(el, vanTop, duur = 200) {
+  if (minderBeweging()) return;
+  if (el._glij) el._glij.cancel();
+  const dy = vanTop - el.getBoundingClientRect().top;
+  if (Math.abs(dy) < 1) return;
+  el._glij = el.animate([{ transform: "translateY(" + dy + "px)" }, { transform: "translateY(0)" }], { duration: duur, easing: SLEEP_EASE });
+  el._glij.onfinish = el._glij.oncancel = () => { el._glij = null; };
+}
 function maakSleepbaar(ul, klaar) {
   ul.classList.add("sleeplijst");
   const items = () => [...ul.children];
   ul.addEventListener("pointerdown", (e) => {
     const greep = e.target.closest(".greep");
-    if (!greep || e.button > 0) return;
+    if (!greep || e.button > 0 || ul.classList.contains("bezig-slepen")) return;
     e.preventDefault();
     const li = greep.closest("li"), van = items().indexOf(li);
     const ulTop = () => ul.getBoundingClientRect().top;
@@ -2627,10 +2641,12 @@ function maakSleepbaar(ul, klaar) {
     const volg = () => {
       const boven = y - ulTop() - greepY, midden = boven + li.offsetHeight / 2;
       // enkel de búren verschuiven, nooit de versleepte to-do zelf (anders laat de browser het greepje los)
-      let v;
-      while ((v = li.previousElementSibling) && midden < v.offsetTop + v.offsetHeight / 2) ul.insertBefore(v, li.nextElementSibling);
-      while ((v = li.nextElementSibling) && midden > v.offsetTop + v.offsetHeight / 2) ul.insertBefore(v, li);
+      const voor = new Map(items().filter(x => x !== li).map(x => [x, x.getBoundingClientRect().top]));
+      let v, verschoven = false;
+      while ((v = li.previousElementSibling) && midden < v.offsetTop + v.offsetHeight / 2) { ul.insertBefore(v, li.nextElementSibling); verschoven = true; }
+      while ((v = li.nextElementSibling) && midden > v.offsetTop + v.offsetHeight / 2) { ul.insertBefore(v, li); verschoven = true; }
       li.style.transform = "translateY(" + (boven - li.offsetTop) + "px)";
+      if (verschoven) for (const [x, top] of voor) glijVan(x, top, 180);
     };
     // dicht bij de rand van het scherm: mee scrollen (handig voor een lange lijst op de gsm)
     const scrol = () => {
@@ -2642,9 +2658,16 @@ function maakSleepbaar(ul, klaar) {
       if (ev.pointerId !== e.pointerId) return;
       removeEventListener("pointermove", beweeg); removeEventListener("pointerup", los); removeEventListener("pointercancel", los);
       if (rol) cancelAnimationFrame(rol);
-      li.style.transform = ""; li.classList.remove("sleept"); ul.classList.remove("bezig-slepen");
       const naar = items().indexOf(li);
-      if (naar !== van) klaar(li.dataset.id, naar);
+      // zacht op zijn plaats laten zakken; pas daarna bewaren (bewaren tekent de lijst opnieuw)
+      const nuTop = li.getBoundingClientRect().top;
+      li.style.transform = ""; li.classList.add("landt"); li.classList.remove("sleept");
+      glijVan(li, nuTop, 220);
+      const klaarMet = () => {
+        li.classList.remove("landt"); ul.classList.remove("bezig-slepen");
+        if (naar !== van) klaar(li.dataset.id, naar);
+      };
+      if (li._glij) li._glij.finished.then(klaarMet, klaarMet); else klaarMet();
     };
     addEventListener("pointermove", beweeg);
     addEventListener("pointerup", los);
@@ -2657,8 +2680,15 @@ function maakSleepbaar(ul, klaar) {
     const li = greep.closest("li"), van = items().indexOf(li), naar = van + (e.key === "ArrowUp" ? -1 : 1);
     if (naar < 0 || naar >= items().length) return;
     const id = li.dataset.id;
+    // plaatsen onthouden, bewaren (de lijst wordt opnieuw getekend), dan alles vanaf de oude plaats laten glijden
+    const voor = new Map(items().map(x => [x.dataset.id, x.getBoundingClientRect().top]));
     klaar(id, naar);
-    setTimeout(() => { const g = [...document.querySelectorAll(".sleeplijst li")].find(x => x.dataset.id === id); if (g) g.querySelector(".greep").focus(); }, 0);
+    setTimeout(() => {
+      const nieuw = [...document.querySelectorAll(".sleeplijst li")].filter(x => voor.has(x.dataset.id));
+      for (const x of nieuw) glijVan(x, voor.get(x.dataset.id), 180);
+      const g = nieuw.find(x => x.dataset.id === id);
+      if (g) g.querySelector(".greep").focus();
+    }, 0);
   });
 }
 

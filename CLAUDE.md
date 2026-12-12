@@ -192,6 +192,8 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   versleepte to-do een getal tussen zijn buren, `T.nieuweVolgorde`, zodat laptop en gsm elkaar niet overschrijven). Sorteren met
   `T.opVolgorde(rest)`: met volgorde eerst, daarna de rest zoals vroeger (op deadline). Geldt ook binnen een blok in Nu (`T.inBlok`).
   Een volgende keer van een herhalende to-do erft de volgorde. Gemist en Klaar blijven op datum. Ctrl+Z werkt.
+  Animatie (keuze Joppe "vloeiend"): oppakken = iets groter + schaduw, buren glijden opzij (FLIP, `glijVan`, 180 ms), loslaten =
+  zacht op zijn plaats (220 ms; pas daarna bewaren). Ook bij pijltjestoetsen. Bij "minder beweging" geen animatie.
   Coffee! plant niet automatisch in; komt dat ooit, dan moet die volgorde gelden (Joppe: "belangrijk eerst").
 - **Herinneringen (dec. 2026):** lijst `herinneringen` in het gegevensbestand: `{ id, tekst, datum, tijd|null, les?: { start, vak } }`.
   Op een dag (hele dag), op een tijdstip of in een les (keuze uit de lesuren van die dag). Ze verschijnen bij dat lesuur

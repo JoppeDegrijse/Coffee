@@ -905,7 +905,7 @@ main.met-zoekknop .lessen-zoekbalk:not(.open) + .lessen-zoekvak + .weekdeel .wee
   .meer-blad { position: absolute; left: 10px; right: 10px; bottom: calc(76px + env(safe-area-inset-bottom)); background: var(--oppervlak); border-radius: 20px; padding: 10px;
     display: grid; gap: 4px; box-shadow: 0 10px 40px rgba(0, 0, 0, .3); animation: meerIn .2s cubic-bezier(.23, 1, .32, 1); transform-origin: bottom right; }
   .meer-knop { display: flex; align-items: center; gap: 14px; padding: 13px 14px; min-height: 52px; border-radius: 14px; border: 0; background: none; color: var(--tekst); font: inherit; font-weight: 700; font-size: 1.02rem; text-align: left; cursor: pointer; }
-  .meer-knop.actief, .meer-knop:hover { background: var(--oppervlak-2); }
+  .meer-knop.actief { background: var(--oppervlak-2); }
   .verbindbalk { bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
   .doelen-kaderknop { bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
   .doelen-kader { bottom: calc(72px + env(safe-area-inset-bottom)) !important; }
@@ -1468,3 +1468,58 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
 .schuif-filter .filterknop > * { position: relative; z-index: 2; }
 .schuif-filter.klaar .filterknop.actief { background: var(--oppervlak); border-color: var(--lijn); }
 .knop.gelukt:disabled { opacity: 1; cursor: default; }
+
+/* ---------- Gsm (dec. 2026, nazicht gebruiksvriendelijkheid): enkel ≤ 700 px, de pc blijft ongewijzigd ---------- */
+.tekst-gsm { display: none; }
+@media (max-width: 700px) {
+  /* Geen kopbalk: het menu staat onderaan. Ongedaan maken en Probleem melden staan in Meer. Enkel de testtijd blijft (als die aan staat). */
+  .balk:not(.met-testtijd) { display: none; }
+  .balk.met-testtijd { position: static; width: auto; justify-content: center; background: transparent; border: 0; padding: max(8px, env(safe-area-inset-top)) 12px 0; }
+  .balk.met-testtijd > :not(.testtijd) { display: none; }
+  .balk:not(.met-testtijd) + main { padding-top: max(16px, calc(env(safe-area-inset-top) + 8px)); }
+  /* strook achter de statusbalk van de iPhone-app, zodat de tekst er niet onder door schuift */
+  body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--achtergrond); z-index: 35; pointer-events: none; }
+  .updatebalk { top: calc(env(safe-area-inset-top) + 10px); }
+  .meld-knop { display: none; }
+  .meer-lijn { height: 1px; background: var(--lijn); margin: 4px 10px; }
+  .meer-tekst { display: flex; flex-direction: column; min-width: 0; }
+  .meer-sub { font-size: .8rem; font-weight: 400; color: var(--tekst-zacht); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meld-icoon::before { content: ""; display: block; width: 1em; height: 1em; background: currentColor; -webkit-mask: var(--driehoek) center / contain no-repeat; mask: var(--driehoek) center / contain no-repeat; }
+  /* koppen met knoppen: de knoppen op een eigen rij onder de titel, niets steekt uit */
+  .nu-kop { flex-wrap: wrap; }
+  main.weergave-nu .nu-kop { flex-wrap: nowrap; }
+  @media (hover: hover) { .meer-knop:hover { background: var(--oppervlak-2); } }
+  /* velden in een venster nooit breder dan het scherm */
+  .venster-inhoud :is(input, select, textarea) { max-width: 100%; min-width: 0; }
+  .nu-kop > .knoppen { flex-basis: 100%; }
+  .opslagstatus { white-space: normal; }
+  /* meldingen onderaan: breed en compact, zodat de tekst niet woord per woord onder elkaar staat */
+  .toast { width: calc(100vw - 24px); max-width: 440px; box-sizing: border-box; padding: 12px 16px; text-align: center; }
+  .toast.groot { padding: 14px 18px; }
+  .toast strong, .toast.groot strong { font-size: 1.05rem; }
+  .toast.met-actie { max-width: 440px; }
+
+  /* Vensters: kop met titel en knoppen blijft bovenaan staan tijdens het scrollen, knoppen op een rij eronder */
+  :is(.venster, .venster-weg) > .venster-inhoud { padding: 0 16px calc(28px + env(safe-area-inset-bottom)); min-width: 0; }
+  .wanneer-keuze select { flex: 1 1 0; width: 0; }
+  .venster-kop { position: sticky; top: 0; z-index: 5; width: auto; flex-wrap: wrap; row-gap: 8px;
+    margin: 0 -16px 14px; padding: calc(12px + env(safe-area-inset-top)) 16px 10px; background: inherit; border-bottom: 1px solid var(--lijn); }
+  .venster-kop > div:first-child { flex: 1 1 100%; min-width: 0; }
+  .venster-kop h2 { font-size: 1.3rem; }
+  .venster-kop .knoppen { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin: 0; }
+  .venster-kop .knoppen .knop, .venster-kop .les-pijlen { margin: 0; }
+  .venster-kop .les-pijlen { margin-right: auto; }
+  .venster-kop .tekst-pc { display: none; }
+  .venster-kop .tekst-gsm { display: inline; }
+  .venster-kop .knop:has(> .tekst-gsm) { min-width: 44px; justify-content: center; }
+  /* Kleine vensters (inplannen, herinnering, kiezen …): een blad dat van onderaan komt, met afgeronde bovenkant */
+  :is(.venster, .venster-weg).klein { padding: 10vh 0 0; }
+  :is(.venster, .venster-weg).klein > .venster-inhoud { margin-top: auto; min-height: 0; border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+  :is(.venster, .venster-weg).klein .venster-kop { margin-top: -18px; padding-top: 14px; border-radius: 20px 20px 0 0; }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  .venster.klein > .venster-inhoud { animation: bladIn .26s cubic-bezier(.2, .8, .2, 1); }
+  .venster-weg.klein > .venster-inhoud { animation: bladUit .18s ease-in forwards; }
+}
+@keyframes bladIn { from { transform: translateY(40px); opacity: .4; } }
+@keyframes bladUit { to { transform: translateY(40px); opacity: 0; } }

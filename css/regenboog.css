@@ -217,9 +217,9 @@
 
 /* ---------- Overal: vinkjes in inkt, vensters op een neutrale achtergrond ---------- */
 :root[data-stijl="regenboog"] input[type=checkbox], :root[data-stijl="regenboog"] input[type=radio] { accent-color: var(--tekst); }
-:root[data-stijl="regenboog"] .venster { background: rgba(20, 19, 18, .45); }
+:root[data-stijl="regenboog"] :is(.venster, .venster-weg) { background: rgba(20, 19, 18, .45); }
 :root[data-stijl="regenboog"] .venster-inhoud { box-shadow: 0 0 0 1px var(--lijn); }
-:root[data-stijl="regenboog"] .venster.klein .venster-inhoud { background: var(--achtergrond); }
+:root[data-stijl="regenboog"] :is(.venster, .venster-weg).klein .venster-inhoud { background: var(--achtergrond); }
 :root[data-stijl="regenboog"] .paneel-tab.actief { border-bottom-color: var(--tekst); }
 :root[data-stijl="regenboog"] .slot { background: var(--achtergrond); }
 :root[data-stijl="regenboog"] .slot.perm { box-shadow: inset 0 0 0 1px var(--perm-lijn); }
@@ -343,3 +343,7 @@
   :root[data-stijl="regenboog"]:not([data-thema="licht"]) button.rij.compact.les.tint-5 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t5-acc) 55%, transparent); }
   :root[data-stijl="regenboog"]:not([data-thema="licht"]) button.rij.compact.les.tint-6 { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t6-acc) 55%, transparent); }
 }
+
+/* To-do / Herinnering: schuivend bolletje in de kleur van de gekozen knop */
+:root[data-stijl="regenboog"] .filter-schuif { background: var(--tekst); }
+:root[data-stijl="regenboog"] .schuif-filter.klaar .filterknop.actief { background: var(--oppervlak); border-color: transparent; }

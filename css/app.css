@@ -1,8 +1,9 @@
 /* Coffee! – opmaak
-   Dit bestand is het thema Latte (licht) én de basis voor alle schermen.
-   Flat White en Espresso staan in css/regenboog.css (bovenop dit bestand). */
+   Dit bestand is de basis voor alle schermen. De kleuren en lettertypes van de thema's Flat White en Espresso
+   staan in css/regenboog.css (bovenop dit bestand, altijd actief: <html data-stijl="regenboog">).
+   Het vroegere thema Latte is weg (dec. 2026); de kleuren hieronder zijn enkel nog een vangnet. */
 
-/* ---------- Kleuren: latte (licht) ---------- */
+/* ---------- Kleuren: vangnet (worden allemaal overschreven door css/regenboog.css) ---------- */
 :root {
   color-scheme: light;
   --achtergrond: #f5ede1;      /* crema */
@@ -37,16 +38,13 @@
 }
 
 /* ---------- Lettertypes (staan in Coffee! zelf, niet bij Google Fonts) ---------- */
-@font-face { font-family: "Bricolage Grotesque"; font-weight: 500; font-display: swap; src: url(../fonts/bricolage-grotesque-latin-500-normal.woff2) format("woff2"); }
-@font-face { font-family: "Bricolage Grotesque"; font-weight: 700; font-display: swap; src: url(../fonts/bricolage-grotesque-latin-700-normal.woff2) format("woff2"); }
-@font-face { font-family: "Bricolage Grotesque"; font-weight: 800; font-display: swap; src: url(../fonts/bricolage-grotesque-latin-800-normal.woff2) format("woff2"); }
 @font-face { font-family: "Atkinson Hyperlegible"; font-weight: 400; font-display: swap; src: url(../fonts/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: "Atkinson Hyperlegible"; font-weight: 400; font-style: italic; font-display: swap; src: url(../fonts/atkinson-hyperlegible-latin-400-italic.woff2) format("woff2"); }
 @font-face { font-family: "Atkinson Hyperlegible"; font-weight: 700; font-display: swap; src: url(../fonts/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2"); }
 
 /* ---------- Basis ---------- */
 :root {
-  --titel: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --titel: "Gabarito", "Trebuchet MS", system-ui, sans-serif;
   --lees: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
   --r-groot: 16px;
   --r: 10px;
@@ -1199,8 +1197,6 @@ button.rij.compact.dag-tegel.speciaal { background: var(--perm); border-color: v
 @media (max-width: 700px) { .meld-knop { right: 10px; bottom: calc(84px + env(safe-area-inset-bottom)); width: 36px; height: 36px; } .meld-knop::before { inset: 8px; } }
 @media print { .meld-knop { display: none; } }
 
-/* Kaders met een gekleurd boordje links: dat boordje is een recht lijntje (linkerhoeken recht, rechterkant blijft afgerond) */
-:root:not([data-stijl="regenboog"]) :is(.kaart.herinneringen, .notitie, .kaart.gemist-lijst, .rij.bezig, .kaart.deadlines, .kaart.afspraken, .toetsvoorstellen) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 
 /* ---------- Ongedaan maken ---------- */
 .kop-ongedaan { padding: 6px 10px; }
@@ -1252,7 +1248,7 @@ input.getal-kort { width: 4.5em !important; }
 .wanneer-keuze label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 400; margin: 0; }
 .wanneer-keuze input[type=time], .wanneer-keuze select { width: auto; margin: 0; max-width: 100%; }
 .wanneer-keuze select { flex: 1; min-width: 12em; }
-.kaart.deadlines { border-left: 5px solid var(--aandacht-vul); }
+.kaart.deadlines { border-left: 5px solid var(--deadline-acc, var(--aandacht-vul)); }
 .kaart.deadlines h4 { margin: 0 0 4px; font-size: 1rem; }
 .kaart.deadlines .todolijst { margin: 0; }
 .later-lijst summary { color: var(--tekst-zacht); }

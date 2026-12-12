@@ -52,8 +52,8 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 |---|---|
 | `index.html` | pagina + CSP |
 | `manifest.webmanifest`, `sw.js`, `icons/` | installeerbare app, cache van eigen code |
-| `css/app.css` | volledige opmaak, thema Latte |
-| `css/regenboog.css` | thema's Flat White en Espresso (bovenop app.css) |
+| `css/app.css` | basisopmaak van alle schermen (kleuren daarin = enkel vangnet) |
+| `css/regenboog.css` | kleuren en lettertypes van Flat White en Espresso (bovenop app.css, altijd actief) |
 | `css/iconen.css` | iconen (`ic("naam")`), svg's in `icons/i/` |
 | `js/app.js` | schermen en interactie |
 | `js/google.js` | aanmelden (OAuth) + Drive/Docs-verzoeken + Google Agenda (lezen) |
@@ -120,11 +120,14 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   -grootte van het document blijven behouden.
 
 ## Uitzicht
-- **Drie thema's**, te kiezen in Instellingen → Uitzicht (en met de knop in de kopbalk), plus "Zoals mijn toestel"
-  (standaard: Flat White, of Espresso in de donkere stand). Bewaard als `inst.thema` = `latte` | `flatwhite` |
-  `espresso` | `auto` (oude waarden licht/donker worden omgezet in `laadInstellingen` en `js/thema-vroeg.js`).
-  - **Latte**: het oorspronkelijke, warme thema (enkel licht) uit `css/app.css`: crema #F5EDE1, melkschuim #FFFBF5,
-    espresso #2B1D14, gebrande koffie #6B4226, karamel #C08A55. Titels Bricolage Grotesque.
+- **Twee thema's**, te kiezen in Instellingen → Uitzicht (en met de knop in de kopbalk), plus "Zoals mijn toestel"
+  (standaard: Flat White, of Espresso in de donkere stand). Bewaard als `inst.thema` = `flatwhite` | `espresso` | `auto`
+  (oude waarden worden omgezet in `laadInstellingen` en `js/thema-vroeg.js`: latte/licht → flatwhite, donker → espresso).
+  - **Latte (het bruine thema) is verwijderd** (dec. 2026, Joppe gebruikt enkel nog Flat White en Espresso): geen keuze meer,
+    geen Bricolage-lettertype, geen koffieconfetti. `<html data-stijl="regenboog">` staat vast in `index.html`. De kleuren
+    bovenaan `css/app.css` zijn enkel nog een vangnet (alles wordt overschreven door `css/regenboog.css`).
+    App-iconen (`icons/*.png`, `?v=3`): licht kopje op Flat White-inkt #262A33 (was bruin); manifest en theme-color wit.
+    Back-up van de laatste versie mét Latte: branch `claude/serene-lamport-jf0y2m` (commit 7b783eb).
   - **Flat White** (licht) en **Espresso** (donker): `css/regenboog.css`, actief via `<html data-stijl="regenboog">`.
     Strakke bento: lichtgrijze tegels (#F4F5F7) op wit, inkt #262A33, geen schaduwen; kleur komt enkel van de vakken
     (zachte pastels `--t1`…`--t6`). Huidig lesuur = witte tegel met een smalle band in de vakkleur. Tijdlijn van de dag:
@@ -134,12 +137,18 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
     perzik, koraal). Vaklabels = gevulde pastelchip met donkere letters, lestegels = vakkleur 18–21 % gemengd in het donker
     met een lichte rand (pastel 55 %),
     band huidig lesuur = de pastel zelf (onderaan `css/regenboog.css`).
-    Confetti bij afgevinkte to-do's: in Latte koffietinten met ☕/🤎, in Flat White en Espresso de heldere vakpastels
-    (`REGENBOOG_KLEUREN`) met ✨ ⭐ ✓.
-    Logo: in alle thema's het kopje van Latte (`ic("koffie")`, kleurt mee met de tekst).
+    Confetti bij afgevinkte to-do's: de heldere vakpastels (`REGENBOOG_KLEUREN`) met ✨ ⭐ ✓.
+    Logo: het kopje (`ic("koffie")`, kleurt mee met de tekst).
+  - **Deadline nadert (dec. 2026, Joppe: "mooier passend kleur")**: eigen abrikoostint, los van het geel van "Aandacht"
+    in de evaluatie. Tokens `--deadline-bg/-tekst/-lijn/-acc` bij de kleuren van elk thema (ook in het
+    prefers-color-scheme-blok van Espresso). Flat White: zachte abrikoos #FDE6D3, letters #7A3510, wekkertje #E0782F.
+    Espresso: chipje gevuld in heldere abrikoos #FFB37F met donkere letters (zoals vaklabels); de melding (toast) is een
+    donkere tegel #33322F met een abrikoosrand en abrikoostitel (abrikoos gemengd in het donker werd bruin: niet doen).
+    Gebruikt door `.toast.deadline` (`meldDeadlines`: `toast()` geeft het element terug), `.minichip.deadline-chip`
+    (`deadlineChip`) en het wekkertje van de kaart "Deadline nadert" in Nu. Altijd met wekkertje (nooit kleur alleen).
   - Proefpagina met de oorspronkelijke drie richtingen: `tools/stijlproef.html` (enkel ter info).
-- Lettertypes: Atkinson Hyperlegible (tekst, alle thema's); titels Bricolage Grotesque (Latte) of Gabarito (Flat White, Espresso).
-- Vakken in koffietinten; kleur betekent in de evaluatie enkel "resultaatniveau".
+- Lettertypes: Atkinson Hyperlegible (tekst); titels Gabarito.
+- Vakken in zachte pastels; kleur betekent in de evaluatie enkel "resultaatniveau".
   Elk vak heeft een vaste tint (`VAKTINTEN` in `js/app.js`, tokens `--t1`…`--t6`), enkel via `vakLabel` in de
   agenda (Nu, Week, zoeken); nooit in evaluatie of huiswerk.
 - Pauzes (zachte landing, speeltijd, middagpauze) zijn smalle, stille rijen met een stippellijn; lessen vallen op.
@@ -147,8 +156,7 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   **Niet in het weekoverzicht** (keuze Joppe: rustiger); daar staan ze enkel in het leesvenster.
 - Instellingen staan in groepen met snelkoppelingen bovenaan (`INSTEL_GROEPEN`); een nieuwe instelkaart
   daar ook toevoegen. "Opgeslagen" verschijnt als melding onderaan.
-- **Gekleurd boordje links** aan een kader (gemiste to-do's, herinneringen, notitie, huidig lesuur in Latte) = recht verticaal lijntje:
-  de linkerhoeken zijn recht, de rechterkant blijft afgerond (keuze Joppe).
+- Flat White en Espresso gebruiken tegels zonder gekleurd boordje links (het rechte boordje was enkel voor Latte).
 - Hover-effecten enkel binnen `@media (hover: hover)` (geen blijvende hover op gsm); velden op gsm 16 px
   (anders zoomt de iPhone in).
 - **Iconen in plaats van emoji:** gebruik `ic("naam")` (svg's in `icons/i/`, klassen in `css/iconen.css`; ze kleuren
@@ -195,7 +203,7 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   een aparte to-do met deadline = die dag en id `reeks + ":" + datum` (geen dubbels tussen toestellen). Afvinken of
   "Deze keer overslaan" maakt de volgende keer aan (`T.volgendeVan`, gemiste keren worden overgeslagen). Een herhalende to-do
   verschijnt pas `T.vooraf` dagen vóór de deadline (max. 7); daarvoor staat hij onder "Herhalend, later".
-  Deadline nadert (instelbaar, standaard 3 dagen, `inst.deadlineDagen`): oranje chip, kaart "Deadline nadert" in Nu, één melding per dag.
+  Deadline nadert (instelbaar, standaard 3 dagen, `inst.deadlineDagen`): abrikozen chip (zie Uitzicht), kaart "Deadline nadert" in Nu, één melding per dag.
 - **To-do's: eigen volgorde door slepen (dec. 2026, keuze Joppe):** in het to-do-scherm heeft elke to-do in "Nog in te plannen"
   en in elk ingepland moment rechts een greepje (zes puntjes, `.greep`): slepen met muis of vinger, of pijltje omhoog/omlaag op
   het greepje (`maakSleepbaar`/`sleepLijst` in `js/app.js`). Bewaard als `todo.volgorde` (getal; bij verslepen krijgt liefst enkel de

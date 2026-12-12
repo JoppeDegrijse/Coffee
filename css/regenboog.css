@@ -45,6 +45,8 @@
   --aandacht-bg: #f5e7bd; --aandacht-tekst: #5f4708; --aandacht-lijn: #e6d38a; --aandacht-vul: #d7b54a;
   --zorg-bg: #f3d6dd;  --zorg-tekst: #7f2338;  --zorg-lijn: #e8b4c2;  --zorg-vul: #c9607a;
   --geen-bg: #eceef1;  --geen-tekst: #5d6372;
+  /* deadline nadert (dec. 2026): eigen zachte abrikoos, los van het geel van "Aandacht" in de evaluatie */
+  --deadline-bg: #fde6d3; --deadline-tekst: #7a3510; --deadline-lijn: #f3c29b; --deadline-acc: #e0782f; --deadline-op-acc: #ffffff;
 }
 
 /* ---------- Kleuren: Espresso (donker) – warme houtskooltinten ---------- */
@@ -68,6 +70,8 @@
   --zorg-bg: #42292c;  --zorg-tekst: #f4b5bd;  --zorg-lijn: #6b3e45;  --zorg-vul: #c76878;
   --geen-bg: #33322f;  --geen-tekst: #aba79e;
   --hw-rood: #e0665c; --hw-groen: #5fae6a; --hw-oranje: #e9973a; --hw-inkt: #1f1e1d;
+  /* deadline: heldere abrikoos zoals de pastelaccenten (gevulde chip met donkere letters) */
+  --deadline-bg: #ffb37f; --deadline-tekst: #2b1a0d; --deadline-lijn: #ffb37f; --deadline-acc: #ffb37f; --deadline-op-acc: #2b1a0d;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-stijl="regenboog"]:not([data-thema="licht"]) {
@@ -90,6 +94,7 @@
     --zorg-bg: #42292c;  --zorg-tekst: #f4b5bd;  --zorg-lijn: #6b3e45;  --zorg-vul: #c76878;
     --geen-bg: #33322f;  --geen-tekst: #aba79e;
     --hw-rood: #e0665c; --hw-groen: #5fae6a; --hw-oranje: #e9973a; --hw-inkt: #1f1e1d;
+    --deadline-bg: #ffb37f; --deadline-tekst: #2b1a0d; --deadline-lijn: #ffb37f; --deadline-acc: #ffb37f; --deadline-op-acc: #2b1a0d;
   }
 }
 
@@ -347,3 +352,26 @@
 /* To-do / Herinnering: schuivend bolletje in de kleur van de gekozen knop */
 :root[data-stijl="regenboog"] .filter-schuif { background: var(--tekst); }
 :root[data-stijl="regenboog"] .schuif-filter.klaar .filterknop.actief { background: var(--oppervlak); border-color: transparent; }
+
+/* ---------- Deadline nadert (dec. 2026, Joppe: "een mooier passend kleur") ----------
+   Flat White: zachte abrikoos met donkere letters en een wekkertje in warm oranje.
+   Espresso: chipje gevuld in heldere abrikoos met donkere letters (zoals de vaklabels); de melding een donkere tegel met abrikoosrand.
+   Altijd kleur + wekkertje (nooit kleur alleen). Tokens --deadline-… staan bij de kleuren van elk thema. */
+:root[data-stijl="regenboog"] .toast.deadline { background: var(--deadline-bg); color: var(--deadline-tekst); box-shadow: 0 0 0 1px var(--deadline-lijn); }
+:root[data-stijl="regenboog"] .toast.deadline span { opacity: .9; }
+:root[data-stijl="regenboog"] .toast.deadline strong .ic { width: 1.1em; height: 1.1em; margin-inline-end: .35em; vertical-align: -.16em; color: var(--deadline-acc); }
+:root[data-stijl="regenboog"][data-thema="donker"] .toast.deadline strong .ic { color: inherit; }
+@media (prefers-color-scheme: dark) { :root[data-stijl="regenboog"]:not([data-thema="licht"]) .toast.deadline strong .ic { color: inherit; } }
+:root[data-stijl="regenboog"] .minichip.deadline-chip { background: var(--deadline-bg); border-color: var(--deadline-lijn); color: var(--deadline-tekst); font-weight: 700; }
+:root[data-stijl="regenboog"] .minichip.deadline-chip .ic { color: var(--deadline-acc); }
+:root[data-stijl="regenboog"][data-thema="donker"] .minichip.deadline-chip .ic { color: inherit; }
+@media (prefers-color-scheme: dark) { :root[data-stijl="regenboog"]:not([data-thema="licht"]) .minichip.deadline-chip .ic { color: inherit; } }
+/* Espresso: de melding zelf = donkere tegel met een heldere abrikoosrand en -titel (gemengd in het donker werd het bruin) */
+:root[data-stijl="regenboog"][data-thema="donker"] .toast.deadline { background: #33322f; color: var(--tekst); box-shadow: 0 0 0 1.5px var(--deadline-acc), 0 10px 30px rgba(0, 0, 0, .5); }
+:root[data-stijl="regenboog"][data-thema="donker"] .toast.deadline strong { color: var(--deadline-acc); }
+@media (prefers-color-scheme: dark) {
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) .toast.deadline { background: #33322f; color: var(--tekst); box-shadow: 0 0 0 1.5px var(--deadline-acc), 0 10px 30px rgba(0, 0, 0, .5); }
+  :root[data-stijl="regenboog"]:not([data-thema="licht"]) .toast.deadline strong { color: var(--deadline-acc); }
+}
+/* kaart "Deadline nadert" in Nu: het wekkertje in de titel in dezelfde kleur */
+:root[data-stijl="regenboog"] .kaart.deadlines h4 .ic { color: var(--deadline-acc); }

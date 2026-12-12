@@ -22,30 +22,27 @@ function laadInstellingen() {
   // overnemen van de testpagina
   if (!inst.clientId && localStorage.getItem("lkd_client_id")) inst.clientId = localStorage.getItem("lkd_client_id");
   if (!inst.map) { try { inst.map = JSON.parse(localStorage.getItem("coffee_agendamap") || "null"); } catch (e) { /* leeg */ } }
-  // oude themakeuze (licht/donker + proefstijl) omzetten naar de drie thema's
-  if (inst.thema === "licht") inst.thema = inst.stijl === "regenboog" ? "flatwhite" : "latte";
+  // oude themakeuzes omzetten: Latte bestaat niet meer (dec. 2026) en wordt Flat White; licht/donker = Flat White/Espresso
+  if (inst.thema === "licht" || inst.thema === "latte") inst.thema = "flatwhite";
   else if (inst.thema === "donker") inst.thema = "espresso";
   delete inst.stijl;
   return inst;
 }
 function bewaarInstellingen() { localStorage.setItem(INST_SLEUTEL, JSON.stringify(staat.inst)); }
 
-// ---------- Thema: Latte (oorspronkelijk, licht), Flat White (licht), Espresso (donker) of volgens je toestel ----------
-// Flat White en Espresso gebruiken de opmaak uit css/regenboog.css (data-stijl="regenboog"); Latte de gewone opmaak.
-const THEMA_VOLGORDE = ["auto", "latte", "flatwhite", "espresso"];
+// ---------- Thema: Flat White (licht), Espresso (donker) of volgens je toestel ----------
+// Beide gebruiken de opmaak uit css/regenboog.css (data-stijl="regenboog", staat vast op <html>). Latte is weg (dec. 2026).
+const THEMA_VOLGORDE = ["auto", "flatwhite", "espresso"];
 const THEMA_INFO = { auto: ["contrast", "Thema volgt je toestel (Flat White of Espresso)", "Zoals mijn toestel"],
-  latte: ["koffie", "Thema Latte", "Latte"], flatwhite: ["zon", "Thema Flat White", "Flat White"], espresso: ["maan", "Thema Espresso", "Espresso"] };
+  flatwhite: ["zon", "Thema Flat White", "Flat White"], espresso: ["maan", "Thema Espresso", "Espresso"] };
 function pasThemaToe() {
   const t = THEMA_INFO[staat.inst.thema] ? staat.inst.thema : "auto";
   const html = document.documentElement;
-  if (t === "latte") { html.removeAttribute("data-stijl"); html.setAttribute("data-thema", "licht"); }
-  else {
-    html.setAttribute("data-stijl", "regenboog");
-    if (t === "auto") html.removeAttribute("data-thema"); else html.setAttribute("data-thema", t === "espresso" ? "donker" : "licht");
-  }
+  html.setAttribute("data-stijl", "regenboog");
+  if (t === "auto") html.removeAttribute("data-thema"); else html.setAttribute("data-thema", t === "espresso" ? "donker" : "licht");
   const donker = t === "espresso" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", t === "latte" ? "#2b1d14" : donker ? "#1f1e1d" : "#ffffff");
+  if (meta) meta.setAttribute("content", donker ? "#1f1e1d" : "#ffffff");
 }
 function volgendThema() {
   const i = Math.max(0, THEMA_VOLGORDE.indexOf(staat.inst.thema || "auto"));
@@ -1328,7 +1325,7 @@ function toonInstellingen(doel) {
     zoekMappenKaart(),
     h("section", { class: "kaart" },
       h("h3", {}, "Thema"),
-      h("p", { class: "klein" }, "Latte: het oorspronkelijke, warme thema. Flat White: licht, met een zachte kleur per vak. Espresso: donker. " +
+      h("p", { class: "klein" }, "Flat White: licht, met een zachte kleur per vak. Espresso: donker, met heldere accenten. " +
         "Of laat Coffee! je toestel volgen: overdag Flat White, in de donkere stand Espresso."),
       h("div", { class: "knoppen" }, THEMA_VOLGORDE.map(t => {
         const gekozen = (THEMA_INFO[inst.thema] ? inst.thema : "auto") === t;
@@ -1366,7 +1363,7 @@ function toonInstellingen(doel) {
     ),
     h("section", { class: "kaart" },
       h("h3", {}, "Deadlines"),
-      h("p", { class: "klein" }, "Hoeveel dagen vooraf wil je herinnerd worden aan een to-do met een deadline? Je ziet ze dan in Nu (kaart “Deadline nadert”), in oranje bij je to-do's, en één keer per dag als melding."),
+      h("p", { class: "klein" }, "Hoeveel dagen vooraf wil je herinnerd worden aan een to-do met een deadline? Je ziet ze dan in Nu (kaart “Deadline nadert”), met een wekkertje bij je to-do's, en één keer per dag als melding."),
       (() => {
         const veld = h("input", { type: "number", min: "0", max: "30", value: String(deadlineDagen()), class: "getal-kort" });
         return h("div", { class: "rij-tijden" }, h("label", {}, "Dagen vooraf", veld),
@@ -1816,13 +1813,13 @@ function slaOver(id) {
     { tekst: "Ongedaan maken", icoon: "ongedaan", doe: maakOngedaan });
 }
 
-// Deadline als chipje: rood = vandaag of te laat, oranje = binnenkort (binnen de ingestelde dagen), anders gewoon
+// Deadline als chipje: rood = vandaag of te laat, abrikoos (deadline-chip) = binnenkort (binnen de ingestelde dagen), anders gewoon
 const deadlineDagen = () => Number.isFinite(staat.inst.deadlineDagen) ? staat.inst.deadlineDagen : 3;
 function deadlineChip(deadline) {
   const n = T.dagenTot(deadline, nu());
   const datum = datumTekst(W.vanIso(deadline), { weekday: "short", day: "numeric", month: "short" });
   const wanneer = n < 0 ? (n === -1 ? "gisteren" : -n + " dagen te laat") : n === 0 ? "vandaag" : n === 1 ? "morgen" : n <= deadlineDagen() ? "nog " + n + " dagen" : null;
-  const klasse = n <= 0 ? " rood" : n <= deadlineDagen() ? " oranje" : "";
+  const klasse = n <= 0 ? " rood" : n <= deadlineDagen() ? " deadline-chip" : "";
   return h("span", { class: "minichip" + klasse, title: "Deadline " + datum }, ic("wekker"), datum + (wanneer ? " · " + wanneer : ""));
 }
 
@@ -1941,15 +1938,9 @@ const AANMOEDIGING = [
   "Afgevinkt! ☕", "Weer eentje minder!", "Lekker bezig!", "Die is van tafel!", "Vers gezet, snel gedaan!",
   "Zo gaat dat!", "Check! ✓", "Hop, volgende!", "Dat smaakt naar meer!", "Opgeruimd staat netjes!"
 ];
-const DEELTJES = ["☕", "✨", "⭐", "🤎", "✓"];
-const KLEUREN = ["#c08a55", "#6b4226", "#e9c49a", "#f7e7bf", "#3d7a37", "#d9a46c"];
-// Flat White en Espresso: confetti in de zachte vakkleuren (hemelblauw, boter, mint, lila, perzik, roze), geen koffietinten.
-// Ook in Espresso de heldere tinten, zodat ze oplichten op de donkere achtergrond.
+// Confetti in de heldere vakkleuren (hemelblauw, boter, mint, lila, perzik, roze); ook in Espresso, zodat ze oplichten.
 const REGENBOOG_KLEUREN = ["#a9cdec", "#e6d38a", "#a8d6ba", "#c6b8e6", "#ebc3a1", "#e8b4c2"];
-function feestKleuren() {
-  if (document.documentElement.getAttribute("data-stijl") !== "regenboog") return { deeltjes: DEELTJES, kleuren: KLEUREN };
-  return { deeltjes: ["✨", "⭐", "✓"], kleuren: REGENBOOG_KLEUREN };
-}
+const feestKleuren = () => ({ deeltjes: ["✨", "⭐", "✓"], kleuren: REGENBOOG_KLEUREN });
 
 // niveau 0 = gewone to-do, 1 = blok leeg, 2 = alles van vandaag klaar
 function vier(bron, niveau, aantalVandaag) {
@@ -2022,6 +2013,7 @@ function toast(hoofd, sub, niveau = 0, actie = null) {
   // met de muis erop blijft hij staan
   t.addEventListener("mouseenter", () => { clearTimeout(weg); clearTimeout(uit); t.classList.remove("weg"); });
   t.addEventListener("mouseleave", () => { weg = setTimeout(() => t.classList.add("weg"), 2000); uit = setTimeout(() => t.remove(), 2500); });
+  return t;
 }
 
 // ---------- Ongedaan maken (Ctrl+Z) en opnieuw doen (Ctrl+Y of Ctrl+Shift+Z) ----------
@@ -2281,8 +2273,9 @@ function herinneringenLijst(agenda) {
 const systeemAan = () => !!staat.inst.systeemMeldingen && SM.toestemming() === "granted";
 const kijktNaarCoffee = () => document.visibilityState === "visible" && document.hasFocus();
 function meld(titel, tekst, { tag, weergave, niveau = 1, actie = null } = {}) {
-  toast(titel, tekst, niveau, actie);
+  const t = toast(titel, tekst, niveau, actie);
   if (systeemAan() && !kijktNaarCoffee() && !pushBedientDitToestel()) SM.toon(titel, tekst, { tag, weergave });
+  return t;
 }
 // Wat al gemeld werd (gedeeld door alle vensters van Coffee!, zodat je geen dubbele meldingen krijgt)
 const HERINNERD = "coffee_herinnerd";
@@ -2332,10 +2325,12 @@ function meldDeadlines() {
   if (!lijst.length) return;
   try { localStorage.setItem(DEADLINE_GEMELD, iso); } catch (e) { /* niets */ }
   const laat = lijst.filter(t => T.dagenTot(t.deadline, nu()) <= 0).length;
-  meld(lijst.length === 1 ? "Deadline nadert: " + lijst[0].tekst : lijst.length + " to-do's met een deadline die nadert",
+  // eigen kleur (abrikoos, .toast.deadline in css/regenboog.css) + wekkertje: nooit kleur alleen
+  const t = meld(lijst.length === 1 ? "Deadline nadert: " + lijst[0].tekst : lijst.length + " to-do's met een deadline die nadert",
     laat ? (laat === 1 ? "1 ervan is vandaag of al te laat" : laat + " ervan zijn vandaag of al te laat") : "Binnen " + deadlineDagen() + " dagen",
     { tag: "coffee-deadline-" + iso, weergave: "todo",
       actie: staat.weergave === "todo" ? null : { tekst: "Bekijken", icoon: "afvinken", doe: () => { staat.weergave = "todo"; toon(); } } });
+  if (t) { t.classList.add("deadline"); const kop = t.querySelector("strong"); if (kop) kop.prepend(ic("wekker")); }
 }
 // Klik op een systeemmelding terwijl Coffee! open staat: naar het juiste scherm
 function naarSchermVanMelding(weergave) {

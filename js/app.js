@@ -1697,6 +1697,11 @@ function todoItem(t, opties = {}) {
       : h("button", { class: "minichip plan", onclick: () => openInplanner(t) }, ic("kalender"), "Inplannen"));
   }
   li.append(vink, h("div", { class: "todo-midden" }, tekst, extra.length ? h("div", { class: "todo-extra" }, extra) : null));
+  if (opties.sleep) {
+    li.dataset.id = t.id;
+    li.append(h("button", { type: "button", class: "greep", title: "Sleep om de volgorde te kiezen",
+      "aria-label": "Volgorde van \u201c" + t.tekst + "\u201d: slepen, of pijltje omhoog/omlaag" }));
+  }
   if (!t.klaar && opties.inBlok) {
     li.append(h("button", { class: "minichip uit-blok", title: "Uit dit blok halen (terug naar 'nog in te plannen')", "aria-label": "Uit dit blok halen",
       onclick: () => wijzigTodo(t.id, x => { x.gepland = null; }) }, "✕"));
@@ -1848,7 +1853,7 @@ function todoVandaagKaart() {
     const iso = W.isoDatum(nu());
     const nuMin = W.minutenVan(nu());
     const vandaag = todos().filter(t => t.gepland && t.gepland.datum === iso && (!t.klaar || (t.klaarOp && W.isoDatum(new Date(t.klaarOp)) === iso)))
-      .sort((a, b) => (a.klaar - b.klaar) || a.gepland.start - b.gepland.start || a.aangemaakt - b.aangemaakt);
+      .sort((a, b) => (a.klaar - b.klaar) || a.gepland.start - b.gepland.start || T.opVolgorde((x, y) => x.aangemaakt - y.aangemaakt)(a, b));
     const open = T.aantalOpen(todos(), nu());
     if (!vandaag.length && !open) return null;
     const nogOpen = vandaag.filter(t => !t.klaar).length;
@@ -2330,6 +2335,71 @@ function todoInvoer() {
     opties);
 }
 
+// ---------- Zelf de volgorde kiezen (slepen) ----------
+// Een lijst to-do's die je met het greepje rechts kan verslepen (muis of vinger), of met pijltje omhoog/omlaag op het greepje.
+// De volgorde wordt bewaard in je gegevensbestand (todo.volgorde) en geldt ook voor de to-do's in een blok in Nu.
+function sleepLijst(items, klasse, maakLi) {
+  const ul = h("ul", { class: klasse }, items.map(maakLi));
+  if (items.length < 2) return ul;
+  maakSleepbaar(ul, (id, naar) => D.wijzig(g => {
+    const huidig = items.map(t => g.todos.find(x => x.id === t.id)).filter(Boolean);
+    const nieuw = T.nieuweVolgorde(huidig, id, naar);
+    for (const [tid, v] of Object.entries(nieuw)) { const t = g.todos.find(x => x.id === tid); if (t) { t.volgorde = v; t.gewijzigd = Date.now(); } }
+  }, { label: "volgorde van je to-do's", apart: true }));
+  return ul;
+}
+// klaar(id, naarPlaats) wordt opgeroepen als een item op een andere plaats losgelaten wordt
+function maakSleepbaar(ul, klaar) {
+  ul.classList.add("sleeplijst");
+  const items = () => [...ul.children];
+  ul.addEventListener("pointerdown", (e) => {
+    const greep = e.target.closest(".greep");
+    if (!greep || e.button > 0) return;
+    e.preventDefault();
+    const li = greep.closest("li"), van = items().indexOf(li);
+    const ulTop = () => ul.getBoundingClientRect().top;
+    const greepY = e.clientY - ulTop() - li.offsetTop;
+    let y = e.clientY, rol = null;
+    try { greep.setPointerCapture(e.pointerId); } catch (x) { /* niets */ }
+    li.classList.add("sleept"); ul.classList.add("bezig-slepen");
+    const volg = () => {
+      const boven = y - ulTop() - greepY, midden = boven + li.offsetHeight / 2;
+      // enkel de búren verschuiven, nooit de versleepte to-do zelf (anders laat de browser het greepje los)
+      let v;
+      while ((v = li.previousElementSibling) && midden < v.offsetTop + v.offsetHeight / 2) ul.insertBefore(v, li.nextElementSibling);
+      while ((v = li.nextElementSibling) && midden > v.offsetTop + v.offsetHeight / 2) ul.insertBefore(v, li);
+      li.style.transform = "translateY(" + (boven - li.offsetTop) + "px)";
+    };
+    // dicht bij de rand van het scherm: mee scrollen (handig voor een lange lijst op de gsm)
+    const scrol = () => {
+      const stap = y < 70 ? -12 : y > innerHeight - 90 ? 12 : 0;
+      if (stap) { scrollBy(0, stap); volg(); rol = requestAnimationFrame(scrol); } else rol = null;
+    };
+    const beweeg = (ev) => { if (ev.pointerId !== e.pointerId) return; y = ev.clientY; volg(); if (!rol) rol = requestAnimationFrame(scrol); };
+    const los = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      removeEventListener("pointermove", beweeg); removeEventListener("pointerup", los); removeEventListener("pointercancel", los);
+      if (rol) cancelAnimationFrame(rol);
+      li.style.transform = ""; li.classList.remove("sleept"); ul.classList.remove("bezig-slepen");
+      const naar = items().indexOf(li);
+      if (naar !== van) klaar(li.dataset.id, naar);
+    };
+    addEventListener("pointermove", beweeg);
+    addEventListener("pointerup", los);
+    addEventListener("pointercancel", los);
+  });
+  ul.addEventListener("keydown", (e) => {
+    const greep = e.target.closest(".greep");
+    if (!greep || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+    e.preventDefault();
+    const li = greep.closest("li"), van = items().indexOf(li), naar = van + (e.key === "ArrowUp" ? -1 : 1);
+    if (naar < 0 || naar >= items().length) return;
+    const id = li.dataset.id;
+    klaar(id, naar);
+    setTimeout(() => { const g = [...document.querySelectorAll(".sleeplijst li")].find(x => x.dataset.id === id); if (g) g.querySelector(".greep").focus(); }, 0);
+  });
+}
+
 // Het to-do-scherm
 async function toonTodo(doel) {
   const statusVak = levendVak(() => {
@@ -2356,14 +2426,14 @@ async function toonTodo(doel) {
         uit.push(h("ul", { class: "todolijst kaart gemist-lijst" }, g.gemist.map(t => todoItem(t))));
       }
       uit.push(h("h3", { class: "sectie" }, "Nog in te plannen"));
-      uit.push(g.teplannen.length ? h("ul", { class: "todolijst kaart" }, g.teplannen.map(t => todoItem(t)))
+      uit.push(g.teplannen.length ? sleepLijst(g.teplannen, "todolijst kaart", t => todoItem(t, { sleep: g.teplannen.length > 1 }))
         : h("p", { class: "klein" }, g.gemist.length ? "Geen nieuwe to-do's zonder moment." : "Alles heeft een moment gekregen."));
       if (g.gepland.length) {
         uit.push(h("h3", { class: "sectie" }, "Ingepland"));
         for (const groep of g.gepland) {
           uit.push(h("div", { class: "slotgroep " + groep.slot.soort },
             h("h4", {}, slotTekst(groep.slot)),
-            h("ul", { class: "todolijst" }, groep.items.map(t => todoItem(t, { inGroep: true })))));
+            sleepLijst(groep.items, "todolijst", t => todoItem(t, { inGroep: true, sleep: groep.items.length > 1 }))));
         }
       }
       if (g.later.length) {

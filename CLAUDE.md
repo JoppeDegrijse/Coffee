@@ -182,6 +182,13 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   "Deze keer overslaan" maakt de volgende keer aan (`T.volgendeVan`, gemiste keren worden overgeslagen). Een herhalende to-do
   verschijnt pas `T.vooraf` dagen vóór de deadline (max. 7); daarvoor staat hij onder "Herhalend, later".
   Deadline nadert (instelbaar, standaard 3 dagen, `inst.deadlineDagen`): oranje chip, kaart "Deadline nadert" in Nu, één melding per dag.
+- **To-do's: eigen volgorde door slepen (dec. 2026, keuze Joppe):** in het to-do-scherm heeft elke to-do in "Nog in te plannen"
+  en in elk ingepland moment rechts een greepje (zes puntjes, `.greep`): slepen met muis of vinger, of pijltje omhoog/omlaag op
+  het greepje (`maakSleepbaar`/`sleepLijst` in `js/app.js`). Bewaard als `todo.volgorde` (getal; bij verslepen krijgt liefst enkel de
+  versleepte to-do een getal tussen zijn buren, `T.nieuweVolgorde`, zodat laptop en gsm elkaar niet overschrijven). Sorteren met
+  `T.opVolgorde(rest)`: met volgorde eerst, daarna de rest zoals vroeger (op deadline). Geldt ook binnen een blok in Nu (`T.inBlok`).
+  Een volgende keer van een herhalende to-do erft de volgorde. Gemist en Klaar blijven op datum. Ctrl+Z werkt.
+  Coffee! plant niet automatisch in; komt dat ooit, dan moet die volgorde gelden (Joppe: "belangrijk eerst").
 - **Herinneringen (dec. 2026):** lijst `herinneringen` in het gegevensbestand: `{ id, tekst, datum, tijd|null, les?: { start, vak } }`.
   Op een dag (hele dag), op een tijdstip of in een les (keuze uit de lesuren van die dag). Ze verschijnen bij dat lesuur
   (rode chip met belletje, `eigenVoorRij`/`roodVan`) in Nu en in het leesvenster van Week (niet als stipje in het weekoverzicht),

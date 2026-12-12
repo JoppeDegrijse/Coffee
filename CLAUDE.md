@@ -157,6 +157,14 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   (❗ rood en 🟢 groen: zo weet Coffee! wat rood/groen wordt in het Doc – niet vervangen). ✓ ★ ⚠ ✕ blijven tekst.
 - **Nooit kleur alleen:** altijd kleur + icoon/letter + getal (ook in het donkere thema).
 - Respecteer "minder beweging" (prefers-reduced-motion).
+- **Kleine animaties (dec. 2026, keuze Joppe):** kort (± 0,2 s) en zacht (`schuifIn`, `ZACHT`, `geenBeweging()` in `js/app.js`;
+  CSS onderaan `css/app.css`). Vensters zoomen zacht in en vervagen bij sluiten (`sluitbaarVenster`: klasse wordt `venster-weg`,
+  zodat hij niet meer meetelt als open venster; CSS-regels voor vensters gelden voor `:is(.venster, .venster-weg)`).
+  Ander tabblad = nieuw scherm verschijnt zacht; Week ← → en "Naar deze week" schuiven de week in vanuit die richting
+  (`staat.weekRichting`); leesvenster ← → idem. To-do / Herinnering: schuivend bolletje (`.filter-schuif`). Nieuwe to-do,
+  nieuwe herinnering en net ingeplande to-do lichten even op (`lichtOp(id)` vóór `D.wijzig`, klasse `licht-op`; inplannen scrolt
+  ernaartoe als hij buiten beeld valt). Huiswerkvakje: popje. Les opslaan: knop wordt groen "✓ Opgeslagen", daarna sluit het
+  venster (geen draaiend bolletje, keuze Joppe).
 - **Pc met muis (> 700 px, hover + fijne aanwijzer): zijbalk links** (dec. 2026, keuze Joppe): smalle strook (64 px) met enkel
   iconen; muis 0,6 s erover (`--lade-wacht`, zodat je snel een icoon kan klikken) of Tab → schuift open als een lade (232 px) over de pagina en de namen verschijnen (zoals verticale
   tabbladen in Chrome). Elke knop in `kopbalk()` = `.tab-icoon` + `.tab-tekst`. Tablet zonder muis: gewone balk bovenaan.

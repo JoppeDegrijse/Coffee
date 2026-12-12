@@ -583,7 +583,12 @@ function openLesVenster(rij, datum, reeks) {
     for (let j = i + stap; j >= 0 && j < reeks.length; j += stap) if (reeks[j].rij.soort === "les") return reeks[j];
     return null;
   };
-  const ga = (x) => { if (!x) return; rij = x.rij; datum = x.datum; teken(); };
+  const ga = (x) => {
+    if (!x) return;
+    const richting = reeks.indexOf(x) > reeks.findIndex(y => y.rij === rij) ? 1 : -1;
+    rij = x.rij; datum = x.datum; teken();
+    schuifIn(vak.querySelector(".venster-kop + *"), 24 * richting, 0, 200);
+  };
   const opToets = (e) => {
     if (document.querySelectorAll(".venster").length !== 1) return;
     if (e.key === "Escape") sluit();
@@ -933,7 +938,7 @@ async function toonWeek(doel) {
   const week = staat.weken[staat.weekIndex];
   const zoekbalk = lessenZoekbalk();
   const navigatie = h("div", { class: "weeknav" },
-    h("button", { class: "knop secundair pijl", disabled: staat.weekIndex === 0, "aria-label": "Vorige week", title: "Vorige week", onclick: () => { staat.weekIndex--; toon(); } }, "←"),
+    h("button", { class: "knop secundair pijl", disabled: staat.weekIndex === 0, "aria-label": "Vorige week", title: "Vorige week", onclick: () => { staat.weekIndex--; staat.weekRichting = -1; toon(); } }, "←"),
     h("div", {}, h("h2", {}, "Week van " + datumTekst(week.maandag, { day: "numeric", month: "long" })),
       week.vakantie
         ? h("span", { class: "klein vakantie-sub" }, ic("zon"), "Vakantieweek · ",
@@ -941,10 +946,10 @@ async function toonWeek(doel) {
               if (!confirm("Deze week is dan geen vakantieweek meer. Doorgaan?")) return;
               const iso = W.isoDatum(week.maandag); zetKalender(k => { k.vakantieweken = k.vakantieweken.filter(x => x !== iso); }); toon(); } }, "toch geen vakantie"))
         : h("a", { class: "klein", href: week.bestand.webViewLink || "#", target: "_blank", rel: "noopener" }, week.bestand.name + " ↗")),
-    h("button", { class: "knop secundair pijl", disabled: staat.weekIndex === staat.weken.length - 1, "aria-label": "Volgende week", title: "Volgende week", onclick: () => { staat.weekIndex++; toon(); } }, "→")
+    h("button", { class: "knop secundair pijl", disabled: staat.weekIndex === staat.weken.length - 1, "aria-label": "Volgende week", title: "Volgende week", onclick: () => { staat.weekIndex++; staat.weekRichting = 1; toon(); } }, "→")
   );
   const naarNu = huidigeWeek && huidigeWeek !== week
-    ? h("div", { class: "naar-vandaag" }, h("button", { class: "knop klein secundair", onclick: () => { staat.weekIndex = staat.weken.indexOf(huidigeWeek); toon(); } }, "↩ Naar deze week")) : null;
+    ? h("div", { class: "naar-vandaag" }, h("button", { class: "knop klein secundair", onclick: () => { const i = staat.weken.indexOf(huidigeWeek); staat.weekRichting = i < staat.weekIndex ? -1 : 1; staat.weekIndex = i; toon(); } }, "↩ Naar deze week")) : null;
   // "Naar deze week" staat bovenaan links in de kop (naast het vergrootglas), zodat de week niet verschuift
   const weekdeel = h("div", { class: "weekdeel" }, h("div", { class: "weekkop" }, naarNu, navigatie, nieuweWeekKnop()), h("p", { class: "laden" }, "Week wordt geladen…"));
   doel.replaceChildren(zoekbalk.element, zoekbalk.resultaten, weekdeel);
@@ -975,6 +980,8 @@ async function toonWeek(doel) {
         return lijst; })()));
   }
   weekdeel.appendChild(raster);
+  // de nieuwe week schuift een klein stukje in vanuit de richting waarin je klikte
+  if (staat.weekRichting) { schuifIn(raster, 32 * staat.weekRichting, 0, 220); staat.weekRichting = 0; }
   schaalWeek();
   if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(schaalWeek);
   setTimeout(schaalWeek, 400); // wat er bovenaan nog bijkomt (zoekbalk, knoppen) kan de week wat lager duwen
@@ -1640,7 +1647,7 @@ function herhaalKiezer(huidig = null, deadlineVeld = null) {
 }
 
 function todoItem(t, opties = {}) {
-  const li = h("li", { class: "todo" + (t.klaar ? " klaar" : "") });
+  const li = h("li", { class: "todo" + (t.klaar ? " klaar" : "") + (moetOplichten(t.id) ? " licht-op" : ""), "data-id": t.id });
   const vink = h("input", { type: "checkbox", "aria-label": "Klaar", checked: t.klaar || null });
   vink.addEventListener("change", () => {
     if (!vink.checked) { wijzigTodo(t.id, x => { x.klaar = false; x.klaarOp = null; }); return; }
@@ -1697,7 +1704,6 @@ function todoItem(t, opties = {}) {
   }
   li.append(vink, h("div", { class: "todo-midden" }, tekst, extra.length ? h("div", { class: "todo-extra" }, extra) : null));
   if (opties.sleep) {
-    li.dataset.id = t.id;
     li.append(h("button", { type: "button", class: "greep", title: "Sleep om de volgorde te kiezen",
       "aria-label": "Volgorde van \u201c" + t.tekst + "\u201d: slepen, of pijltje omhoog/omlaag" }));
   }
@@ -1767,6 +1773,21 @@ function strooi(x0, y0, niveau, deeltjes, kleuren) {
   setTimeout(() => laag.remove(), 2200);
 }
 
+// ---------- Kleine animaties ----------
+// Kort en zacht (± 0,2 s), zodat Coffee! nooit trager aanvoelt. Bij "minder beweging" op het toestel: geen beweging.
+const ZACHT = "cubic-bezier(.2, .8, .2, 1)";
+const geenBeweging = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// el zacht laten verschijnen, een klein stukje verschoven vanuit (dx, dy)
+function schuifIn(el, dx = 0, dy = 0, duur = 200) {
+  if (!el || geenBeweging()) return;
+  el.animate([{ opacity: 0, transform: "translate(" + dx + "px, " + dy + "px)" }, { opacity: 1, transform: "none" }], { duration: duur, easing: ZACHT });
+}
+// Even laten oplichten (nieuwe to-do of herinnering, net ingepland): id → tot wanneer. De lijst wordt na een wijziging
+// opnieuw getekend; wat dan binnen 0,7 s verschijnt met dit id, krijgt de klasse "licht-op".
+const oplichten = new Map();
+const lichtOp = (id) => oplichten.set(id, Date.now() + 700);
+const moetOplichten = (id) => (oplichten.get(id) || 0) > Date.now();
+
 // Melding onderaan. actie = { tekst, doe } geeft een knop (bv. "Ongedaan maken"); de melding blijft dan wat langer staan.
 function toast(hoofd, sub, niveau = 0, actie = null) {
   document.querySelectorAll(".toast").forEach(t => t.remove());
@@ -1823,7 +1844,9 @@ function snelToevoegen(plaatshouder, gepland = null) {
   const voegToe = () => {
     const tekst = veld.value.trim();
     if (!tekst) return;
-    D.wijzig(g => g.todos.push(T.nieuweTodo(tekst, gepland)));
+    const nt = T.nieuweTodo(tekst, gepland);
+    lichtOp(nt.id);
+    D.wijzig(g => g.todos.push(nt));
     veld.value = "";
     setTimeout(() => { const nieuw = document.querySelector("input.snel[placeholder='" + plaatshouder.replace(/'/g, "\\'") + "']"); if (nieuw) nieuw.focus(); }, 0);
   };
@@ -1932,7 +1955,7 @@ function openHerinneringVenster(bestaand = null, vooraf = {}) {
     if (!tekst.value.trim()) { melding.className = "melding fout"; melding.textContent = "Wat wil je niet vergeten?"; return; }
     if (!w.datum) { melding.className = "melding fout"; melding.textContent = "Kies een dag."; return; }
     if (bestaand) D.wijzig(g => { const x = g.herinneringen.find(y => y.id === bestaand.id); Object.assign(x, { tekst: tekst.value.trim(), datum: w.datum, tijd: w.les ? w.les.start : w.tijd, les: w.les, gewijzigd: Date.now() }); });
-    else D.wijzig(g => (g.herinneringen = g.herinneringen || []).push(T.nieuweHerinnering(tekst.value, w.datum, w)));
+    else { const nh = T.nieuweHerinnering(tekst.value, w.datum, w); lichtOp(nh.id); D.wijzig(g => (g.herinneringen = g.herinneringen || []).push(nh)); }
     venster.sluit();
     if (!bestaand) toast("Herinnering gezet", herinneringWanneer(w));
     if (vooraf.naBewaren) vooraf.naBewaren();
@@ -2019,7 +2042,7 @@ function herinneringenLijst(agenda) {
     h("h4", {}, dagKop(iso)),
     h("ul", { class: "herinnering-lijst" }, lijst.map(x => {
       const wanneer = x.eigen ? herinneringTijd(x.eigen) : W.tijdTekst(x.tijd) + (x.rij && x.rij.soort === "les" ? " " + hoofdletter(vakVoluit(x.rij.vak)) : "");
-      return h("li", { class: x.eigen ? "eigen" : "uit-agenda" },
+      return h("li", { class: (x.eigen ? "eigen" : "uit-agenda") + (x.eigen && moetOplichten(x.eigen.id) ? " licht-op" : "") },
         h("span", { class: "stip rood", "aria-hidden": "true" }, "!"),
         h("button", { type: "button", class: "herinnering-tekst", title: x.eigen ? "Aanpassen" : "Les openen",
           onclick: () => x.eigen ? openHerinneringVenster(x.eigen) : openLesVenster(x.rij, x.dag) },
@@ -2279,7 +2302,17 @@ async function openInplanner(todo) {
       const gekozen = todo.gepland && T.slotSleutel(todo.gepland) === T.slotSleutel(s);
       const uitleg = s.afspraken ? (s.ingekort ? "Ingekort door je agenda: " : "Let op, in je agenda: ") + s.afspraken.join(", ") : null;
       return h("button", { class: "slot " + s.soort + (gekozen ? " gekozen" : "") + (s.afspraken ? " met-afspraak" : ""), title: uitleg,
-        onclick: () => { wijzigTodo(todo.id, x => { x.gepland = { datum: s.datum, start: s.start, eind: s.eind, soort: s.soort, titel: s.titel }; }); venster.sluit(); } },
+        onclick: () => {
+          lichtOp(todo.id);
+          wijzigTodo(todo.id, x => { x.gepland = { datum: s.datum, start: s.start, eind: s.eind, soort: s.soort, titel: s.titel }; });
+          venster.sluit();
+          setTimeout(() => {
+            const li = document.querySelector("main li.todo.licht-op");
+            if (!li) return;
+            const r = li.getBoundingClientRect();
+            if (r.top < 60 || r.bottom > innerHeight - 70) li.scrollIntoView({ block: "center", behavior: geenBeweging() ? "auto" : "smooth" });
+          }, 0);
+        } },
         s.soort === "weekend" || s.soort === "vrijedag" ? null : h("span", { class: "tijd" }, W.tijdTekst(s.ingekort ? s.vrijVan : s.start) + "–" + W.tijdTekst(s.ingekort ? s.vrijTot : s.eind)),
         s.afspraken ? h("span", { class: "slot-afspraak", "aria-label": uitleg }, ic("kalender")) : null,
         h("span", {}, SOORT_ICOON[s.soort] ? ic(SOORT_ICOON[s.soort]) : null, s.soort === "landing" ? "Zachte landing" : s.soort === "avond" ? "Avond" : s.soort === "vrij" ? "LO (vrij)" : s.soort === "woensdag" ? "Namiddag" : s.titel),
@@ -2295,8 +2328,20 @@ function todoInvoer() {
   const herh = herhaalKiezer(null, deadline);
   let keuze = null;
   const opties = h("div", { class: "invoer-opties" });
-  const knopTodo = h("button", { type: "button", class: "filterknop" }, ic("afvinken"), "To-do");
-  const knopHer = h("button", { type: "button", class: "filterknop" }, ic("bel"), "Herinnering");
+  const knopTodo = h("button", { type: "button", class: "filterknop" }, ic("afvinken"), h("span", {}, "To-do"));
+  const knopHer = h("button", { type: "button", class: "filterknop" }, ic("bel"), h("span", {}, "Herinnering"));
+  // het donkere bolletje glijdt naar de gekozen knop
+  const schuif = h("span", { class: "filter-schuif", "aria-hidden": "true" });
+  const groep = h("div", { class: "filter schuif-filter", role: "group", "aria-label": "Wat voeg je toe?" }, schuif, knopTodo, knopHer);
+  const zetSchuif = () => {
+    const k = invoerStaat.soort === "herinnering" ? knopHer : knopTodo;
+    if (!k.offsetWidth) return;
+    schuif.style.width = k.offsetWidth + "px"; schuif.style.height = k.offsetHeight + "px";
+    schuif.style.transform = "translate(" + k.offsetLeft + "px, " + k.offsetTop + "px)";
+    if (!groep.classList.contains("klaar")) requestAnimationFrame(() => groep.classList.add("klaar"));
+  };
+  if (window.ResizeObserver) new ResizeObserver(zetSchuif).observe(groep);
+  let eersteKeer = true;
   const toonSoort = () => {
     const her = invoerStaat.soort === "herinnering";
     knopTodo.classList.toggle("actief", !her); knopTodo.setAttribute("aria-pressed", String(!her));
@@ -2305,6 +2350,9 @@ function todoInvoer() {
     if (her) { keuze = keuze || herinneringKiezer({ datum: W.isoDatum(nu()) }); opties.replaceChildren(keuze.el); }
     else opties.replaceChildren(h("label", { class: "klein deadline-label" }, ic("wekker"), "Deadline", deadline), herh.el,
       h("span", { class: "klein uitleg" }, "Deadline en herhalen mogen leeg blijven."));
+    zetSchuif();
+    if (!eersteKeer) schuifIn(opties, 0, 4, 180);
+    eersteKeer = false;
   };
   knopTodo.addEventListener("click", () => { invoerStaat.soort = "todo"; toonSoort(); veld.focus(); });
   knopHer.addEventListener("click", () => { invoerStaat.soort = "herinnering"; toonSoort(); veld.focus(); });
@@ -2314,12 +2362,16 @@ function todoInvoer() {
     if (invoerStaat.soort === "herinnering") {
       const w = keuze.waarde();
       if (!w.datum) { toast("Kies een dag voor je herinnering"); return; }
-      D.wijzig(g => (g.herinneringen = g.herinneringen || []).push(T.nieuweHerinnering(tekst, w.datum, w)));
+      const nh = T.nieuweHerinnering(tekst, w.datum, w);
+      lichtOp(nh.id);
+      D.wijzig(g => (g.herinneringen = g.herinneringen || []).push(nh));
       toast("Herinnering gezet", herinneringWanneer(w));
     } else {
       const hw = herh.waarde();
       const dl = hw ? T.eersteKeer(hw, deadline.value || W.isoDatum(nu())) : deadline.value || null;
-      D.wijzig(g => g.todos.push(T.nieuweTodo(tekst, null, { deadline: dl, herhaal: hw })));
+      const nt = T.nieuweTodo(tekst, null, { deadline: dl, herhaal: hw });
+      lichtOp(nt.id);
+      D.wijzig(g => g.todos.push(nt));
       if (hw) toast("Herhalende to-do toegevoegd", hoofdletter(T.herhaalTekst(hw)) + ", eerste keer " + datumTekst(W.vanIso(dl), { weekday: "long", day: "numeric", month: "long" }));
       deadline.value = ""; herh.zet(null);
     }
@@ -2329,7 +2381,7 @@ function todoInvoer() {
   veld.addEventListener("keydown", e => { if (e.key === "Enter") voegToe(); });
   toonSoort();
   return h("div", { class: "kaart todo-invoer" },
-    h("div", { class: "filter", role: "group", "aria-label": "Wat voeg je toe?" }, knopTodo, knopHer),
+    groep,
     h("div", { class: "snel-rij" }, veld, h("button", { class: "knop klein", onclick: voegToe }, "Toevoegen")),
     opties);
 }
@@ -3274,7 +3326,11 @@ function huiswerkRooster() {
   vak.addEventListener("scroll", () => { hw.scroll = vak.scrollLeft; });
   requestAnimationFrame(() => {
     vak.scrollLeft = hw.scroll == null ? vak.scrollWidth : hw.scroll;
-    if (hw.focus) { const k = vak.querySelector('[data-sleutel="' + CSS.escape(hw.focus) + '"]'); if (k) k.focus({ preventScroll: true }); hw.focus = null; }
+    if (hw.focus) {
+      const k = vak.querySelector('[data-sleutel="' + CSS.escape(hw.focus) + '"]');
+      if (k) { k.focus({ preventScroll: true }); const bol = k.querySelector(".hw-bol"); if (bol && !geenBeweging()) bol.classList.add("pop"); }
+      hw.focus = null;
+    }
   });
   const weg = huiswerkKolommen(hw.vak, { metWeggevallen: true }).filter(k => k.weggevallen).length;
   return [vak, h("div", { class: "knoppen hw-opties" },
@@ -4140,7 +4196,16 @@ function sluitbaarVenster(inhoud, opties = {}) {
   const achtergrond = h("div", { class: "venster" + (opties.klein ? " klein" : "") + (opties.lezen ? " lezen" : "") }, h("div", { class: "venster-inhoud" }, inhoud));
   document.body.appendChild(achtergrond);
   document.body.classList.add("geen-scroll");
-  const sluit = () => { achtergrond.remove(); if (!document.querySelector(".venster")) document.body.classList.remove("geen-scroll"); };
+  // sluiten: de klasse "venster" gaat er meteen af (zo telt hij niet meer mee als open venster), daarna vervaagt hij kort
+  const sluit = () => {
+    if (!achtergrond.isConnected || achtergrond.classList.contains("venster-weg")) return;
+    if (geenBeweging()) achtergrond.remove();
+    else {
+      achtergrond.className = achtergrond.className.replace(/\bvenster\b/, "venster-weg");
+      setTimeout(() => achtergrond.remove(), 160);
+    }
+    if (!document.querySelector(".venster")) document.body.classList.remove("geen-scroll");
+  };
   achtergrond.terug = sluit; // terugknop van de gsm (zie terugknop hieronder); vensters met eigen sluiten zetten hun eigen
   return { sluit, element: achtergrond };
 }
@@ -4632,7 +4697,12 @@ function openBewerker(rij, herstel = null) {
     try {
       await G.schrijfLes(rij.week.bestand, rij.plaats, rij.bron.tekst, v, cellen);
       vergeetWeek(rij.week.bestand.id);
-      venster.sluit(); document.removeEventListener("keydown", opEscape);
+      // eerst even "✓ Opgeslagen" tonen, dan pas zacht sluiten
+      document.removeEventListener("keydown", opEscape);
+      annuleerKnop.disabled = true;
+      opslaanKnop.classList.add("gelukt"); opslaanKnop.textContent = "✓ Opgeslagen";
+      await new Promise(r => setTimeout(r, geenBeweging() ? 300 : 650));
+      venster.sluit();
       toon();
     } catch (e) {
       opslaanKnop.disabled = false; opslaanKnop.textContent = "Opslaan in Google Docs";
@@ -5331,6 +5401,7 @@ async function toon() {
   sluitMeer();
   E.zetZGrenzen(staat.inst.zGrenzen);
   app.replaceChildren(kopbalk(), inhoud, onderbalk());
+  if (nieuwScherm) schuifIn(inhoud, 0, 6, 170);
   terugBijwerken();
   try {
     if (staat.weergave === "instellingen") return toonInstellingen(inhoud);

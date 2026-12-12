@@ -328,16 +328,16 @@ details.rij > .kaart { margin: 0 8px 8px; }
 
 /* ---------- Vensters (bewerken, Drive zoeken) ---------- */
 body.geen-scroll { overflow: hidden; }
-.venster {
+:is(.venster, .venster-weg) {
   position: fixed; inset: 0; z-index: 50; background: rgba(26, 19, 16, .55);
   display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 24px 12px;
 }
-.venster.klein { z-index: 60; padding-top: 12vh; }
+:is(.venster, .venster-weg).klein { z-index: 60; padding-top: 12vh; }
 .venster-inhoud {
   background: var(--achtergrond); color: var(--tekst); border-radius: var(--r-groot); width: 100%; max-width: 1150px;
   padding: 20px 22px; box-shadow: 0 20px 50px rgba(0, 0, 0, .35);
 }
-.venster.klein .venster-inhoud { max-width: 560px; background: var(--oppervlak); }
+:is(.venster, .venster-weg).klein .venster-inhoud { max-width: 560px; background: var(--oppervlak); }
 .venster-kop { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: max-content; margin-bottom: 10px; }
 .venster-kop h2 { margin: 0; font-weight: 800; }
 .venster-kop .knop { margin-top: 0; }
@@ -346,7 +346,7 @@ body.geen-scroll { overflow: hidden; }
 .bewerker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
 @media (max-width: 900px) {
   .bewerker { grid-template-columns: 1fr; }
-  .venster { padding: 0; }
+  :is(.venster, .venster-weg) { padding: 0; }
   .venster-inhoud { border-radius: 0; min-height: 100%; }
 }
 .bewerker .voorbeeld .lesinhoud { grid-template-columns: 1fr; }
@@ -639,8 +639,8 @@ button.rij.compact.bezig .titel { font-weight: 700; }
   main.weergave-week button.rij.compact.blok.bewaking { padding: 4px 8px; }
   main.weergave-week button.rij.compact.dag-tegel, main.weergave-week button.rij.compact.landing-rij { display: flex; align-items: center; gap: 8px; }
 }
-.venster.lezen .venster-inhoud { max-width: 900px; }
-.venster.lezen .kaart { margin: 0; }
+:is(.venster, .venster-weg).lezen .venster-inhoud { max-width: 900px; }
+:is(.venster, .venster-weg).lezen .kaart { margin: 0; }
 
 /* ---------- Notities voor de volgende les ---------- */
 .notitie {
@@ -1435,3 +1435,36 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
   #afdruk .pdf-woord { margin-top: 6pt; }
   #afdruk .pdf-voet { font-size: 8.5pt; color: #444; margin: 4pt 0 0; }
 }
+
+/* ---------- Kleine animaties (dec. 2026, keuze Joppe): kort en zacht; bij "minder beweging" niets ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* vensters: zacht tevoorschijn, iets sneller weg */
+  .venster { animation: vensterIn .18s ease-out; }
+  .venster > .venster-inhoud { animation: inhoudIn .22s cubic-bezier(.2, .8, .2, 1); }
+  .venster-weg { animation: vensterUit .15s ease-in forwards; pointer-events: none; }
+  .venster-weg > .venster-inhoud { animation: inhoudUit .15s ease-in forwards; }
+  /* nieuwe to-do of herinnering, of net ingepland: schuift in en licht even op */
+  .licht-op { animation: lichtOp 1.1s cubic-bezier(.2, .8, .2, 1); border-radius: 8px; }
+  /* huiswerkvakje: klein popje bij aantikken */
+  .hw-bol.pop { animation: hwPop .32s cubic-bezier(.3, 1.6, .5, 1); }
+  .knop.gelukt { animation: gelukt .35s cubic-bezier(.3, 1.6, .5, 1); }
+  .schuif-filter.klaar .filter-schuif { transition: transform .24s cubic-bezier(.2, .8, .2, 1), width .24s cubic-bezier(.2, .8, .2, 1); }
+  .schuif-filter.klaar .filterknop { transition: color .2s; }
+}
+@media (prefers-reduced-motion: reduce) { .licht-op { animation: lichtOpStil 1.1s ease-out; border-radius: 8px; } }
+@keyframes vensterIn { from { background-color: transparent; } }
+@keyframes inhoudIn { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+@keyframes vensterUit { to { background-color: transparent; } }
+@keyframes inhoudUit { to { opacity: 0; transform: translateY(6px) scale(.985); } }
+@keyframes lichtOp { 0% { opacity: 0; transform: translateY(-6px); background-color: var(--accent-zacht); } 30% { opacity: 1; transform: none; background-color: var(--accent-zacht); } 100% { background-color: transparent; } }
+@keyframes lichtOpStil { 0%, 30% { background-color: var(--accent-zacht); } 100% { background-color: transparent; } }
+@keyframes hwPop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes gelukt { 0% { transform: scale(.94); } 60% { transform: scale(1.05); } 100% { transform: scale(1); } }
+.knop.gelukt { background: var(--groen); border-color: var(--groen); color: #fff; }
+/* To-do / Herinnering: het donkere bolletje glijdt mee (de knoppen zelf worden dan doorzichtig) */
+.schuif-filter { position: relative; }
+.filter-schuif { position: absolute; top: 0; left: 0; z-index: 1; border-radius: 999px; background: var(--accent); pointer-events: none; opacity: 0; }
+.schuif-filter.klaar .filter-schuif { opacity: 1; }
+.schuif-filter .filterknop > * { position: relative; z-index: 2; }
+.schuif-filter.klaar .filterknop.actief { background: var(--oppervlak); border-color: var(--lijn); }
+.knop.gelukt:disabled { opacity: 1; cursor: default; }

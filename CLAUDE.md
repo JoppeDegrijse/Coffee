@@ -168,6 +168,11 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 - **Kleine animaties (dec. 2026, keuze Joppe):** kort (± 0,2 s) en zacht (`schuifIn`, `ZACHT`, `geenBeweging()` in `js/app.js`;
   CSS onderaan `css/app.css`). Vensters zoomen zacht in en vervagen bij sluiten (`sluitbaarVenster`: klasse wordt `venster-weg`,
   zodat hij niet meer meetelt als open venster; CSS-regels voor vensters gelden voor `:is(.venster, .venster-weg)`).
+  **Niet verspringen (dec. 2026):** een open venster haalt de scrollbalk weg (`body.geen-scroll`); `sluitbaarVenster` onthoudt
+  eerst de breedte ervan in `--sb` en de body krijgt evenveel opvulling rechts (meldknop en gecentreerde balken schuiven mee
+  terug), anders sprong de pagina bij openen/sluiten een beetje opzij. Vensters hebben `scrollbar-gutter: stable`, zodat een
+  korte en een lange les (← →) op dezelfde plaats staan. Geen `scrollbar-gutter` op `html` gebruiken: dan blijft rechts een
+  onverduisterde strook naast het venster.
   Ander tabblad = nieuw scherm verschijnt zacht; Week ← → en "Naar deze week" schuiven de week in vanuit die richting
   (`staat.weekRichting`); leesvenster ← → idem. To-do / Herinnering: schuivend bolletje (`.filter-schuif`). Ander tabblad in de zijbalk (pc), de balk bovenaan (tablet) of het menu onderaan (gsm): de donkere markering schuift
   van het vorige naar het nieuwe tabblad en de kleur vloeit mee (`plekActieveTab`/`glijTab` in `toon()`, klasse `tab-glijdt`, 0,26 s; CSS onderaan `css/regenboog.css`).

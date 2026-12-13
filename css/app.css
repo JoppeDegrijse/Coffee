@@ -325,10 +325,15 @@ details.rij > .kaart { margin: 0 8px 8px; }
 }
 
 /* ---------- Vensters (bewerken, Drive zoeken) ---------- */
-body.geen-scroll { overflow: hidden; }
+/* venster open: de scrollbalk verdwijnt. --sb (breedte van de scrollbalk, gezet in sluitbaarVenster) houdt de pagina
+   en de vaste knoppen op hun plaats, anders sprong alles even opzij bij openen en terug bij sluiten. Gsm: --sb = 0. */
+body.geen-scroll { overflow: hidden; padding-right: var(--sb, 0px); }
+body.geen-scroll .meld-knop { right: calc(14px + var(--sb, 0px)); }
+body.geen-scroll :is(.toast, .verbindbalk, .updatebalk, .kladbalk) { margin-left: calc(var(--sb, 0px) / -2); }
 :is(.venster, .venster-weg) {
   position: fixed; inset: 0; z-index: 50; background: rgba(26, 19, 16, .55);
   display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 24px 12px;
+  scrollbar-gutter: stable; /* korte en lange les (pijltjes ← →) staan op dezelfde plaats */
 }
 :is(.venster, .venster-weg).klein { z-index: 60; padding-top: 12vh; }
 .venster-inhoud {

@@ -4452,6 +4452,11 @@ function voegInBijCursor(el, tekst, vervangVorig = 0) {
 
 function sluitbaarVenster(inhoud, opties = {}) {
   const achtergrond = h("div", { class: "venster" + (opties.klein ? " klein" : "") + (opties.lezen ? " lezen" : "") }, h("div", { class: "venster-inhoud" }, inhoud));
+  if (!document.body.classList.contains("geen-scroll")) {
+    // breedte van de scrollbalk onthouden vóór hij verdwijnt (zie body.geen-scroll in app.css)
+    const sb = window.innerWidth - document.documentElement.clientWidth;
+    document.documentElement.style.setProperty("--sb", Math.max(0, sb) + "px");
+  }
   document.body.appendChild(achtergrond);
   document.body.classList.add("geen-scroll");
   // sluiten: de klasse "venster" gaat er meteen af (zo telt hij niet meer mee als open venster), daarna vervaagt hij kort

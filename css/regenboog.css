@@ -389,4 +389,4 @@
 @keyframes tabGlijden { from { transform: translate(var(--glij-x, 0), var(--glij-y, 0)); } }
 @keyframes tabKleur { from { color: var(--tekst-zacht); } }
 /* de zijbalk wordt bijgewerkt (niet opnieuw opgebouwd): op dat moment geen vervagende achtergronden */
-.balk.geen-overgang .tab, .balk.geen-overgang .tab * { transition: none !important; }
+.balk.geen-overgang .tab { transition: none !important; }

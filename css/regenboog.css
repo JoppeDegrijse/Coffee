@@ -375,3 +375,16 @@
 }
 /* kaart "Deadline nadert" in Nu: het wekkertje in de titel in dezelfde kleur */
 :root[data-stijl="regenboog"] .kaart.deadlines h4 .ic { color: var(--deadline-acc); }
+
+/* Ander tabblad (dec. 2026, vraag Joppe): de donkere markering schuift van het vorige naar het nieuwe tabblad,
+   en de kleur van icoon en naam vloeit mee. Zijbalk op pc, balk bovenaan op tablet, menu onderaan op gsm.
+   glijTab() in js/app.js zet --glij-x/--glij-y (waar de markering vandaan komt). Bij "minder beweging": niets. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-stijl="regenboog"] :is(.tab, .onder-tab).actief.tab-glijdt { position: relative; isolation: isolate; background: transparent; animation: tabKleur .26s cubic-bezier(.2, .8, .2, 1); }
+  :root[data-stijl="regenboog"] :is(.tab, .onder-tab).tab-glijdt::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--tekst);
+    animation: tabGlijden .26s cubic-bezier(.2, .8, .2, 1);
+  }
+}
+@keyframes tabGlijden { from { transform: translate(var(--glij-x, 0), var(--glij-y, 0)); } }
+@keyframes tabKleur { from { color: var(--tekst-zacht); } }

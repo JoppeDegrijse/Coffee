@@ -5585,6 +5585,25 @@ function kopbalk() {
   );
 }
 
+// Ander tabblad: de donkere markering schuift van het vorige naar het nieuwe tabblad (zijbalk op pc, menu onderaan op gsm).
+// De balk wordt telkens opnieuw opgebouwd; daarom onthouden we vooraf waar de markering stond.
+function plekActieveTab() {
+  const el = [...document.querySelectorAll(".balk nav .tab.actief, .onderbalk .onder-tab.actief")].find(e => e.offsetWidth);
+  return el ? el.getBoundingClientRect() : null;
+}
+function glijTab(van) {
+  if (!van || geenBeweging()) return;
+  const el = [...document.querySelectorAll(".balk nav .tab.actief, .onderbalk .onder-tab.actief")].find(e => e.offsetWidth);
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  const dx = van.left - r.left, dy = van.top - r.top;
+  if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+  el.style.setProperty("--glij-x", dx + "px");
+  el.style.setProperty("--glij-y", dy + "px");
+  el.classList.add("tab-glijdt");
+  setTimeout(() => el.classList.remove("tab-glijdt"), 400);
+}
+
 // Gsm: menu onderaan met Nu, Week, To-do en Meer (de rest)
 const MEER = [["huiswerk", "klembord", "Huiswerk"], ["stempels", "snoep", "Stempelkaart"], ["evaluatie", "grafiek", "Evaluatie"], ["doelen", "doel", "Doelen"], ["gwp", "mappen", "GWP"], ["instellingen", "tandwiel", "Instellingen"]];
 function onderbalk() {
@@ -5664,8 +5683,9 @@ async function toon() {
   const inhoud = h("main", { class: "weergave-" + staat.weergave });
   sluitMeer();
   E.zetZGrenzen(staat.inst.zGrenzen);
+  const vanTab = nieuwScherm ? plekActieveTab() : null;
   app.replaceChildren(kopbalk(), inhoud, onderbalk());
-  if (nieuwScherm) schuifIn(inhoud, 0, 6, 170);
+  if (nieuwScherm) { schuifIn(inhoud, 0, 6, 170); glijTab(vanTab); }
   terugBijwerken();
   try {
     if (staat.weergave === "instellingen") return toonInstellingen(inhoud);

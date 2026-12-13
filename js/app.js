@@ -5335,10 +5335,35 @@ function glijTab(van) {
   const r = el.getBoundingClientRect();
   const dx = van.left - r.left, dy = van.top - r.top;
   if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+  el.classList.remove("tab-glijdt");
+  el.offsetWidth; // zodat de animatie opnieuw start als je snel heen en weer klikt
   el.style.setProperty("--glij-x", dx + "px");
   el.style.setProperty("--glij-y", dy + "px");
   el.classList.add("tab-glijdt");
-  setTimeout(() => el.classList.remove("tab-glijdt"), 400);
+  clearTimeout(el._glijKlaar);
+  el._glijKlaar = setTimeout(() => {
+    // zonder overgang terug naar de gewone achtergrond (anders vervaagde die even: het icoon flikkerde)
+    el.style.transition = "none";
+    el.classList.remove("tab-glijdt");
+    el.offsetWidth;
+    el.style.transition = "";
+  }, 300);
+}
+// Twee balken hebben dezelfde opbouw (zelfde elementen in dezelfde volgorde)?
+function zelfdeVorm(a, b) {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || a.childNodes.length !== b.childNodes.length) return false;
+  for (let i = 0; i < a.childNodes.length; i++) if (!zelfdeVorm(a.childNodes[i], b.childNodes[i])) return false;
+  return true;
+}
+// Zet de attributen en teksten van b op a (de knoppen doen hetzelfde, dus hun klik-functies mogen blijven)
+function zetGelijk(a, b) {
+  if (a.nodeType === Node.TEXT_NODE) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  if (a.nodeType !== Node.ELEMENT_NODE) return;
+  const glijdt = a.classList.contains("tab-glijdt");
+  for (const at of [...a.attributes]) if (!b.hasAttribute(at.name) && at.name !== "style") a.removeAttribute(at.name);
+  for (const at of [...b.attributes]) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+  if (glijdt && a.classList.contains("actief")) a.classList.add("tab-glijdt");
+  for (let i = 0; i < a.childNodes.length; i++) zetGelijk(a.childNodes[i], b.childNodes[i]);
 }
 
 // Gsm: menu onderaan met Nu, Week, To-do en Meer (de rest)
@@ -5421,8 +5446,16 @@ async function toon() {
   sluitMeer();
   E.zetZGrenzen(staat.inst.zGrenzen);
   const vanTab = nieuwScherm ? plekActieveTab() : null;
-  app.replaceChildren(kopbalk(), inhoud, onderbalk());
+  // De zijbalk blijft hetzelfde element (enkel bijgewerkt): opnieuw opbouwen deed de lade onder de muis even dicht- en weer opengaan.
+  const oudeBalk = app.querySelector(":scope > .balk"), nieuweBalk = kopbalk();
+  if (oudeBalk && zelfdeVorm(oudeBalk, nieuweBalk)) {
+    zetGelijk(oudeBalk, nieuweBalk);
+    oudeBalk.classList.add("geen-overgang");
+    [...app.childNodes].forEach(n => { if (n !== oudeBalk) n.remove(); });
+    app.append(inhoud, onderbalk());
+  } else app.replaceChildren(nieuweBalk, inhoud, onderbalk());
   if (nieuwScherm) { schuifIn(inhoud, 0, 6, 170); glijTab(vanTab); }
+  if (oudeBalk) { oudeBalk.offsetWidth; oudeBalk.classList.remove("geen-overgang"); }
   terugBijwerken();
   try {
     if (staat.weergave === "instellingen") return toonInstellingen(inhoud);

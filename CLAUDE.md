@@ -169,7 +169,8 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   CSS onderaan `css/app.css`). Vensters zoomen zacht in en vervagen bij sluiten (`sluitbaarVenster`: klasse wordt `venster-weg`,
   zodat hij niet meer meetelt als open venster; CSS-regels voor vensters gelden voor `:is(.venster, .venster-weg)`).
   Ander tabblad = nieuw scherm verschijnt zacht; Week ← → en "Naar deze week" schuiven de week in vanuit die richting
-  (`staat.weekRichting`); leesvenster ← → idem. To-do / Herinnering: schuivend bolletje (`.filter-schuif`). Nieuwe to-do,
+  (`staat.weekRichting`); leesvenster ← → idem. To-do / Herinnering: schuivend bolletje (`.filter-schuif`). Ander tabblad in de zijbalk (pc), de balk bovenaan (tablet) of het menu onderaan (gsm): de donkere markering schuift
+  van het vorige naar het nieuwe tabblad en de kleur vloeit mee (`plekActieveTab`/`glijTab` in `toon()`, klasse `tab-glijdt`, 0,26 s; CSS onderaan `css/regenboog.css`). Nieuwe to-do,
   nieuwe herinnering en net ingeplande to-do lichten even op (`lichtOp(id)` vóór `D.wijzig`, klasse `licht-op`; inplannen scrolt
   ernaartoe als hij buiten beeld valt). Huiswerkvakje: popje. Les opslaan: knop wordt groen "✓ Opgeslagen", daarna sluit het
   venster (geen draaiend bolletje, keuze Joppe).

@@ -174,7 +174,7 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   zodat hij niet meer meetelt als open venster; CSS-regels voor vensters gelden voor `:is(.venster, .venster-weg)`).
   **Niet verspringen (dec. 2026):** een open venster haalt de scrollbalk weg (`body.geen-scroll`); `sluitbaarVenster` onthoudt
   eerst de breedte ervan in `--sb` en de body krijgt evenveel opvulling rechts (meldknop en gecentreerde balken schuiven mee
-  terug), anders sprong de pagina bij openen/sluiten een beetje opzij. Vensters hebben `scrollbar-gutter: stable`, zodat een
+  terug), anders sprong de pagina bij openen/sluiten een beetje opzij. `geen-scroll` gaat er pas af als het vervagende venster weg is (anders schoof het tijdens het sluiten naar links). Vensters hebben `scrollbar-gutter: stable`, zodat een
   korte en een lange les (← →) op dezelfde plaats staan. Geen `scrollbar-gutter` op `html` gebruiken: dan blijft rechts een
   onverduisterde strook naast het venster.
   Ander tabblad = nieuw scherm verschijnt zacht; Week ← → en "Naar deze week" schuiven de week in vanuit die richting

@@ -4462,12 +4462,17 @@ function sluitbaarVenster(inhoud, opties = {}) {
   // sluiten: de klasse "venster" gaat er meteen af (zo telt hij niet meer mee als open venster), daarna vervaagt hij kort
   const sluit = () => {
     if (!achtergrond.isConnected || achtergrond.classList.contains("venster-weg")) return;
-    if (geenBeweging()) achtergrond.remove();
+    // de scrollbalk pas terugzetten als het venster helemaal weg is: anders wordt het vervagende venster smaller
+    // en schuift zijn inhoud tijdens het sluiten nog een halve scrollbalk naar links
+    const klaar = () => {
+      achtergrond.remove();
+      if (!document.querySelector(".venster, .venster-weg")) document.body.classList.remove("geen-scroll");
+    };
+    if (geenBeweging()) klaar();
     else {
       achtergrond.className = achtergrond.className.replace(/\bvenster\b/, "venster-weg");
-      setTimeout(() => achtergrond.remove(), 160);
+      setTimeout(klaar, 160);
     }
-    if (!document.querySelector(".venster")) document.body.classList.remove("geen-scroll");
   };
   achtergrond.terug = sluit; // terugknop van de gsm (zie terugknop hieronder); vensters met eigen sluiten zetten hun eigen
   return { sluit, element: achtergrond };

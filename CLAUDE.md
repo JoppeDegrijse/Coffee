@@ -266,8 +266,10 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   Stempelwereld (de gewone kaart) → Jungle → Woestijn → Onderwater → Paddenstoelenbos → IJswereld → Lava → Ruimte → Gouden Rijk
   (daarna blijft hij daar). `S.WERELDEN`, `S.wereldIndex(kaartNr)`, `S.volgendeWereld(stand)` in `js/stempels.js`; de wereld volgt uit
   het kaartnummer (startwaarde telt mee), niets extra bewaard. **Enkel op de grote kaart van het kind zelf**, niet in het overzicht
-  (zwakkere kinderen niet ontmoedigen). **Altijd de lichte tekening, ook in Espresso.** Tekeningen: Claude Imagine (z-image, twee per vel),
-  `tools/werelden/werelden_maken.py` knipt ze naar `icons/werelden/*.webp` (600×696). Vakjes wit met rand in de wereldkleur
+  (zwakkere kinderen niet ontmoedigen). **Altijd de lichte tekening, ook in Espresso.** Tekeningen (Joppe vond de eerste Claude Imagine-versie
+  te laag van kwaliteit): via de Hugging Face-koppeling, Qwen-Image (Apache 2.0; ruimte: FLUX.1-schnell), bronnen in `tools/werelden/bron/`,
+  `tools/werelden/werelden_maken.py` snijdt ze naar `icons/werelden/*.webp` (900×1044). Gouden Rijk nog de oude versie (`werelden_vellen.py`):
+  gratis ZeroGPU-quotum van Hugging Face was op (± 2 min. per dag). Vakjes wit met rand in de wereldkleur
   (`WERELD_STIJL` in `js/app.js`, CSS-variabelen `--w-ring/-donker/-stempel`), snoepvakjes in de donkere wereldkleur.
   Hoe verder, hoe spectaculairder: vanaf Onderwater bewegende details (`WERELD_EFFECT`: bubbels, vuurvliegjes, sneeuw, vonken, sterren,
   glitter; verborgen bij "minder beweging"). Extra's: **feest bij een nieuwe wereld** (`wereldFeest`: poort sluit en gaat open, banner,

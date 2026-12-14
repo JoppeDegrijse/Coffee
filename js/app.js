@@ -3738,7 +3738,7 @@ const WERELD_STIJL = {
   goud: { ring: "#e0a915", donker: "#c98d0c", stempel: "#b3261e", stralen: ["#ffd23f", "#ff7aa8", "#5fb0e6"] },
 };
 // Hoeveel bewegende details: hoe verder, hoe meer
-const WERELD_EFFECT = { bubbels: 10, vuurvliegjes: 12, sneeuw: 18, vonken: 16, sterren: 18, glitter: 22 };
+const WERELD_EFFECT = { blaadjes: 16, zand: 24, bubbels: 24, vuurvliegjes: 28, sneeuw: 40, vonken: 40, sterren: 36, glitter: 44 };
 // Accessoire van de pion per wereld (eigen tekeningen)
 const ACCESSOIRES = {
   jungle: '<svg viewBox="0 0 100 60"><ellipse cx="50" cy="48" rx="48" ry="9" fill="#c9a86a" stroke="#6e5226" stroke-width="3"/><path d="M22 47Q24 12 50 10Q76 12 78 47Z" fill="#dcbf82" stroke="#6e5226" stroke-width="3"/><path d="M23 37Q50 43 77 37L78 45Q50 51 22 45Z" fill="#4f7a2f"/></svg>',
@@ -3777,7 +3777,7 @@ function maakBord(kaart, positie, wereld = 0) {
   const stralen = [];
   const vakjes = SK_LAYOUT.map(p => {
     const v = h("div", { class: "sk-vakje" + (p.donker ? " donker" : "") + (p.einde ? " einde" : ""),
-      style: "left:" + plek(p).left + ";top:" + plek(p).top + ";--draai:" + (((p.vakje * 47) % 50) - 25) + "deg" },
+      style: "left:" + plek(p).left + ";top:" + plek(p).top + ";--draai:" + (((p.vakje * 47) % 50) - 25) + "deg;--n:" + p.vakje },
       p.einde ? Array.from({ length: 24 }, (_, i) => { const s = h("i", { class: "sk-straal", style: "--hoek:" + (i * 15) + "deg" }); stralen.push(s); return s; }) : null,
       h("span", { class: "sk-stempel" }, p.einde ? "🎁" : p.donker ? "🍬" : "★"));
     el.appendChild(v);

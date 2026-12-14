@@ -1209,7 +1209,11 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 .sk-route-beeld.w-goud { background-position: 100% 90%; }
 .sk-route-stop.nu { width: 48px; height: 48px; }
 .sk-route-stop.nu .sk-route-beeld { box-shadow: 0 0 0 3px var(--achtergrond, #fff), 0 0 0 6px var(--w-ring); font-size: 1.4rem; }
-.sk-route-stop.volgende .sk-route-beeld::before { content: ""; position: absolute; inset: 0; background: inherit; filter: blur(2.5px) saturate(.6); transform: scale(1.25); }
+/* volgende wereld: donker en grijzig (als een vergrendeld level) met een wit slotje erop, gestippelde ring */
+.sk-route-stop.volgende { outline: 2px dashed color-mix(in srgb, var(--tekst-zacht, #6b7280) 70%, transparent); outline-offset: 3px; }
+.sk-route-stop.volgende .sk-route-beeld { filter: grayscale(.6) brightness(.5); }
+.sk-route-stop.volgende .sk-route-teken { background: none; color: #fff; width: auto; height: auto; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
+.sk-route-stop.volgende .sk-route-teken .ic { width: 18px; height: 18px; margin: 0; vertical-align: 0; display: block; }
 .sk-route-stop.later .sk-route-beeld { background-color: var(--oppervlak, #f4f5f7); box-shadow: 0 0 0 2px var(--achtergrond, #fff), inset 0 0 0 2px color-mix(in srgb, var(--tekst-zacht, #6b7280) 35%, transparent); }
 .sk-route-teken { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(255, 255, 255, .92);
   color: #262a33; font-weight: 800; font-size: .85rem; }

@@ -3619,6 +3619,7 @@ function toonStempels(doel) {
     h("div", { class: "nu-kop" }, h("h2", {}, "Stempelkaart"),
       h("div", { class: "knoppen" },
         h("button", { class: "knop secundair", onclick: openWieDoetMee }, ic("leerlingen"), "Wie doet mee?"),
+        h("button", { class: "knop secundair", onclick: () => openGrabbelen(), title: "Wie haalde deze week een volle kaart?" }, ic("cadeau"), "Wie mag grabbelen?"),
         h("button", { class: "knop", title: "Overloopt alle kaarten, telkens in een andere volgorde",
           onclick: () => { const ll = S.schud(skLeerlingen()); if (ll.length) { sk.netGegeven = null; sk.ronde = ll.map(l => l.id); skGaNaar("kaart", ll[0].id); } } }, "▶ Ronde na de les"))),
     skGroepKnoppen(),
@@ -3843,6 +3844,36 @@ function openPionKiezer(l) {
       h("button", { class: "knop", onclick: () => { D.wijzig(g => S.zetKaart(g, l.id, { pion, kleur })); venster.sluit(); toon(); } }, "Bewaren"))
   ], { klein: true });
   toonVoorbeeld();
+}
+
+// Op vrijdag: wie haalde deze week (maandag–zondag) een volle kaart en mag dus grabbelen? Met ‹ › naar een andere week.
+function openGrabbelen(maandag = W.maandagVan(nu())) {
+  const g = D.data();
+  const zondag = W.plusDagen(maandag, 6);
+  const van = W.isoDatum(maandag), tot = W.isoDatum(zondag);
+  const dezeWeek = van === W.isoDatum(W.maandagVan(nu()));
+  const ll = E.leerlingen(g).filter(l => S.doetMee(g, l))
+    .map(l => ({ l, kaarten: S.volleKaartenTussen(g, l.id, van, tot) })).filter(x => x.kaarten.length);
+  const kort = { weekday: "short", day: "numeric", month: "short" };
+  const naarWeek = (n) => () => { venster.sluit(); openGrabbelen(W.plusDagen(maandag, 7 * n)); };
+  const venster = sluitbaarVenster([
+    h("h2", {}, ic("cadeau"), " Wie mag grabbelen?"),
+    h("div", { class: "sk-grabbel-week" },
+      h("button", { class: "knop klein secundair", onclick: naarWeek(-1), "aria-label": "Vorige week" }, "‹"),
+      h("span", {}, h("strong", {}, dezeWeek ? "Deze week" : "Week van " + datumTekst(maandag, { day: "numeric", month: "long" })),
+        h("span", { class: "klein" }, " " + datumTekst(maandag, { day: "numeric", month: "short" }) + " – " + datumTekst(zondag, { day: "numeric", month: "short" }))),
+      h("button", { class: "knop klein secundair", onclick: naarWeek(1), disabled: dezeWeek || null, "aria-label": "Volgende week" }, "›")),
+    ll.length
+      ? h("ul", { class: "sk-grabbel" }, ll.map(({ l, kaarten }) => h("li", {},
+          pionBol(S.kaartVan(g, l.id), "mini"),
+          h("span", { class: "sk-grabbel-naam" }, h("strong", {}, l.naam),
+            h("span", { class: "klein" }, kaarten.map(k => "kaart " + k.kaart + " vol op " + datumTekst(W.vanIso(k.datum), kort)).join(" · "))),
+          h("span", { class: "sk-grabbel-aantal", "aria-label": kaarten.length + (kaarten.length === 1 ? " keer grabbelen" : " keer grabbelen") },
+            ic("cadeau"), kaarten.length > 1 ? "× " + kaarten.length : null))))
+      : h("p", { class: "sk-grabbel-leeg" }, (dezeWeek ? "Deze week" : "Die week") + " heeft nog niemand een volle kaart gehaald."),
+    h("p", { class: "klein" }, "Telt alle leerlingen met een stempelkaart, ook wie niet in de getoonde groep zit. Startwaarden van de papieren kaart tellen niet als volle kaart."),
+    h("div", { class: "knoppen" }, h("button", { class: "knop", onclick: () => venster.sluit() }, "Klaar"))
+  ], { klein: true });
 }
 
 function openWieDoetMee() {

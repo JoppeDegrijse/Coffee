@@ -4122,10 +4122,10 @@ function openGrabbelen(maandag = W.maandagVan(nu())) {
   const venster = sluitbaarVenster([
     h("h2", {}, ic("cadeau"), " Wie mag grabbelen?"),
     h("div", { class: "sk-grabbel-week" },
-      h("button", { class: "knop klein secundair", onclick: naarWeek(-1), "aria-label": "Vorige week" }, "‹"),
+      h("button", { class: "knop secundair pijl", onclick: naarWeek(-1), "aria-label": "Vorige week", title: "Vorige week" }, h("span", { class: "grabbel-pijl links" })),
       h("span", {}, h("strong", {}, dezeWeek ? "Deze week" : "Week van " + datumTekst(maandag, { day: "numeric", month: "long" })),
-        h("span", { class: "klein" }, " " + datumTekst(maandag, { day: "numeric", month: "short" }) + " – " + datumTekst(zondag, { day: "numeric", month: "short" }))),
-      h("button", { class: "knop klein secundair", onclick: naarWeek(1), disabled: dezeWeek || null, "aria-label": "Volgende week" }, "›")),
+        h("span", { class: "klein" }, datumTekst(maandag, { day: "numeric", month: "short" }) + " – " + datumTekst(zondag, { day: "numeric", month: "short" }))),
+      h("button", { class: "knop secundair pijl" + (dezeWeek ? " verborgen" : ""), onclick: naarWeek(1), disabled: dezeWeek || null, "aria-label": "Volgende week", title: "Volgende week" }, h("span", { class: "grabbel-pijl" }))),
     ll.length
       ? h("ul", { class: "sk-grabbel" }, ll.map(({ l, kaarten }) => h("li", {},
           pionBol(S.kaartVan(g, l.id), "mini"),

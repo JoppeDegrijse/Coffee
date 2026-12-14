@@ -3763,6 +3763,11 @@ function zetWereld(bord, index) {
   bord.effect.replaceChildren(...Array.from({ length: n }, (_, i) => h("i", { style:
     "--x:" + ((i * 61 + 7) % 100) + "%;--y:" + ((i * 37 + 11) % 100) + "%;--d:-" + ((i * 0.83) % 7).toFixed(2) + "s;--t:" + (5 + (i * 1.7) % 5).toFixed(1) + "s;--s:" + (0.7 + (i % 4) * 0.25) })));
   bord.acc.innerHTML = ACCESSOIRES[w.id] || "";
+  // vallende sterren in de Ruimte (kop + staart, telkens op een andere plek)
+  if (w.effect === "sterren") bord.effect.append(...[[80, 4, 0, 4], [60, 20, 1.4, 4.6], [100, 34, 2.7, 4.2], [72, 50, 2, 5.2], [95, 64, 3.4, 4.8]].map(([x, y, d, t]) =>
+    h("b", { class: "sk-vallend", style: "--x:" + x + "%;--y:" + y + "%;--d:" + d + "s;--t:" + t + "s" })));
+  // het teken in de gestempelde vakjes past bij de wereld (ster, blaadje, visje, ijskristal …); snoep en doos blijven
+  bord.vakjes.forEach((v, i) => { if (!SK_LAYOUT[i].donker && !SK_LAYOUT[i].einde) v.lastChild.textContent = w.stempel || "★"; });
   bord.acc.className = "sk-acc" + (w.id === "ruimte" ? " helm" : "");
   bord.el.setAttribute("aria-label", "Stempelkaart" + (index ? " in " + w.naam : "") + ": " + bord.positie + " van " + S.VAKJES + " vakjes gestempeld");
 }

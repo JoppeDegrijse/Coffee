@@ -288,7 +288,9 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   **Bewegende details in elke wereld** (dec. 2026, Joppe: "dynamischer, de lava zie ik amper"; `WERELD_EFFECT`, hoe verder hoe meer: blaadjes,
   waaiend zand, bellen, vuurvliegjes, sneeuw + noorderlicht, grote vonken + gloed, sterren + vallende ster, glitter + glans). De laag ligt
   boven de vakjes, onder de pion. **Vakjes per wereld een andere vorm** (CSS `.w-<wereld> .sk-vakje`): blaadje, zandstenen tegel, dobberende
-  luchtbel, gloeien, ijskristal (45° gedraaid), gloeiende rand, planeetringetje, gouden munt. Alles stil bij "minder beweging". Extra's: **feest bij een nieuwe wereld** (`wereldFeest`: poort sluit en gaat open, banner,
+  luchtbel, gloeien, ijskristal (45° gedraaid), gloeiende rand, zacht sterrenlicht (geen ellips/ringetje: Joppe vond dat vreemd), gouden munt.
+  **Teken in een gestempeld vakje per wereld** (`stempel` in `S.WERELDEN`): ★ 🍃 🌵 🐟 🍄 ❄️ 🔥 🪐 💎; snoep- en doosvakjes blijven 🍬/🎁.
+  Ruimte: duidelijke vallende sterren (`.sk-vallend`, kop + gouden staart, 5 stuks in `zetWereld`). Alles stil bij "minder beweging". Extra's: **feest bij een nieuwe wereld** (`wereldFeest`: poort sluit en gaat open, banner,
   confetti met wereld-emoji; bij minder beweging enkel de banner), **voorproefje** naast de kaart (`wereldKaartje`: huidige wereld +
   vervaagd plaatje met slotje "Nog 2 volle kaarten tot de Woestijn"), **accessoire op de pion** per wereld (eigen svg's in `ACCESSOIRES`:
   safarihoed, strohoed, duikbril, paddenstoelhoed, muts, helm, ruimtehelm, kroon) en een **proefkaart** in Instellingen → Uitproberen →

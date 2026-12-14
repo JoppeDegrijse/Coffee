@@ -276,6 +276,9 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   keuze; volle kaart = grabbelen. Bovenaan kies je de groep: Klasgroep (iedereen met een kaart), Taalgroep of
   Wiskundegroep (`inst.skGroep`, per toestel); "Wie doet mee?" bepaalt wie een kaart heeft. De knop
   "Volgende: naam →" staat er altijd (onzichtbaar tot er gestempeld is), zodat niets verspringt.
+  **Wie mag grabbelen? (dec. 2026, vraag Joppe):** knop bovenaan het stempeloverzicht → venster met wie in een week (ma–zo,
+  standaard deze week, ‹ › voor een andere week) een volle kaart haalde, met kaartnummer en dag (`S.volleKaartenTussen`,
+  `openGrabbelen`). Alle leerlingen met een kaart, los van de gekozen groep; startwaarden tellen niet als volle kaart. Niets bewaard.
 - **Stempelkaart: werelden (dec. 2026, keuzes Joppe):** om de **2 volle kaarten** (was 3; Joppe dec. 2026: "per 2 kaarten", `KAARTEN_PER_WERELD`) reist de pion naar een nieuwe wereld:
   Stempelwereld (de gewone kaart) → Jungle → Woestijn → Onderwater → Paddenstoelenbos → IJswereld → Lava → Ruimte → Gouden Rijk
   (daarna blijft hij daar). `S.WERELDEN`, `S.wereldIndex(kaartNr)`, `S.volgendeWereld(stand)` in `js/stempels.js`; de wereld volgt uit

@@ -77,6 +77,20 @@ export function stappen(van, tot) {
   return uit;
 }
 
+// Volle kaarten die een leerling haalde tussen twee datums ("YYYY-MM-DD", beide inbegrepen), bv. om op vrijdag
+// te zien wie mag grabbelen. Per volle kaart: { kaart: kaartnummer, datum } van de stempel die de kaart vol maakte.
+// De startwaarde (papieren kaart) telt mee als vertrekpunt, maar levert zelf geen volle kaarten op.
+export function volleKaartenTussen(g, leerlingId, van, tot) {
+  let t = kaartVan(g, leerlingId).start;
+  const uit = [];
+  for (const x of stempelsVan(g, leerlingId)) {
+    const voor = t; t += Number(x.aantal) || 0;
+    for (let k = Math.floor(voor / VAKJES) + 1; k * VAKJES <= t; k++)
+      if (x.datum >= van && x.datum <= tot) uit.push({ kaart: k, datum: x.datum });
+  }
+  return uit;
+}
+
 // Hoeveel stempels nog tot het volgende snoepje en tot de verrassingsdoos
 export function nogTot(positie) {
   const p = positie >= VAKJES ? 0 : positie;

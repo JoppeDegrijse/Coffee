@@ -111,3 +111,32 @@ export function schud(lijst, rnd = Math.random) {
   for (let i = uit.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [uit[i], uit[j]] = [uit[j], uit[i]]; }
   return uit;
 }
+
+// ---------- Werelden (dec. 2026) ----------
+// Om de 3 volle kaarten reist de pion naar een nieuwe wereld; hoe verder, hoe spectaculairder.
+// De wereld volgt uit het kaartnummer (dus ook uit de startwaarde van de papieren kaart): niets extra te bewaren.
+// Tekeningen: Claude Imagine (z-image), uitgeknipt naar icons/werelden/*.webp. Enkel op de grote kaart van het kind zelf.
+export const KAARTEN_PER_WERELD = 3;
+// effect = bewegende details (enkel zonder "minder beweging"); deeltjes = confetti bij de nieuwe wereld
+export const WERELDEN = [
+  { id: "klassiek", naam: "de Stempelwereld", kort: "Stempelwereld", emoji: "⭐", deeltjes: ["⭐", "✨", "🍬"] },
+  { id: "jungle", naam: "de Jungle", kort: "Jungle", emoji: "🌴", deeltjes: ["🌴", "🦜", "🍌", "🐒"] },
+  { id: "woestijn", naam: "de Woestijn", kort: "Woestijn", emoji: "🏜️", deeltjes: ["🌵", "🐪", "☀️", "🦂"] },
+  { id: "onderwater", naam: "de Onderwaterwereld", kort: "Onderwaterwereld", emoji: "🐠", deeltjes: ["🐠", "🐙", "🐚", "🫧"], effect: "bubbels" },
+  { id: "paddenstoelen", naam: "het Paddenstoelenbos", kort: "Paddenstoelenbos", emoji: "🍄", deeltjes: ["🍄", "✨", "🧚", "🌿"], effect: "vuurvliegjes" },
+  { id: "ijs", naam: "de IJswereld", kort: "IJswereld", emoji: "❄️", deeltjes: ["❄️", "🐧", "⛄", "💎"], effect: "sneeuw" },
+  { id: "lava", naam: "de Lavawereld", kort: "Lavawereld", emoji: "🌋", deeltjes: ["🌋", "🔥", "🐉", "🥚"], effect: "vonken" },
+  { id: "ruimte", naam: "de Ruimte", kort: "Ruimte", emoji: "🚀", deeltjes: ["🚀", "🪐", "🌟", "👽"], effect: "sterren" },
+  { id: "goud", naam: "het Gouden Rijk", kort: "Gouden Rijk", emoji: "👑", deeltjes: ["👑", "💎", "🌈", "🏰"], effect: "glitter" },
+];
+// Index van de wereld voor een kaartnummer (kaart 1–3 = 0, 4–6 = 1 …); na de laatste wereld blijf je daar
+export const wereldIndex = (kaartNr) => Math.min(WERELDEN.length - 1, Math.floor((Math.max(1, kaartNr) - 1) / KAARTEN_PER_WERELD));
+export const wereldVan = (kaartNr) => WERELDEN[wereldIndex(kaartNr)];
+// Eerste kaartnummer van een wereld
+export const eersteKaart = (index) => index * KAARTEN_PER_WERELD + 1;
+// Voorproefje: de volgende wereld en hoeveel kaarten nog vol moeten (0 = de volgende stempel opent hem)
+export function volgendeWereld(st) {
+  const i = wereldIndex(st.kaart);
+  if (i >= WERELDEN.length - 1) return null;
+  return { wereld: WERELDEN[i + 1], index: i + 1, nogKaarten: (i + 1) * KAARTEN_PER_WERELD - st.volle };
+}

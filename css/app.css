@@ -1046,6 +1046,91 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
   .sk-titel { align-self: flex-start; }
 }
 .sk-rondeteller { font-family: var(--titel); font-weight: 700; color: var(--tekst-zacht); margin-right: auto; }
+
+/* ----- Werelden van de stempelkaart (om de 3 volle kaarten; tekeningen in icons/werelden/) -----
+   Altijd de lichte tekening, ook in Espresso (keuze Joppe). Vakjes wit met een rand in de wereldkleur, zodat ze op elke tekening opvallen. */
+.sk-bord.wereld { background-color: #fdfdfb; background-position: center; background-size: cover; background-repeat: no-repeat; }
+.w-jungle { background-image: url(../icons/werelden/jungle.webp); }
+.w-woestijn { background-image: url(../icons/werelden/woestijn.webp); }
+.w-onderwater { background-image: url(../icons/werelden/onderwater.webp); }
+.w-paddenstoelen { background-image: url(../icons/werelden/paddenstoelen.webp); }
+.w-ijs { background-image: url(../icons/werelden/ijs.webp); }
+.w-lava { background-image: url(../icons/werelden/lava.webp); }
+.w-ruimte { background-image: url(../icons/werelden/ruimte.webp); }
+.w-goud { background-image: url(../icons/werelden/goud.webp); }
+.sk-bord.wereld .sk-vakje { background: radial-gradient(circle at 38% 34%, #fff, #eef1f5 72%);
+  box-shadow: 0 0 0 .45cqw var(--w-ring), 0 .5cqw 1.2cqw -.3cqw rgba(0, 0, 0, .45); }
+.sk-bord.wereld .sk-vakje::before { border-color: color-mix(in srgb, var(--w-ring) 30%, transparent); }
+.sk-bord.wereld .sk-vakje.donker, .sk-bord.wereld .sk-vakje.einde { background: radial-gradient(circle at 38% 34%, color-mix(in srgb, var(--w-donker) 70%, #fff), var(--w-donker) 72%);
+  box-shadow: 0 0 0 .45cqw #fff, 0 .5cqw 1.2cqw -.3cqw rgba(0, 0, 0, .45); }
+.sk-bord.wereld .sk-vakje.donker::before, .sk-bord.wereld .sk-vakje.einde::before { border-color: rgba(255, 255, 255, .7); }
+.sk-bord.wereld .sk-stempel { border-color: color-mix(in srgb, var(--w-stempel) 80%, transparent); color: var(--w-stempel); }
+.sk-bord.wereld .donker .sk-stempel, .sk-bord.wereld .einde .sk-stempel { background: rgba(255, 255, 255, .85); border-color: var(--w-stempel); }
+.sk-bord.wereld .sk-start { background: #fff; color: var(--w-ring); padding: .6cqw 1.6cqw; border-radius: 99px; letter-spacing: .2em;
+  box-shadow: 0 0 0 .35cqw var(--w-ring); }
+
+/* Accessoire van de pion */
+.sk-pion-kop { position: relative; }
+.sk-acc { position: absolute; left: 50%; top: -44%; width: 92%; transform: translateX(-50%); pointer-events: none; line-height: 0; }
+.sk-acc svg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 .3cqw .3cqw rgba(0, 0, 0, .25)); }
+.sk-acc.helm { top: 50%; width: 150%; transform: translate(-50%, -52%); }
+.sk-acc:empty { display: none; }
+
+/* Bewegende details: hoe verder de wereld, hoe meer (enkel zonder "minder beweging") */
+.sk-effect { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.sk-effect i { position: absolute; left: var(--x); top: var(--y); width: calc(1.6cqw * var(--s)); aspect-ratio: 1; border-radius: 50%;
+  animation: var(--anim) var(--t) var(--d) linear infinite; }
+.e-bubbels i { --anim: skBubbel; top: 104%; border: .35cqw solid rgba(255, 255, 255, .85); background: rgba(255, 255, 255, .2); width: calc(2.2cqw * var(--s)); }
+.e-vuurvliegjes i { --anim: skVuurvlieg; background: #fff6a6; box-shadow: 0 0 1.2cqw .5cqw rgba(255, 236, 120, .75); width: calc(1cqw * var(--s)); }
+.e-sneeuw i { --anim: skSneeuw; top: -4%; background: #fff; box-shadow: 0 0 .4cqw rgba(120, 160, 200, .6); width: calc(1.2cqw * var(--s)); }
+.e-vonken i { --anim: skVonk; top: 104%; background: #ffb01f; box-shadow: 0 0 1cqw .3cqw rgba(255, 110, 20, .8); width: calc(.9cqw * var(--s)); }
+.e-sterren i, .e-glitter i { --anim: skFonkel; border-radius: 0; background: #fff; width: calc(2.2cqw * var(--s));
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+.e-sterren i { background: #fff7c2; }
+.e-glitter i { background: #fff3a8; filter: drop-shadow(0 0 .6cqw rgba(255, 200, 40, .9)); }
+.e-glitter i:nth-child(3n) { --anim: skGlitterVal; top: -4%; }
+@keyframes skBubbel { from { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 50% { transform: translate(2cqw, -55cqw); } to { transform: translate(-1cqw, -125cqw); opacity: .9; } }
+@keyframes skVuurvlieg { 0%, 100% { transform: translate(0, 0); opacity: .2; } 25% { transform: translate(3cqw, -2cqw); opacity: 1; } 50% { transform: translate(-1cqw, -5cqw); opacity: .4; } 75% { transform: translate(-4cqw, -1cqw); opacity: 1; } }
+@keyframes skSneeuw { from { transform: translate(0, 0); } 50% { transform: translate(3cqw, 60cqw); } to { transform: translate(-1cqw, 122cqw); } }
+@keyframes skVonk { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(3cqw, -70cqw) scale(.3); opacity: 0; } }
+@keyframes skFonkel { 0%, 100% { transform: scale(.2) rotate(0); opacity: 0; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+@keyframes skGlitterVal { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(2cqw, 122cqw) rotate(360deg); opacity: .6; } }
+
+/* Feest bij een nieuwe wereld: poort sluit en gaat weer open */
+.sk-poort { position: absolute; inset: 0; z-index: 4; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.sk-poort-deur { position: absolute; top: 0; bottom: 0; width: 50.5%; transition: transform .6s cubic-bezier(.6, 0, .3, 1);
+  background: repeating-linear-gradient(90deg, var(--poort) 0 8cqw, color-mix(in srgb, var(--poort) 82%, #000) 8cqw 8.6cqw); }
+.sk-poort-deur.deur-l { left: 0; transform: translateX(-101%); }
+.sk-poort-deur.deur-r { right: 0; transform: translateX(101%); }
+.sk-poort.dicht .sk-poort-deur { transform: none; }
+.sk-poort.open .sk-poort-deur { transition-duration: .8s; }
+.sk-poort-slot { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 20cqw; aspect-ratio: 1; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 1cqw var(--poort); font-size: 11cqw; line-height: 1; transform: translate(-50%, -50%) scale(0); transition: transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+.sk-poort.dicht .sk-poort-slot { transform: translate(-50%, -50%) scale(1); transition-delay: .4s; }
+.sk-poort.open .sk-poort-slot { transform: translate(-50%, -50%) scale(0); transition-delay: 0s; }
+.sk-banner.wereld { border-color: var(--w-ring, #7f9db8); background: #fff; }
+.sk-banner.wereld strong { font-size: 8.5cqw; }
+
+/* Voorproefje naast de kaart */
+.sk-werelden { display: grid; gap: 10px; }
+.sk-werelden p { margin: 0; }
+.sk-wereldrij { display: flex; align-items: center; gap: 12px; }
+.sk-wereldbeeld { flex: none; width: 54px; height: 63px; border-radius: 10px; background-color: #e8eef4; background-position: center; background-size: cover; background-repeat: no-repeat; display: grid; place-items: center;
+  font-size: 1.5rem; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.sk-wereldbeeld.op-slot { position: relative; }
+.sk-wereldbeeld.op-slot::before { content: ""; position: absolute; inset: 0; background: inherit; filter: blur(3px) saturate(.6); transform: scale(1.15); }
+.sk-wereldslot { position: relative; display: flex; align-items: center; gap: 2px; padding: 3px 7px; border-radius: 99px; background: rgba(255, 255, 255, .92);
+  color: #262a33; font-weight: 800; font-size: .95rem; }
+.sk-hoogste { font-weight: 800; }
+.sk-proefknoppen { display: flex; flex-wrap: wrap; gap: 8px; }
+.sk-proefknoppen .knop { margin: 0; }
+.sk-proefbord { display: flex; justify-content: center; margin: 10px 0; }
+.sk-proefbord .sk-bord { max-width: min(100%, calc((100vh - 240px) * 100 / 116)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-effect { display: none; }
+  .sk-poort-deur, .sk-poort-slot { transition: none; }
+}
 .sk-startmelding { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; border-color: #b9cde0; background: color-mix(in srgb, #b9cde0 22%, var(--oppervlak)); }
 .sk-startmelding p { margin: 2px 0 0; }
 .sk-startmelding .knop { margin: 0; }

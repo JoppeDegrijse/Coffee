@@ -271,8 +271,10 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   (Joppe downloadde het zelf; de Canva-koppeling geeft enkel een klein voorbeeld). Bronnen in `tools/werelden/bron/`,
   `tools/werelden/werelden_maken.py` snijdt ze naar `icons/werelden/*.webp` (900×1044). Gratis Hugging Face-quotum (ZeroGPU) is ± 7 tekeningen per dag. Vakjes wit met rand in de wereldkleur
   (`WERELD_STIJL` in `js/app.js`, CSS-variabelen `--w-ring/-donker/-stempel`), snoepvakjes in de donkere wereldkleur.
-  Hoe verder, hoe spectaculairder: vanaf Onderwater bewegende details (`WERELD_EFFECT`: bubbels, vuurvliegjes, sneeuw, vonken, sterren,
-  glitter; verborgen bij "minder beweging"). Extra's: **feest bij een nieuwe wereld** (`wereldFeest`: poort sluit en gaat open, banner,
+  **Bewegende details in elke wereld** (dec. 2026, Joppe: "dynamischer, de lava zie ik amper"; `WERELD_EFFECT`, hoe verder hoe meer: blaadjes,
+  waaiend zand, bellen, vuurvliegjes, sneeuw + noorderlicht, grote vonken + gloed, sterren + vallende ster, glitter + glans). De laag ligt
+  boven de vakjes, onder de pion. **Vakjes per wereld een andere vorm** (CSS `.w-<wereld> .sk-vakje`): blaadje, zandstenen tegel, dobberende
+  luchtbel, gloeien, ijskristal (45° gedraaid), gloeiende rand, planeetringetje, gouden munt. Alles stil bij "minder beweging". Extra's: **feest bij een nieuwe wereld** (`wereldFeest`: poort sluit en gaat open, banner,
   confetti met wereld-emoji; bij minder beweging enkel de banner), **voorproefje** naast de kaart (`wereldKaartje`: huidige wereld +
   vervaagd plaatje met slotje "Nog 2 volle kaarten tot de Woestijn"), **accessoire op de pion** per wereld (eigen svg's in `ACCESSOIRES`:
   safarihoed, strohoed, duikbril, paddenstoelhoed, muts, helm, ruimtehelm, kroon) en een **proefkaart** in Instellingen → Uitproberen →

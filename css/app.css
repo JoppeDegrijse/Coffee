@@ -1076,25 +1076,90 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 .sk-acc.helm { top: 50%; width: 150%; transform: translate(-50%, -52%); }
 .sk-acc:empty { display: none; }
 
-/* Bewegende details: hoe verder de wereld, hoe meer (enkel zonder "minder beweging") */
-.sk-effect { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+/* Bewegende details: in elke wereld, hoe verder hoe meer (enkel zonder "minder beweging").
+   De laag ligt boven de vakjes (onder de pion), zodat je ze over het hele bord ziet; de deeltjes zijn klein en half doorzichtig. */
+.sk-effect { position: absolute; inset: 0; z-index: 2; border-radius: inherit; overflow: hidden; pointer-events: none; }
 .sk-effect i { position: absolute; left: var(--x); top: var(--y); width: calc(1.6cqw * var(--s)); aspect-ratio: 1; border-radius: 50%;
-  animation: var(--anim) var(--t) var(--d) linear infinite; }
-.e-bubbels i { --anim: skBubbel; top: 104%; border: .35cqw solid rgba(255, 255, 255, .85); background: rgba(255, 255, 255, .2); width: calc(2.2cqw * var(--s)); }
-.e-vuurvliegjes i { --anim: skVuurvlieg; background: #fff6a6; box-shadow: 0 0 1.2cqw .5cqw rgba(255, 236, 120, .75); width: calc(1cqw * var(--s)); }
-.e-sneeuw i { --anim: skSneeuw; top: -4%; background: #fff; box-shadow: 0 0 .4cqw rgba(120, 160, 200, .6); width: calc(1.2cqw * var(--s)); }
-.e-vonken i { --anim: skVonk; top: 104%; background: #ffb01f; box-shadow: 0 0 1cqw .3cqw rgba(255, 110, 20, .8); width: calc(.9cqw * var(--s)); }
-.e-sterren i, .e-glitter i { --anim: skFonkel; border-radius: 0; background: #fff; width: calc(2.2cqw * var(--s));
+  animation: var(--anim) var(--t) var(--d) linear infinite; will-change: transform, opacity; }
+/* Jungle: vallende blaadjes */
+.e-blaadjes i { --anim: skBlad; top: -6%; width: calc(3.6cqw * var(--s)); filter: drop-shadow(0 .4cqw .4cqw rgba(0, 0, 0, .25)); border-radius: 0 80% 0 80%; background: linear-gradient(135deg, #7cc46a, #3f8a2e); opacity: .9; }
+.e-blaadjes i:nth-child(4n) { background: linear-gradient(135deg, #f2c94c, #e88a2a); }
+/* Woestijn: waaiend zand en glinsterende zon */
+.e-zand i { --anim: skZand; left: -4%; width: calc(1.1cqw * var(--s)); background: #f6dca0; box-shadow: 0 0 .4cqw rgba(200, 140, 40, .6); }
+.e-zand i:nth-child(5n) { --anim: skFonkel; left: var(--x); width: calc(2.4cqw * var(--s)); border-radius: 0; background: #fff6c8;
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
-.e-sterren i { background: #fff7c2; }
-.e-glitter i { background: #fff3a8; filter: drop-shadow(0 0 .6cqw rgba(255, 200, 40, .9)); }
+/* Onderwater: opstijgende bellen */
+.e-bubbels i { --anim: skBubbel; top: 104%; border: .35cqw solid rgba(255, 255, 255, .95); width: calc(2.6cqw * var(--s));
+  background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, .95) 0 14%, rgba(255, 255, 255, .25) 16% 100%); }
+/* Paddenstoelenbos: dwalende vuurvliegjes */
+.e-vuurvliegjes i { --anim: skVuurvlieg; background: #fff6a6; box-shadow: 0 0 1.6cqw .7cqw rgba(255, 236, 120, .85); width: calc(1.2cqw * var(--s)); }
+.e-vuurvliegjes i:nth-child(3n) { background: #e8c2ff; box-shadow: 0 0 1.6cqw .7cqw rgba(200, 140, 255, .8); }
+/* IJswereld: dwarrelende sneeuw + glinsterend noorderlicht */
+.e-sneeuw i { --anim: skSneeuw; top: -4%; background: #fff; box-shadow: 0 0 .6cqw rgba(120, 170, 220, .8); width: calc(1.4cqw * var(--s)); }
+.e-sneeuw::before { content: ""; position: absolute; inset: 0 0 55%; background: linear-gradient(100deg, transparent 20%, rgba(120, 255, 200, .35), rgba(255, 140, 220, .3), transparent 80%);
+  background-size: 250% 100%; animation: skNoorderlicht 7s ease-in-out infinite alternate; mix-blend-mode: screen; }
+/* Lava: veel opspattende vonken + gloeiende grond */
+.e-vonken i { --anim: skVonk; top: 104%; width: calc(2.6cqw * var(--s)); background: radial-gradient(circle, #fffbe0 0 30%, #ffc21f 55%, #ff5a1f 85%);
+  box-shadow: 0 0 2.4cqw 1cqw rgba(255, 100, 20, .9), 0 0 .8cqw .2cqw #fff3b0; }
+.e-vonken i:nth-child(3n) { width: calc(1.6cqw * var(--s)); }
+.e-vonken i:nth-child(4n) { width: calc(4cqw * var(--s)); }
+.e-vonken::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(255, 70, 10, .6), rgba(255, 150, 30, .18) 35%, transparent 55%),
+    radial-gradient(ellipse at 50% 8%, rgba(255, 140, 30, .55), transparent 40%);
+  animation: skGloed 2.4s ease-in-out infinite alternate; }
+/* Ruimte: fonkelende sterren + vallende ster */
+.e-sterren i, .e-glitter i, .e-zand i:nth-child(5n) { border-radius: 0; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+.e-sterren i, .e-glitter i { --anim: skFonkel; width: calc(2.8cqw * var(--s)); }
+.e-sterren i { background: #fff7c2; filter: drop-shadow(0 0 .6cqw rgba(255, 255, 255, .9)); }
+.e-sterren i:nth-child(4n) { background: #c9b8ff; }
+.e-sterren::after, .e-sterren::before { content: ""; position: absolute; left: 70%; top: 8%; width: 22cqw; height: .5cqw; border-radius: 99px;
+  background: linear-gradient(to left, #fff, rgba(255, 255, 255, 0)); transform: rotate(-30deg); opacity: 0; animation: skVallendeSter 6s 1s ease-in infinite; }
+.e-sterren::before { left: 40%; top: 30%; animation-delay: 4s; animation-duration: 8s; }
+/* Gouden Rijk: glitter overal + vallende goudsterren + glans */
+.e-glitter i { background: #fff3a8; filter: drop-shadow(0 0 .8cqw rgba(255, 200, 40, 1)); }
 .e-glitter i:nth-child(3n) { --anim: skGlitterVal; top: -4%; }
-@keyframes skBubbel { from { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 50% { transform: translate(2cqw, -55cqw); } to { transform: translate(-1cqw, -125cqw); opacity: .9; } }
-@keyframes skVuurvlieg { 0%, 100% { transform: translate(0, 0); opacity: .2; } 25% { transform: translate(3cqw, -2cqw); opacity: 1; } 50% { transform: translate(-1cqw, -5cqw); opacity: .4; } 75% { transform: translate(-4cqw, -1cqw); opacity: 1; } }
-@keyframes skSneeuw { from { transform: translate(0, 0); } 50% { transform: translate(3cqw, 60cqw); } to { transform: translate(-1cqw, 122cqw); } }
-@keyframes skVonk { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(3cqw, -70cqw) scale(.3); opacity: 0; } }
-@keyframes skFonkel { 0%, 100% { transform: scale(.2) rotate(0); opacity: 0; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
-@keyframes skGlitterVal { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(2cqw, 122cqw) rotate(360deg); opacity: .6; } }
+.e-glitter i:nth-child(5n) { background: #ffc6e8; }
+.e-glitter::before { content: ""; position: absolute; inset: -20%; background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .45) 50%, transparent 60%);
+  animation: skGlans 5s ease-in-out infinite; }
+.e-vonken i { animation-duration: calc(var(--t) * .45); }
+.e-zand i { animation-duration: calc(var(--t) * .55); }
+@keyframes skBlad { from { transform: translate(0, 0) rotate(0); } 25% { transform: translate(4cqw, 30cqw) rotate(120deg); } 50% { transform: translate(-2cqw, 60cqw) rotate(200deg); }
+  75% { transform: translate(5cqw, 90cqw) rotate(300deg); } to { transform: translate(1cqw, 122cqw) rotate(400deg); } }
+@keyframes skZand { from { transform: translate(0, 0); opacity: 0; } 10% { opacity: .9; } 90% { opacity: .9; } to { transform: translate(110cqw, -8cqw); opacity: 0; } }
+@keyframes skBubbel { from { transform: translate(0, 0); opacity: 0; } 8% { opacity: 1; } 25% { transform: translate(2.5cqw, -30cqw); } 50% { transform: translate(-1.5cqw, -62cqw); }
+  75% { transform: translate(2cqw, -92cqw); } to { transform: translate(0, -125cqw); opacity: .8; } }
+@keyframes skVuurvlieg { 0%, 100% { transform: translate(0, 0); opacity: .15; } 25% { transform: translate(5cqw, -3cqw); opacity: 1; } 50% { transform: translate(-2cqw, -8cqw); opacity: .35; } 75% { transform: translate(-6cqw, -2cqw); opacity: 1; } }
+@keyframes skSneeuw { from { transform: translate(0, 0); } 25% { transform: translate(3cqw, 30cqw); } 50% { transform: translate(-2cqw, 60cqw); } 75% { transform: translate(3cqw, 90cqw); } to { transform: translate(0, 122cqw); } }
+@keyframes skVonk { from { transform: translate(0, 0) scale(1); opacity: 1; } 60% { opacity: 1; } to { transform: translate(4cqw, -95cqw) scale(.55); opacity: 0; } }
+@keyframes skFonkel { 0%, 100% { transform: scale(.15) rotate(0); opacity: 0; } 50% { transform: scale(1.15) rotate(45deg); opacity: 1; } }
+@keyframes skGlitterVal { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(2cqw, 122cqw) rotate(360deg); opacity: .7; } }
+@keyframes skNoorderlicht { from { background-position: 0 0; opacity: .6; } to { background-position: 100% 0; opacity: 1; } }
+@keyframes skGloed { from { opacity: .55; } to { opacity: 1; } }
+@keyframes skVallendeSter { 0% { transform: translate(0, 0) rotate(-30deg); opacity: 0; } 5% { opacity: 1; } 20% { transform: translate(-40cqw, 23cqw) rotate(-30deg); opacity: 0; } 100% { opacity: 0; } }
+@keyframes skGlans { 0%, 60% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
+
+/* Stempelvakjes per wereld: een lichtjes andere vorm (de stempel zelf blijft gelijk) */
+.w-jungle .sk-vakje { border-radius: 50% 12% 50% 12%; }                         /* blaadje */
+.w-jungle .sk-vakje::before { border-radius: 50% 12% 50% 12%; transform: none; }
+.w-woestijn .sk-vakje { border-radius: 30%; }                                     /* zandstenen tegel */
+.w-woestijn .sk-vakje::before { border-radius: 26%; border-style: dashed; transform: none; }
+.w-onderwater .sk-vakje:not(.donker):not(.einde) { background: radial-gradient(circle at 30% 26%, #fff 0 12%, rgba(235, 252, 255, .92) 14%, rgba(190, 236, 250, .85) 75%, rgba(255, 255, 255, .95)); } /* luchtbel */
+.w-onderwater .sk-vakje { animation: skDobber 3.2s ease-in-out infinite; animation-delay: calc(var(--n) * -.37s); }
+.w-paddenstoelen .sk-vakje::after, .w-lava .sk-vakje::after, .w-ruimte .sk-vakje::after, .w-goud .sk-vakje::after {
+  content: ""; position: absolute; inset: -14%; border-radius: inherit; pointer-events: none; opacity: .35; animation: skPuls 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--n) * -.29s); }
+.w-paddenstoelen .sk-vakje::after { box-shadow: 0 0 1.6cqw .5cqw rgba(200, 130, 255, .8); }               /* zacht gloeien */
+.w-ijs .sk-vakje { border-radius: 34%; transform: translate(-50%, -50%) rotate(45deg); }                /* ijskristal */
+.w-ijs .sk-vakje .sk-stempel, .w-ijs .sk-vakje .sk-straal { rotate: -45deg; }
+.w-ijs .sk-vakje.einde { border-radius: 50%; transform: translate(-50%, -50%); }
+.w-ijs .sk-vakje.einde .sk-stempel, .w-ijs .sk-vakje.einde .sk-straal { rotate: none; }
+.w-ijs .sk-vakje:not(.donker):not(.einde) { background: linear-gradient(135deg, #fff 30%, #e3f3ff 50%, #fff 70%); }
+.w-lava .sk-vakje::after { box-shadow: 0 0 1.4cqw .6cqw rgba(255, 90, 20, .9); }                         /* gloeiende rand */
+.w-ruimte .sk-vakje::after { inset: -22% -30%; border-radius: 50%; border: .35cqw solid rgba(180, 160, 255, .8); transform: rotate(-20deg) scaleY(.38); opacity: .8; animation: none; } /* planeetringetje */
+.w-goud .sk-vakje { box-shadow: 0 0 0 .7cqw #e9b824, 0 0 0 .95cqw #fff3b0, 0 .5cqw 1.2cqw -.3cqw rgba(0, 0, 0, .45); }  /* gouden munt */
+.w-goud .sk-vakje:not(.donker):not(.einde) { background: radial-gradient(circle at 35% 30%, #fff, #fff8dc 70%); }
+.w-goud .sk-vakje::after { box-shadow: 0 0 1.4cqw .4cqw rgba(255, 210, 60, .9); }
+@keyframes skDobber { 0%, 100% { translate: 0 0; } 50% { translate: 0 -.6cqw; } }
+@keyframes skPuls { 0%, 100% { opacity: .25; } 50% { opacity: .95; } }
 
 /* Feest bij een nieuwe wereld: poort sluit en gaat weer open */
 .sk-poort { position: absolute; inset: 0; z-index: 4; border-radius: inherit; overflow: hidden; pointer-events: none; }
@@ -1129,6 +1194,7 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 
 @media (prefers-reduced-motion: reduce) {
   .sk-effect { display: none; }
+  .sk-bord.wereld .sk-vakje, .sk-bord.wereld .sk-vakje::after { animation: none; }
   .sk-poort-deur, .sk-poort-slot { transition: none; }
 }
 .sk-startmelding { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; border-color: #b9cde0; background: color-mix(in srgb, #b9cde0 22%, var(--oppervlak)); }

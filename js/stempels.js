@@ -120,8 +120,8 @@ export const KAARTEN_PER_WERELD = 3;
 // effect = bewegende details (enkel zonder "minder beweging"); deeltjes = confetti bij de nieuwe wereld
 export const WERELDEN = [
   { id: "klassiek", naam: "de Stempelwereld", kort: "Stempelwereld", emoji: "⭐", deeltjes: ["⭐", "✨", "🍬"] },
-  { id: "jungle", naam: "de Jungle", kort: "Jungle", emoji: "🌴", deeltjes: ["🌴", "🦜", "🍌", "🐒"] },
-  { id: "woestijn", naam: "de Woestijn", kort: "Woestijn", emoji: "🏜️", deeltjes: ["🌵", "🐪", "☀️", "🦂"] },
+  { id: "jungle", naam: "de Jungle", kort: "Jungle", emoji: "🌴", deeltjes: ["🌴", "🦜", "🍌", "🐒"], effect: "blaadjes" },
+  { id: "woestijn", naam: "de Woestijn", kort: "Woestijn", emoji: "🏜️", deeltjes: ["🌵", "🐪", "☀️", "🦂"], effect: "zand" },
   { id: "onderwater", naam: "de Onderwaterwereld", kort: "Onderwaterwereld", emoji: "🐠", deeltjes: ["🐠", "🐙", "🐚", "🫧"], effect: "bubbels" },
   { id: "paddenstoelen", naam: "het Paddenstoelenbos", kort: "Paddenstoelenbos", emoji: "🍄", deeltjes: ["🍄", "✨", "🧚", "🌿"], effect: "vuurvliegjes" },
   { id: "ijs", naam: "de IJswereld", kort: "IJswereld", emoji: "❄️", deeltjes: ["❄️", "🐧", "⛄", "💎"], effect: "sneeuw" },

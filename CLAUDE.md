@@ -266,10 +266,11 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   Stempelwereld (de gewone kaart) → Jungle → Woestijn → Onderwater → Paddenstoelenbos → IJswereld → Lava → Ruimte → Gouden Rijk
   (daarna blijft hij daar). `S.WERELDEN`, `S.wereldIndex(kaartNr)`, `S.volgendeWereld(stand)` in `js/stempels.js`; de wereld volgt uit
   het kaartnummer (startwaarde telt mee), niets extra bewaard. **Enkel op de grote kaart van het kind zelf**, niet in het overzicht
-  (zwakkere kinderen niet ontmoedigen). **Altijd de lichte tekening, ook in Espresso.** Tekeningen (Joppe vond de eerste Claude Imagine-versie
-  te laag van kwaliteit): via de Hugging Face-koppeling, Qwen-Image (Apache 2.0), Ruimte en Gouden Rijk via Canva
-  (Joppe downloadde het zelf; de Canva-koppeling geeft enkel een klein voorbeeld). Bronnen in `tools/werelden/bron/`,
-  `tools/werelden/werelden_maken.py` snijdt ze naar `icons/werelden/*.webp` (900×1044). Gratis Hugging Face-quotum (ZeroGPU) is ± 7 tekeningen per dag. Vakjes wit met rand in de wereldkleur
+  (zwakkere kinderen niet ontmoedigen). **Altijd de lichte tekening, ook in Espresso.** Tekeningen: **allemaal via Canva**
+  (Joppe vond Claude Imagine en daarna Hugging Face/Qwen-Image minder mooi; Canva-stijl = rijk geïllustreerd, avontuurlijk, licht midden).
+  Woestijn = **Egypte** (piramides, sfinx, obelisken, scarabeeën). De Canva-koppeling geeft enkel een klein voorbeeld: Joppe
+  downloadt elke tekening via de Canva-link en laadt ze op in de chat. Bronnen in `tools/werelden/bron/`,
+  `tools/werelden/werelden_maken.py` snijdt ze naar `icons/werelden/*.webp` (900×1044). Vakjes wit met rand in de wereldkleur
   (`WERELD_STIJL` in `js/app.js`, CSS-variabelen `--w-ring/-donker/-stempel`), snoepvakjes in de donkere wereldkleur.
   **Bewegende details in elke wereld** (dec. 2026, Joppe: "dynamischer, de lava zie ik amper"; `WERELD_EFFECT`, hoe verder hoe meer: blaadjes,
   waaiend zand, bellen, vuurvliegjes, sneeuw + noorderlicht, grote vonken + gloed, sterren + vallende ster, glitter + glans). De laag ligt

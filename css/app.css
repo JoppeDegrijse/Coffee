@@ -1006,7 +1006,7 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 .sk-keuze-kleuren button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--tekst); }
 
 /* Het bord zelf: altijd als een papieren kaart, ook in het donkere thema */
-.sk-bord { position: relative; container-type: inline-size; width: 100%; max-width: min(100%, calc((100vh - 190px) * 100 / 116)); aspect-ratio: 100 / 116;
+.sk-bord { position: relative; container-type: inline-size; width: 100%; max-width: min(100%, calc((100vh - 270px) * 100 / 116)); aspect-ratio: 100 / 116;
   background: #fdfdfb; border-radius: 18px; box-shadow: 0 1px 0 rgba(0, 0, 0, .04), 0 14px 34px -18px rgba(30, 50, 80, .45); }
 .sk-start { position: absolute; transform: translate(-50%, -50%) rotate(-24deg); color: #7f9db8; font-family: var(--titel); font-weight: 800; font-size: 2.4cqw; letter-spacing: .3em; white-space: nowrap; }
 .sk-vakje { position: absolute; width: 8.4%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
@@ -1043,7 +1043,7 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 @media (prefers-reduced-motion: reduce) { .sk-pion { transition: none; } .sk-banner, .sk-vakje.nieuw .sk-stempel, .sk-volgende { animation: none; } }
 @media (max-width: 860px) {
   .sk-scherm { grid-template-columns: minmax(0, 1fr); }
-  .sk-bord { max-width: 100%; }
+  .sk-bord, .sk-route { max-width: 100%; }
   .sk-titel { align-self: flex-start; }
 }
 .sk-rondeteller { font-family: var(--titel); font-weight: 700; color: var(--tekst-zacht); margin-right: auto; }
@@ -1182,17 +1182,33 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 .sk-banner.wereld { border-color: var(--w-ring, #7f9db8); background: #fff; }
 .sk-banner.wereld strong { font-size: 8.5cqw; }
 
-/* Voorproefje naast de kaart */
-.sk-werelden { display: grid; gap: 10px; }
-.sk-werelden p { margin: 0; }
-.sk-wereldrij { display: flex; align-items: center; gap: 12px; }
-.sk-wereldbeeld { flex: none; width: 54px; height: 63px; border-radius: 10px; background-color: #e8eef4; background-position: center; background-size: cover; background-repeat: no-repeat; display: grid; place-items: center;
-  font-size: 1.5rem; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
-.sk-wereldbeeld.op-slot { position: relative; }
-.sk-wereldbeeld.op-slot::before { content: ""; position: absolute; inset: 0; background: inherit; filter: blur(3px) saturate(.6); transform: scale(1.15); }
-.sk-wereldslot { position: relative; display: flex; align-items: center; gap: 2px; padding: 3px 7px; border-radius: 99px; background: rgba(255, 255, 255, .92);
-  color: #262a33; font-weight: 800; font-size: .95rem; }
-.sk-hoogste { font-weight: 800; }
+/* Reisroute onder de kaart (alle werelden, de volgende vervaagd met slotje) */
+.sk-route { width: 100%; max-width: min(100%, calc((100vh - 270px) * 100 / 116)); margin-top: 12px; }
+.sk-route-lijn { position: relative; display: flex; justify-content: space-between; align-items: center; list-style: none; margin: 0; padding: 0; }
+.sk-route-lijn::before { content: ""; position: absolute; left: 18px; right: 18px; top: 50%; border-top: 3px dotted color-mix(in srgb, var(--tekst-zacht, #6b7280) 45%, transparent); }
+.sk-route-stop { position: relative; flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; }
+.sk-route-beeld { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 1rem;
+  background-color: #e8eef4; background-position: 50% 10%; background-size: 300%; background-repeat: no-repeat; box-shadow: 0 0 0 2px var(--achtergrond, #fff); }
+/* Per wereld een herkenbaar stukje van de tekening in het rondje */
+.sk-route-beeld.w-jungle { background-position: 0% 0%; }
+.sk-route-beeld.w-woestijn { background-position: 100% 88%; }
+.sk-route-beeld.w-onderwater { background-position: 10% 24%; }
+.sk-route-beeld.w-paddenstoelen { background-position: 92% 92%; }
+.sk-route-beeld.w-ijs { background-position: 50% 12%; }
+.sk-route-beeld.w-lava { background-position: 100% 100%; }
+.sk-route-beeld.w-ruimte { background-position: 6% 24%; }
+.sk-route-beeld.w-goud { background-position: 100% 90%; }
+.sk-route-stop.nu { width: 48px; height: 48px; }
+.sk-route-stop.nu .sk-route-beeld { box-shadow: 0 0 0 3px var(--achtergrond, #fff), 0 0 0 6px var(--w-ring); font-size: 1.4rem; }
+.sk-route-stop.volgende .sk-route-beeld::before { content: ""; position: absolute; inset: 0; background: inherit; filter: blur(2.5px) saturate(.6); transform: scale(1.25); }
+.sk-route-stop.later .sk-route-beeld { background-color: var(--oppervlak, #f4f5f7); box-shadow: 0 0 0 2px var(--achtergrond, #fff), inset 0 0 0 2px color-mix(in srgb, var(--tekst-zacht, #6b7280) 35%, transparent); }
+.sk-route-teken { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(255, 255, 255, .92);
+  color: #262a33; font-weight: 800; font-size: .85rem; }
+.sk-route-stop.later .sk-route-teken { background: none; color: var(--tekst-zacht); }
+.sk-route-vink { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center;
+  background: #2f8f4e; color: #fff; font-size: .62rem; font-weight: 800; box-shadow: 0 0 0 2px var(--achtergrond, #fff); }
+.sk-route-tekst { margin: 8px 0 0; text-align: center; line-height: 1.35; }
+.sk-route-tekst .klein { color: var(--tekst-zacht); }
 .sk-proefknoppen { display: flex; flex-wrap: wrap; gap: 8px; }
 .sk-proefknoppen .knop { margin: 0; }
 .sk-proefbord { display: flex; justify-content: center; margin: 10px 0; }

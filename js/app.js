@@ -3461,7 +3461,7 @@ const beloningTekst = (l, soort) => soort === "doos"
   ? ["🎁 Kaart vol!", l.naam + " mag grabbelen in de verrassingsdoos!"]
   : ["🍬 Snoepje!", l.naam + " mag een snoepje nemen."];
 
-// ----- Werelden: om de 3 volle kaarten een ander uitzicht (zie S.WERELDEN) -----
+// ----- Werelden: om de 2 volle kaarten een ander uitzicht (zie S.WERELDEN) -----
 // ring = rand van de vakjes, donker = snoepvakjes, stempel = kleur van de stempel, stralen = zonnetje van het laatste vakje
 const WERELD_STIJL = {
   klassiek: { stralen: STRALEN },
@@ -3744,19 +3744,25 @@ function stempelGeschiedenis(leerlingId, max = 12) {
     alle.length > max ? h("p", { class: "klein" }, "En nog " + (alle.length - max) + " eerdere.") : null);
 }
 
-// Voorproefje: in welke wereld je zit en welke wereld er na de volgende kaarten komt
-function wereldKaartje(st) {
+// Reisroute onder de kaart: alle werelden op een rij. Gehaald = plaatje met vinkje, nu = groter met ring,
+// volgende = vervaagd met slotje, later = nog geheim (?), zonder plaatje.
+function wereldRoute(st) {
   const i = S.wereldIndex(st.kaart), w = S.WERELDEN[i], vlg = S.volgendeWereld(st);
-  const plaatje = (wereld, slot) => h("span", { class: "sk-wereldbeeld w-" + wereld.id + (slot ? " op-slot" : ""), "aria-hidden": "true" },
-    slot ? h("span", { class: "sk-wereldslot" }, ic("slot"), "?") : wereld.id === "klassiek" ? "⭐" : null);
-  return h("div", { class: "kaart sk-werelden" },
-    h("div", { class: "sk-wereldrij" }, plaatje(w, false),
-      h("div", {}, h("p", { class: "klein" }, "Wereld " + (i + 1) + " van " + S.WERELDEN.length), h("strong", {}, w.emoji + " " + w.kort))),
-    vlg ? h("div", { class: "sk-wereldrij" }, plaatje(vlg.wereld, true),
-      h("div", {}, h("p", { class: "klein" }, "Volgende wereld"), h("strong", {},
-        vlg.nogKaarten === 0 ? "Bij de volgende stempel: " + vlg.wereld.naam + "!"
-          : "Nog " + vlg.nogKaarten + (vlg.nogKaarten === 1 ? " volle kaart" : " volle kaarten") + " tot " + vlg.wereld.naam)))
-      : h("p", { class: "sk-hoogste" }, "👑 De hoogste wereld is bereikt!"));
+  const stops = S.WERELDEN.map((wereld, j) => {
+    const soort = j < i ? "gehaald" : j === i ? "nu" : j === i + 1 ? "volgende" : "later";
+    const beeld = soort === "later" ? "" : " w-" + wereld.id;
+    return h("li", { class: "sk-route-stop " + soort, title: j <= i ? wereld.kort : j === i + 1 ? "Volgende wereld: " + wereld.kort : "Nog geheim" },
+      h("span", { class: "sk-route-beeld" + beeld }, wereld.id === "klassiek" ? "⭐" : null),
+      soort === "volgende" ? h("span", { class: "sk-route-teken" }, ic("slot"))
+        : soort === "later" ? h("span", { class: "sk-route-teken" }, "?")
+        : soort === "gehaald" ? h("span", { class: "sk-route-vink" }, "✓") : null);
+  });
+  const tekst = !vlg ? "👑 De hoogste wereld is bereikt!"
+    : vlg.nogKaarten === 0 ? "Bij de volgende stempel: " + vlg.wereld.naam + "!"
+    : "Nog " + vlg.nogKaarten + (vlg.nogKaarten === 1 ? " volle kaart" : " volle kaarten") + " tot " + vlg.wereld.naam;
+  return h("div", { class: "sk-route", style: "--w-ring:" + ((WERELD_STIJL[w.id] || {}).ring || "var(--tekst)") },
+    h("ol", { class: "sk-route-lijn", "aria-hidden": "true" }, stops),
+    h("p", { class: "sk-route-tekst" }, h("strong", {}, w.emoji + " " + w.kort), h("span", { class: "klein" }, " · wereld " + (i + 1) + " van " + S.WERELDEN.length), h("br"), tekst));
 }
 
 function toonStempelkaart(doel, l) {
@@ -3804,7 +3810,8 @@ function toonStempelkaart(doel, l) {
     h("div", { class: "sk-scherm" },
       h("div", { class: "sk-bordvak" },
         h("h2", { class: "sk-titel" }, pionBol(kaart, "groot"), h("span", {}, l.naam)),
-        bord.el),
+        bord.el,
+        wereldRoute(st)),
       h("aside", { class: "sk-zij" },
         h("div", { class: "kaart sk-stand" },
           h("p", { class: "sk-groot-getal" }, h("strong", {}, String(st.positie)), " / " + S.VAKJES),
@@ -3812,7 +3819,6 @@ function toonStempelkaart(doel, l) {
             : nog.snoep ? "Nog " + nog.snoep + (nog.snoep === 1 ? " stempel" : " stempels") + " tot een snoepje 🍬" : "Nog " + nog.doos + (nog.doos === 1 ? " stempel" : " stempels") + " tot de verrassingsdoos 🎁"),
           h("p", { class: "klein" }, "Kaart " + st.kaart + (st.volle ? " · " + st.volle + (st.volle === 1 ? " volle kaart" : " volle kaarten") + " 🎁" : "") +
             (kaart.start ? " · startwaarde " + kaart.start : ""))),
-        wereldKaartje(st),
         acties,
         // De knop staat er altijd (onzichtbaar tot er een stempel gegeven is), zodat niets verspringt
         h("button", { class: "knop sk-volgende" + (netGegeven ? " getoond" : ""), onclick: naarVolgende, "aria-hidden": netGegeven ? null : "true", tabindex: netGegeven ? null : "-1" },

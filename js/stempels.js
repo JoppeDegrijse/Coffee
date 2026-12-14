@@ -113,10 +113,10 @@ export function schud(lijst, rnd = Math.random) {
 }
 
 // ---------- Werelden (dec. 2026) ----------
-// Om de 3 volle kaarten reist de pion naar een nieuwe wereld; hoe verder, hoe spectaculairder.
+// Om de 2 volle kaarten reist de pion naar een nieuwe wereld; hoe verder, hoe spectaculairder.
 // De wereld volgt uit het kaartnummer (dus ook uit de startwaarde van de papieren kaart): niets extra te bewaren.
-// Tekeningen: Claude Imagine (z-image), uitgeknipt naar icons/werelden/*.webp. Enkel op de grote kaart van het kind zelf.
-export const KAARTEN_PER_WERELD = 3;
+// Tekeningen: Canva, uitgeknipt naar icons/werelden/*.webp. Enkel op de grote kaart van het kind zelf.
+export const KAARTEN_PER_WERELD = 2;
 // stempel = teken in een gestempeld vakje; effect = bewegende details (enkel zonder "minder beweging"); deeltjes = confetti bij de nieuwe wereld
 export const WERELDEN = [
   { id: "klassiek", stempel: "★", naam: "de Stempelwereld", kort: "Stempelwereld", emoji: "⭐", deeltjes: ["⭐", "✨", "🍬"] },

@@ -185,6 +185,13 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   nieuwe herinnering en net ingeplande to-do lichten even op (`lichtOp(id)` vóór `D.wijzig`, klasse `licht-op`; inplannen scrolt
   ernaartoe als hij buiten beeld valt). Huiswerkvakje: popje. Les opslaan: knop wordt groen "✓ Opgeslagen", daarna sluit het
   venster (geen draaiend bolletje, keuze Joppe).
+- **Vensters sluiten (dec. 2026, keuzes Joppe):** klik naast een venster (op de donkere achtergrond), **Esc** en de terugknop van de
+  gsm doen hetzelfde: `.terug` van het bovenste venster (`sluitbaarVenster`; één Esc-luisteraar voor alle vensters, een veld of menu
+  dat Esc zelf gebruikt doet `preventDefault`/`stopPropagation`). Enkel als de klik ook op de achtergrond begon (tekst selecteren en
+  buiten loslaten sluit niet). Vensters met een Bewaren-knop krijgen `{ bewaren: true }`: bij de eerste aanraking onthoudt het venster
+  zijn velden en keuzes (`aria-pressed`/`-checked`); is er iets anders, dan eerst `vraagWeggooien`: "Niet opgeslagen" met
+  **Verder bewerken** (standaard, ook Esc/klik ernaast) of **Weggooien**. Bewerkvenster: zelfde vraag (ook bij Annuleren).
+  Opslaan/Annuleren-knoppen gebruiken `venster.sluit()` en vragen niets. Nieuw venster met invulvelden: `bewaren: true` meegeven.
 - **Pc met muis (> 700 px, hover + fijne aanwijzer): zijbalk links** (dec. 2026, keuze Joppe): smalle strook (64 px) met enkel
   iconen; muis 0,6 s erover (`--lade-wacht`, zodat je snel een icoon kan klikken) of Tab → schuift open als een lade (232 px) over de pagina en de namen verschijnen (zoals verticale
   tabbladen in Chrome). Elke knop in `kopbalk()` = `.tab-icoon` + `.tab-tekst`. Tablet zonder muis: gewone balk bovenaan.
@@ -202,7 +209,7 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   dagen, en gemeten aan de inhoud, niet aan het kader) zodat de langste dag tot
   onderaan het scherm reikt (ook bij venstergrootte wijzigen); pauzes blijven dun.
 - **Terugknop (gsm):** sluit eerst een open venster of het Meer-menu (bewerkvenster: zoals Annuleren, dus eerst
-  "Wijzigingen weggooien?"), anders terug naar Nu; in Nu sluit de app. Werkt met één extra stap in de
+  de vraag "Niet opgeslagen"), anders terug naar Nu; in Nu sluit de app. Werkt met één extra stap in de
   browsergeschiedenis (`terugBijwerken` in `js/app.js`); een nieuw venster moet via `sluitbaarVenster` (of zelf `.terug` zetten).
 
 ## Vaste keuzes per module (kort)

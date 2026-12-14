@@ -1020,6 +1020,7 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
   border: .35cqw solid rgba(178, 46, 99, .7); color: rgba(178, 46, 99, .8); font-size: 3.8cqw; line-height: 1;
   transform: rotate(var(--draai, 0deg)); opacity: 0; background: rgba(255, 255, 255, .25); }
 .sk-vakje.donker .sk-stempel { font-size: 4cqw; }
+.sk-bord.wereld .sk-vakje:not(.donker):not(.einde) .sk-stempel { font-size: 4.2cqw; }
 .sk-vakje.einde .sk-stempel { font-size: 6cqw; inset: 16%; }
 .sk-vakje.gevuld .sk-stempel { opacity: 1; }
 .sk-vakje.nieuw .sk-stempel { animation: stempelpop .4s cubic-bezier(.3, 1.7, .5, 1); }
@@ -1111,9 +1112,14 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 .e-sterren i, .e-glitter i { --anim: skFonkel; width: calc(2.8cqw * var(--s)); }
 .e-sterren i { background: #fff7c2; filter: drop-shadow(0 0 .6cqw rgba(255, 255, 255, .9)); }
 .e-sterren i:nth-child(4n) { background: #c9b8ff; }
-.e-sterren::after, .e-sterren::before { content: ""; position: absolute; left: 70%; top: 8%; width: 22cqw; height: .5cqw; border-radius: 99px;
-  background: linear-gradient(to left, #fff, rgba(255, 255, 255, 0)); transform: rotate(-30deg); opacity: 0; animation: skVallendeSter 6s 1s ease-in infinite; }
-.e-sterren::before { left: 40%; top: 30%; animation-delay: 4s; animation-duration: 8s; }
+/* Vallende sterren: kop met gloed + lange staart (elementen .sk-vallend, zie zetWereld) */
+.sk-vallend { position: absolute; left: var(--x); top: var(--y); width: 38cqw; height: 1.6cqw; transform: rotate(-32deg); transform-origin: left center;
+  opacity: 0; animation: skVallendeSter var(--t) var(--d) ease-in infinite; will-change: transform, opacity;
+  filter: drop-shadow(0 0 .8cqw rgba(255, 220, 90, .95)) drop-shadow(0 0 1.6cqw rgba(120, 90, 255, .6)); }
+.sk-vallend::before { content: ""; position: absolute; inset: 22% 0 22% 1.6cqw; border-radius: 99px;
+  background: linear-gradient(to right, #fff, #ffe066 18%, rgba(255, 170, 60, .75) 45%, rgba(255, 140, 200, 0)); }
+.sk-vallend::after { content: ""; position: absolute; left: -1cqw; top: 50%; width: 3.6cqw; aspect-ratio: 1; transform: translateY(-50%); background: #fffbe0;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
 /* Gouden Rijk: glitter overal + vallende goudsterren + glans */
 .e-glitter i { background: #fff3a8; filter: drop-shadow(0 0 .8cqw rgba(255, 200, 40, 1)); }
 .e-glitter i:nth-child(3n) { --anim: skGlitterVal; top: -4%; }
@@ -1134,7 +1140,7 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 @keyframes skGlitterVal { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(2cqw, 122cqw) rotate(360deg); opacity: .7; } }
 @keyframes skNoorderlicht { from { background-position: 0 0; opacity: .6; } to { background-position: 100% 0; opacity: 1; } }
 @keyframes skGloed { from { opacity: .55; } to { opacity: 1; } }
-@keyframes skVallendeSter { 0% { transform: translate(0, 0) rotate(-30deg); opacity: 0; } 5% { opacity: 1; } 20% { transform: translate(-40cqw, 23cqw) rotate(-30deg); opacity: 0; } 100% { opacity: 0; } }
+@keyframes skVallendeSter { 0% { transform: translate(0, 0) rotate(-32deg); opacity: 0; } 5% { opacity: 1; } 38% { opacity: 1; } 50% { transform: translate(-60cqw, 38cqw) rotate(-32deg); opacity: 0; } 100% { transform: translate(-60cqw, 38cqw) rotate(-32deg); opacity: 0; } }
 @keyframes skGlans { 0%, 60% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
 
 /* Stempelvakjes per wereld: een lichtjes andere vorm (de stempel zelf blijft gelijk) */
@@ -1154,7 +1160,7 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 .w-ijs .sk-vakje.einde .sk-stempel, .w-ijs .sk-vakje.einde .sk-straal { rotate: none; }
 .w-ijs .sk-vakje:not(.donker):not(.einde) { background: linear-gradient(135deg, #fff 30%, #e3f3ff 50%, #fff 70%); }
 .w-lava .sk-vakje::after { box-shadow: 0 0 1.4cqw .6cqw rgba(255, 90, 20, .9); }                         /* gloeiende rand */
-.w-ruimte .sk-vakje::after { inset: -22% -30%; border-radius: 50%; border: .35cqw solid rgba(180, 160, 255, .8); transform: rotate(-20deg) scaleY(.38); opacity: .8; animation: none; } /* planeetringetje */
+.w-ruimte .sk-vakje::after { box-shadow: 0 0 1.6cqw .5cqw rgba(150, 170, 255, .85); }                  /* zacht sterrenlicht */
 .w-goud .sk-vakje { box-shadow: 0 0 0 .7cqw #e9b824, 0 0 0 .95cqw #fff3b0, 0 .5cqw 1.2cqw -.3cqw rgba(0, 0, 0, .45); }  /* gouden munt */
 .w-goud .sk-vakje:not(.donker):not(.einde) { background: radial-gradient(circle at 35% 30%, #fff, #fff8dc 70%); }
 .w-goud .sk-vakje::after { box-shadow: 0 0 1.4cqw .4cqw rgba(255, 210, 60, .9); }
@@ -1195,6 +1201,7 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 @media (prefers-reduced-motion: reduce) {
   .sk-effect { display: none; }
   .sk-bord.wereld .sk-vakje, .sk-bord.wereld .sk-vakje::after { animation: none; }
+  .sk-vallend { display: none; }
   .sk-poort-deur, .sk-poort-slot { transition: none; }
 }
 .sk-startmelding { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; border-color: #b9cde0; background: color-mix(in srgb, #b9cde0 22%, var(--oppervlak)); }

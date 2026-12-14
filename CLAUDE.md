@@ -66,7 +66,7 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 | `js/evaluatie.js` | leerlingen, toetsen, punten, niveaus, klasoverzicht, woordleestoetsen |
 | `js/huiswerk.js` | huiswerkrooster |
 | `js/doelen.js` | leerlijn zoeken, thema's, dekking, kopiëren |
-| `js/stempels.js` | stempelkaart |
+| `js/stempels.js` | stempelkaart (+ werelden om de 3 kaarten) |
 | `js/gwp.js` | groepswerkplan: samenvatting per vak per periode |
 | `js/thema-vroeg.js` | thema zetten vóór het laden (geen flits) |
 | `tools/leerlijn_omzetten.py` | pdf van de leerlijn → json (resultaat NIET in de repo) |
@@ -262,6 +262,19 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   keuze; volle kaart = grabbelen. Bovenaan kies je de groep: Klasgroep (iedereen met een kaart), Taalgroep of
   Wiskundegroep (`inst.skGroep`, per toestel); "Wie doet mee?" bepaalt wie een kaart heeft. De knop
   "Volgende: naam →" staat er altijd (onzichtbaar tot er gestempeld is), zodat niets verspringt.
+- **Stempelkaart: werelden (dec. 2026, keuzes Joppe):** om de **3 volle kaarten** reist de pion naar een nieuwe wereld:
+  Stempelwereld (de gewone kaart) → Jungle → Woestijn → Onderwater → Paddenstoelenbos → IJswereld → Lava → Ruimte → Gouden Rijk
+  (daarna blijft hij daar). `S.WERELDEN`, `S.wereldIndex(kaartNr)`, `S.volgendeWereld(stand)` in `js/stempels.js`; de wereld volgt uit
+  het kaartnummer (startwaarde telt mee), niets extra bewaard. **Enkel op de grote kaart van het kind zelf**, niet in het overzicht
+  (zwakkere kinderen niet ontmoedigen). **Altijd de lichte tekening, ook in Espresso.** Tekeningen: Claude Imagine (z-image, twee per vel),
+  `tools/werelden/werelden_maken.py` knipt ze naar `icons/werelden/*.webp` (600×696). Vakjes wit met rand in de wereldkleur
+  (`WERELD_STIJL` in `js/app.js`, CSS-variabelen `--w-ring/-donker/-stempel`), snoepvakjes in de donkere wereldkleur.
+  Hoe verder, hoe spectaculairder: vanaf Onderwater bewegende details (`WERELD_EFFECT`: bubbels, vuurvliegjes, sneeuw, vonken, sterren,
+  glitter; verborgen bij "minder beweging"). Extra's: **feest bij een nieuwe wereld** (`wereldFeest`: poort sluit en gaat open, banner,
+  confetti met wereld-emoji; bij minder beweging enkel de banner), **voorproefje** naast de kaart (`wereldKaartje`: huidige wereld +
+  vervaagd plaatje met slotje "Nog 2 volle kaarten tot de Woestijn"), **accessoire op de pion** per wereld (eigen svg's in `ACCESSOIRES`:
+  safarihoed, strohoed, duikbril, paddenstoelhoed, muts, helm, ruimtehelm, kroon) en een **proefkaart** in Instellingen → Uitproberen →
+  "Stempelkaart-werelden" (elke wereld bekijken + feest afspelen, niets bewaard). Niet gekozen (nog): verzamelalbum met medailles.
 - **Bewerkvenster (lesuur):** het **verloop** is een opmaakvak (`opmaakVak` in `js/app.js`): je ziet vet, cursief,
   onderlijnd en opsommingen meteen; knoppen B, I, U en Opsomming (+ Ctrl+B/I/U), geen Drive-knop (@ werkt wel).
   De knoppen werken niet op Inl/Kern/Slot. Plakken neemt enkel de tekst over en zet opsommingstekens uit Word

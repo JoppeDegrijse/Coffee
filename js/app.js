@@ -1409,6 +1409,7 @@ function toonInstellingen(doel) {
       })()
     ),
     meldingenKaart(),
+    wereldenProefKaart(),
     h("section", { class: "kaart" },
       h("h3", {}, "Testtijd"),
       h("p", { class: "klein" }, "Doe alsof het een ander moment is, om het dashboard 's avonds of in het weekend uit te proberen."),
@@ -1420,6 +1421,33 @@ function toonInstellingen(doel) {
     h("p", { class: "klein" }, h("a", { href: "test.html" }, "Verbindingstest openen"))
   );
   groepeerInstellingen(doel);
+}
+
+// Instellingen → Uitproberen: elke wereld van de stempelkaart vooraf bekijken (niets wordt bewaard)
+function wereldenProefKaart() {
+  return h("section", { class: "kaart" },
+    h("h3", {}, "Stempelkaart-werelden"),
+    h("p", { class: "klein" }, "Om de " + S.KAARTEN_PER_WERELD + " volle kaarten reist een leerling naar een nieuwe wereld. Je ziet de wereld enkel op de grote kaart van de leerling zelf. Bekijk hier elke wereld vooraf (er wordt niets bewaard)."),
+    h("div", { class: "sk-proefknoppen" }, S.WERELDEN.map((w, i) => h("button", { class: "knop klein secundair", onclick: () => openWereldProef(i) },
+      w.emoji + " " + w.kort + " · kaart " + S.eersteKaart(i) + (i < S.WERELDEN.length - 1 ? "–" + (S.eersteKaart(i) + S.KAARTEN_PER_WERELD - 1) : "+")))));
+}
+function openWereldProef(index) {
+  const proefPion = { pion: "🦊", kleur: "#f39c32" };
+  const bord = maakBord(proefPion, 23, index);
+  let bezig = false;
+  const titel = h("h2", {}, S.WERELDEN[index].emoji + " " + S.WERELDEN[index].kort);
+  const feest = h("button", { class: "knop", onclick: async () => {
+    if (bezig || index === 0) return;
+    bezig = true; feest.disabled = true;
+    zetWereld(bord, index - 1); vulTot(bord, S.VAKJES); zetPion(bord, S.VAKJES, false);
+    await wacht(600);
+    await wereldFeest(bord, null, index);
+    zetPion(bord, 1, true); bord.vakjes[0].classList.add("gevuld", "nieuw");
+    bezig = false; feest.disabled = false;
+  } }, "Feest van de nieuwe wereld afspelen");
+  const venster = sluitbaarVenster([titel,
+    h("div", { class: "sk-proefbord" }, bord.el),
+    h("div", { class: "knoppen" }, index ? feest : null, h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Sluiten"))]);
 }
 
 // Google Agenda aan/uit en welke agenda's
@@ -1479,7 +1507,7 @@ const INSTEL_GROEPEN = [
   ["klas", "grafiek", "Evaluatie en huiswerk", ["Evaluatie: grenzen", "Woordleestoets: grenzen", "Huiswerk"]],
   ["uitzicht", "palet", "Uitzicht", ["Thema"]],
   ["google", "slot", "Google en privacy", ["Google-koppeling", "Coffee! als app", "Privacy"]],
-  ["andere", "proef", "Uitproberen", ["Gemelde problemen", "Testtijd"]]
+  ["andere", "proef", "Uitproberen", ["Gemelde problemen", "Testtijd", "Stempelkaart-werelden"]]
 ];
 function groepeerInstellingen(doel) {
   const kaarten = [...doel.querySelectorAll(":scope > section.kaart")];
@@ -3433,27 +3461,75 @@ const beloningTekst = (l, soort) => soort === "doos"
   ? ["🎁 Kaart vol!", l.naam + " mag grabbelen in de verrassingsdoos!"]
   : ["🍬 Snoepje!", l.naam + " mag een snoepje nemen."];
 
+// ----- Werelden: om de 3 volle kaarten een ander uitzicht (zie S.WERELDEN) -----
+// ring = rand van de vakjes, donker = snoepvakjes, stempel = kleur van de stempel, stralen = zonnetje van het laatste vakje
+const WERELD_STIJL = {
+  klassiek: { stralen: STRALEN },
+  jungle: { ring: "#5c9a3c", donker: "#3f8a2e", stempel: "#c2410c", stralen: ["#5c9a3c", "#f2c94c", "#e8553d"] },
+  woestijn: { ring: "#d39a3a", donker: "#c77f1e", stempel: "#a6361a", stralen: ["#f39c32", "#f2c94c", "#d39a3a"] },
+  onderwater: { ring: "#2aa7c9", donker: "#1f86b3", stempel: "#d6336c", stralen: ["#2aa7c9", "#ff7a59", "#f2c94c"] },
+  paddenstoelen: { ring: "#a855c7", donker: "#8b3fb0", stempel: "#c0262d", stralen: ["#e8463c", "#a855c7", "#f2e27a"] },
+  ijs: { ring: "#5fb0e6", donker: "#3b8fd0", stempel: "#7b3fd1", stralen: ["#5fb0e6", "#7ee0b5", "#e58ad6"] },
+  lava: { ring: "#f07a1a", donker: "#d4461a", stempel: "#b3121a", stralen: ["#ff5a1f", "#ffb01f", "#d4461a"] },
+  ruimte: { ring: "#8a7cf0", donker: "#5b4fd6", stempel: "#d6336c", stralen: ["#8a7cf0", "#f2c94c", "#ff7aa8"] },
+  goud: { ring: "#e0a915", donker: "#c98d0c", stempel: "#b3261e", stralen: ["#ffd23f", "#ff7aa8", "#5fb0e6"] },
+};
+// Hoeveel bewegende details: hoe verder, hoe meer
+const WERELD_EFFECT = { bubbels: 10, vuurvliegjes: 12, sneeuw: 18, vonken: 16, sterren: 18, glitter: 22 };
+// Accessoire van de pion per wereld (eigen tekeningen)
+const ACCESSOIRES = {
+  jungle: '<svg viewBox="0 0 100 60"><ellipse cx="50" cy="48" rx="48" ry="9" fill="#c9a86a" stroke="#6e5226" stroke-width="3"/><path d="M22 47Q24 12 50 10Q76 12 78 47Z" fill="#dcbf82" stroke="#6e5226" stroke-width="3"/><path d="M23 37Q50 43 77 37L78 45Q50 51 22 45Z" fill="#4f7a2f"/></svg>',
+  woestijn: '<svg viewBox="0 0 100 60"><ellipse cx="50" cy="48" rx="49" ry="10" fill="#f3d27a" stroke="#9a6a14" stroke-width="3"/><path d="M28 47Q28 18 50 16Q72 18 72 47Z" fill="#f7df98" stroke="#9a6a14" stroke-width="3"/><path d="M28 38Q50 44 72 38L72 46Q50 52 28 46Z" fill="#e8553d"/></svg>',
+  onderwater: '<svg viewBox="0 0 100 60"><path d="M3 42Q50 22 97 42" stroke="#2b3a4a" stroke-width="6" fill="none"/><rect x="19" y="22" width="62" height="30" rx="13" fill="#ffcf3f" stroke="#2b3a4a" stroke-width="3"/><rect x="25" y="28" width="23" height="18" rx="7" fill="#a6e8f7"/><rect x="52" y="28" width="23" height="18" rx="7" fill="#a6e8f7"/><path d="M88 58V9Q88 3 81 3" stroke="#ff6b4a" stroke-width="6" fill="none" stroke-linecap="round"/></svg>',
+  paddenstoelen: '<svg viewBox="0 0 100 60"><path d="M6 50Q8 6 50 4Q92 6 94 50Q50 58 6 50Z" fill="#e8463c" stroke="#8a1f1a" stroke-width="3"/><circle cx="32" cy="24" r="7" fill="#fff"/><circle cx="58" cy="15" r="6" fill="#fff"/><circle cx="73" cy="34" r="7" fill="#fff"/><circle cx="20" cy="42" r="4" fill="#fff"/><circle cx="48" cy="38" r="5" fill="#fff"/></svg>',
+  ijs: '<svg viewBox="0 0 100 60"><circle cx="50" cy="9" r="8" fill="#fff" stroke="#9db4c8" stroke-width="2"/><path d="M18 50Q18 16 50 14Q82 16 82 50Z" fill="#4aa3e0" stroke="#24608f" stroke-width="3"/><path d="M24 32H76M20 42H80" stroke="#fff" stroke-width="4"/><rect x="14" y="44" width="72" height="13" rx="6" fill="#e8f1f8" stroke="#24608f" stroke-width="3"/></svg>',
+  lava: '<svg viewBox="0 0 100 60"><ellipse cx="50" cy="49" rx="47" ry="8" fill="#e8661a" stroke="#7a2e00" stroke-width="3"/><path d="M16 48Q16 10 50 8Q84 10 84 48Z" fill="#ff8a1f" stroke="#7a2e00" stroke-width="3"/><path d="M50 9V47" stroke="#ffb35c" stroke-width="5"/><path d="M50 22Q43 30 47 37Q50 34 50 31Q55 35 53 39Q60 32 50 22Z" fill="#ffe14d"/></svg>',
+  ruimte: '<svg viewBox="0 0 100 100"><path d="M50 4V-6" stroke="#8a93a6" stroke-width="3"/><circle cx="50" cy="-8" r="5" fill="#ff4d6d"/><circle cx="50" cy="52" r="46" fill="rgba(190,225,255,.22)" stroke="#d5dcea" stroke-width="6"/><path d="M22 34Q30 18 48 14" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9"/></svg>',
+  goud: '<svg viewBox="0 0 100 60"><path d="M10 52L13 14L32 34L50 5L68 34L87 14L90 52Z" fill="#ffd23f" stroke="#a8740a" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="40" r="6" fill="#e8463c"/><circle cx="28" cy="43" r="4.5" fill="#2f9fd8"/><circle cx="72" cy="43" r="4.5" fill="#4caf6a"/></svg>',
+};
+function zetWereld(bord, index) {
+  const w = S.WERELDEN[index], stijl = WERELD_STIJL[w.id];
+  bord.wereld = index;
+  bord.el.className = "sk-bord" + (index ? " wereld w-" + w.id : "");
+  for (const [k, v] of Object.entries({ ring: stijl.ring, donker: stijl.donker, stempel: stijl.stempel }))
+    if (v) bord.el.style.setProperty("--w-" + k, v); else bord.el.style.removeProperty("--w-" + k);
+  bord.stralen.forEach((s, i) => { s.style.background = stijl.stralen[i % 3]; });
+  // bewegende details (bubbels, sneeuw, sterren …): enkel zonder "minder beweging" (CSS verbergt ze dan)
+  const n = WERELD_EFFECT[w.effect] || 0;
+  bord.effect.className = "sk-effect" + (w.effect ? " e-" + w.effect : "");
+  bord.effect.replaceChildren(...Array.from({ length: n }, (_, i) => h("i", { style:
+    "--x:" + ((i * 61 + 7) % 100) + "%;--y:" + ((i * 37 + 11) % 100) + "%;--d:-" + ((i * 0.83) % 7).toFixed(2) + "s;--t:" + (5 + (i * 1.7) % 5).toFixed(1) + "s;--s:" + (0.7 + (i % 4) * 0.25) })));
+  bord.acc.innerHTML = ACCESSOIRES[w.id] || "";
+  bord.acc.className = "sk-acc" + (w.id === "ruimte" ? " helm" : "");
+  bord.el.setAttribute("aria-label", "Stempelkaart" + (index ? " in " + w.naam : "") + ": " + bord.positie + " van " + S.VAKJES + " vakjes gestempeld");
+}
+
 // ----- Het bord (zoals de papieren kaart) -----
-function maakBord(kaart, positie) {
-  const el = h("div", { class: "sk-bord", role: "img", "aria-label": "Stempelkaart: " + positie + " van " + S.VAKJES + " vakjes gestempeld" });
+function maakBord(kaart, positie, wereld = 0) {
+  const el = h("div", { class: "sk-bord", role: "img" });
   const plek = (p) => ({ left: p.x + "%", top: (p.y / S.HOOGTE * 100) + "%" });
+  const effect = h("div", { "aria-hidden": "true" });
+  el.appendChild(effect);
   el.appendChild(h("span", { class: "sk-start", style: "left:" + plek(S.START).left + ";top:" + plek(S.START).top }, "START"));
+  const stralen = [];
   const vakjes = SK_LAYOUT.map(p => {
     const v = h("div", { class: "sk-vakje" + (p.donker ? " donker" : "") + (p.einde ? " einde" : ""),
       style: "left:" + plek(p).left + ";top:" + plek(p).top + ";--draai:" + (((p.vakje * 47) % 50) - 25) + "deg" },
-      p.einde ? Array.from({ length: 24 }, (_, i) => h("i", { class: "sk-straal", style: "--hoek:" + (i * 15) + "deg;background:" + STRALEN[i % 3] })) : null,
+      p.einde ? Array.from({ length: 24 }, (_, i) => { const s = h("i", { class: "sk-straal", style: "--hoek:" + (i * 15) + "deg" }); stralen.push(s); return s; }) : null,
       h("span", { class: "sk-stempel" }, p.einde ? "🎁" : p.donker ? "🍬" : "★"));
     el.appendChild(v);
     return v;
   });
-  const pion = h("div", { class: "sk-pion", style: "--kleur:" + kaart.kleur }, h("span", { class: "sk-pion-kop" }, kaart.pion));
+  const acc = h("span", { "aria-hidden": "true" });
+  const pion = h("div", { class: "sk-pion", style: "--kleur:" + kaart.kleur }, h("span", { class: "sk-pion-kop" }, kaart.pion, acc));
   el.appendChild(pion);
-  const bord = { el, vakjes, pion, plek };
+  const bord = { el, vakjes, pion, plek, effect, stralen, acc, positie };
+  zetWereld(bord, wereld);
   vulTot(bord, positie);
   zetPion(bord, positie, false);
   return bord;
 }
-function vulTot(bord, positie) { bord.vakjes.forEach((v, i) => v.classList.toggle("gevuld", i < positie)); }
+function vulTot(bord, positie) { bord.positie = positie; bord.vakjes.forEach((v, i) => v.classList.toggle("gevuld", i < positie)); }
 function zetPion(bord, positie, springen) {
   const p = positie ? SK_LAYOUT[positie - 1] : S.START;
   const plek = bord.plek(p);
@@ -3479,11 +3555,35 @@ async function vierOpBord(bord, l, stap) {
   await wacht(300);
   b.remove();
 }
+// Feest bij een nieuwe wereld: een poort sluit, de wereld wisselt, de poort gaat open (± 3 s).
+// Bij "minder beweging": de wereld wisselt meteen en enkel de banner verschijnt.
+async function wereldFeest(bord, l, index) {
+  const w = S.WERELDEN[index], rustig = zonderBeweging();
+  const kleur = (WERELD_STIJL[w.id] || {}).ring || "#7f9db8";
+  const poort = h("div", { class: "sk-poort", "aria-hidden": "true", style: "--poort:" + kleur },
+    h("span", { class: "sk-poort-deur deur-l" }), h("span", { class: "sk-poort-deur deur-r" }), h("span", { class: "sk-poort-slot" }, w.emoji));
+  if (!rustig) { bord.el.appendChild(poort); await wacht(30); poort.classList.add("dicht"); await wacht(650); }
+  vulTot(bord, 0); zetPion(bord, 0, false); zetWereld(bord, index);
+  if (!rustig) { await wacht(350); poort.classList.remove("dicht"); poort.classList.add("open"); }
+  const b = toonBanner(bord, w.emoji + " Nieuwe wereld!", (l ? l.naam + " reist naar " : "Welkom in ") + w.naam + "!", true);
+  b.classList.add("wereld");
+  if (!rustig) {
+    const r = bord.el.getBoundingClientRect();
+    strooi(r.left + r.width / 2, r.top + r.height * .45, 2, w.deeltjes, WERELD_STIJL[w.id].stralen);
+  }
+  await wacht(rustig ? 2600 : 3000);
+  poort.remove();
+  b.classList.add("weg"); await wacht(300); b.remove();
+}
 async function animeer(bord, l, stappen) {
   for (const s of stappen) {
     if (s.vakje === 1 && s.totaal > 1) {           // vorige kaart was vol: nieuwe kaart
-      const b = toonBanner(bord, "✨ Nieuwe kaart!", "Kaart " + s.kaart, false);
-      await wacht(900); vulTot(bord, 0); zetPion(bord, 0, false); await wacht(500); b.remove();
+      const w = S.wereldIndex(s.kaart);
+      if (w !== bord.wereld) await wereldFeest(bord, l, w);   // en meteen een nieuwe wereld
+      else {
+        const b = toonBanner(bord, "✨ Nieuwe kaart!", "Kaart " + s.kaart, false);
+        await wacht(900); vulTot(bord, 0); zetPion(bord, 0, false); await wacht(500); b.remove();
+      }
     }
     zetPion(bord, s.vakje, true);
     await wacht(zonderBeweging() ? 60 : 380);
@@ -3639,6 +3739,21 @@ function stempelGeschiedenis(leerlingId, max = 12) {
     alle.length > max ? h("p", { class: "klein" }, "En nog " + (alle.length - max) + " eerdere.") : null);
 }
 
+// Voorproefje: in welke wereld je zit en welke wereld er na de volgende kaarten komt
+function wereldKaartje(st) {
+  const i = S.wereldIndex(st.kaart), w = S.WERELDEN[i], vlg = S.volgendeWereld(st);
+  const plaatje = (wereld, slot) => h("span", { class: "sk-wereldbeeld w-" + wereld.id + (slot ? " op-slot" : ""), "aria-hidden": "true" },
+    slot ? h("span", { class: "sk-wereldslot" }, ic("slot"), "?") : wereld.id === "klassiek" ? "⭐" : null);
+  return h("div", { class: "kaart sk-werelden" },
+    h("div", { class: "sk-wereldrij" }, plaatje(w, false),
+      h("div", {}, h("p", { class: "klein" }, "Wereld " + (i + 1) + " van " + S.WERELDEN.length), h("strong", {}, w.emoji + " " + w.kort))),
+    vlg ? h("div", { class: "sk-wereldrij" }, plaatje(vlg.wereld, true),
+      h("div", {}, h("p", { class: "klein" }, "Volgende wereld"), h("strong", {},
+        vlg.nogKaarten === 0 ? "Bij de volgende stempel: " + vlg.wereld.naam + "!"
+          : "Nog " + vlg.nogKaarten + (vlg.nogKaarten === 1 ? " volle kaart" : " volle kaarten") + " tot " + vlg.wereld.naam)))
+      : h("p", { class: "sk-hoogste" }, "👑 De hoogste wereld is bereikt!"));
+}
+
 function toonStempelkaart(doel, l) {
   const g = D.data();
   const kaart = S.kaartVan(g, l.id);
@@ -3652,7 +3767,7 @@ function toonStempelkaart(doel, l) {
   const isLaatste = i === lijst.length - 1;
   const vorige = lijst.length > 1 && i >= 0 && !(sk.ronde && i === 0) ? lijst[(i - 1 + lijst.length) % lijst.length] : null;
   const volgende = lijst.length > 1 && i >= 0 && !(sk.ronde && isLaatste) ? lijst[(i + 1) % lijst.length] : null;
-  const bord = maakBord(kaart, st.positie);
+  const bord = maakBord(kaart, st.positie, S.wereldIndex(st.kaart));
   const naarVolgende = () => {
     sk.netGegeven = null;
     if (volgende && !isLaatste) return skGaNaar("kaart", volgende.id);
@@ -3692,6 +3807,7 @@ function toonStempelkaart(doel, l) {
             : nog.snoep ? "Nog " + nog.snoep + (nog.snoep === 1 ? " stempel" : " stempels") + " tot een snoepje 🍬" : "Nog " + nog.doos + (nog.doos === 1 ? " stempel" : " stempels") + " tot de verrassingsdoos 🎁"),
           h("p", { class: "klein" }, "Kaart " + st.kaart + (st.volle ? " · " + st.volle + (st.volle === 1 ? " volle kaart" : " volle kaarten") + " 🎁" : "") +
             (kaart.start ? " · startwaarde " + kaart.start : ""))),
+        wereldKaartje(st),
         acties,
         // De knop staat er altijd (onzichtbaar tot er een stempel gegeven is), zodat niets verspringt
         h("button", { class: "knop sk-volgende" + (netGegeven ? " getoond" : ""), onclick: naarVolgende, "aria-hidden": netGegeven ? null : "true", tabindex: netGegeven ? null : "-1" },

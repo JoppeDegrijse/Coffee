@@ -588,8 +588,7 @@ function openLesVenster(rij, datum, reeks) {
   };
   const opToets = (e) => {
     if (document.querySelectorAll(".venster").length !== 1) return;
-    if (e.key === "Escape") sluit();
-    else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")) {
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || "")) {
       const x = naast(e.key === "ArrowLeft" ? -1 : 1);
       if (x) { e.preventDefault(); ga(x); }
     }
@@ -634,7 +633,6 @@ function openLesVenster(rij, datum, reeks) {
     const pijl = actief && [...vak.querySelectorAll(".les-pijlen .pijl")].find(k => k.textContent === actief && !k.disabled);
     if (pijl) pijl.focus(); else focusKnop();
   }
-  venster.element.addEventListener("click", (e) => { if (e.target === venster.element) sluit(); });
   venster.element.terug = sluit;
   setTimeout(focusKnop, 0);
   // herinnering gezet of aangepast (of ongedaan gemaakt): meteen tonen
@@ -1111,7 +1109,7 @@ function openDagMenu(dagRuw, datum, week, dagIndex) {
     h("h2", {}, hoofdletter(datumTekst(datum))),
     soorten, vak, melding,
     h("div", { class: "knoppen" }, bewaar, h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Annuleren"))
-  ], { klein: true });
+  ], { klein: true, bewaren: true });
   teken();
 }
 
@@ -1989,7 +1987,7 @@ function openHerinneringVenster(bestaand = null, vooraf = {}) {
       h("button", { class: "knop", onclick: bewaar }, bestaand ? "Opslaan" : "Herinnering zetten"),
       h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Annuleren"),
       bestaand ? h("button", { class: "knop secundair gevaar", onclick: () => { verwijderHerinnering(bestaand.id); venster.sluit(); if (vooraf.naBewaren) vooraf.naBewaren(); } }, "Verwijderen") : null)
-  ], { klein: true });
+  ], { klein: true, bewaren: true });
   setTimeout(() => tekst.focus(), 0);
 }
 function herinneringWanneer(w) {
@@ -2248,11 +2246,7 @@ function openLanding(l) {
     todoBlok(l),
     h("div", { class: "knoppen" }, h("button", { class: "knop", onclick: () => sluit() }, "Sluiten"))
   ], { klein: true });
-  const sluit = () => { venster.sluit(); document.removeEventListener("keydown", opEsc); };
-  const opEsc = (e) => { if (e.key === "Escape" && document.querySelectorAll(".venster").length === 1) sluit(); };
-  document.addEventListener("keydown", opEsc);
-  venster.element.addEventListener("click", (e) => { if (e.target === venster.element) sluit(); });
-  venster.element.terug = sluit;
+  const sluit = () => venster.sluit();
 }
 function landingKnop(l) {
   return h("button", { type: "button", class: "rij compact landing-rij", onclick: () => openLanding(l), title: "To-do's voor de zachte landing" },
@@ -2860,7 +2854,7 @@ function openToetsVenster(bestaand = null, voorstel = null) {
         }
       } }, bestaand ? "Opslaan" : "Toets aanmaken"),
       h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Annuleren"))
-  ], { klein: true });
+  ], { klein: true, bewaren: true });
   pasSoortToe();
   setTimeout(() => (bestaand || vs.titel ? titel : soort).focus(), 0);
 }
@@ -3386,7 +3380,7 @@ function openHuistaak(k) {
         : h("button", { class: "knop secundair", onclick: () => { bewaar(); D.wijzig(g => H.pasAan(g, k, { weggevallen: !k.weggevallen })); sluit(); } },
           k.weggevallen ? "Toch gegeven: terugzetten" : "Valt weg deze week")),
     h("div", { class: "knoppen" }, h("button", { class: "knop secundair", onclick: sluit }, "Annuleren"), h("button", { class: "knop", onclick: () => { bewaar(); sluit(); } }, "Bewaren"))
-  ], { klein: true });
+  ], { klein: true, bewaren: true });
   setTimeout(() => titel.focus(), 0);
 }
 
@@ -3407,7 +3401,7 @@ function openExtraHuistaak() {
         D.wijzig(g => { g.huiswerk = g.huiswerk || []; g.huiswerk.push(nieuw); });
         hw.vak = vak.value; hw.scroll = null; venster.sluit(); toon();
       } }, "Toevoegen"))
-  ], { klein: true });
+  ], { klein: true, bewaren: true });
   setTimeout(() => titel.focus(), 0);
 }
 
@@ -3676,7 +3670,7 @@ function openStartwaarden() {
         });
         venster.sluit(); toast("Startwaarden bewaard ✓", null); toon();
       } }, "Bewaren"))
-  ], { klein: true });
+  ], { klein: true, bewaren: true });
 }
 
 function miniKaart(positie) {
@@ -3842,7 +3836,7 @@ function openPionKiezer(l) {
     pionnen, kleuren,
     h("div", { class: "knoppen" }, h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Annuleren"),
       h("button", { class: "knop", onclick: () => { D.wijzig(g => S.zetKaart(g, l.id, { pion, kleur })); venster.sluit(); toon(); } }, "Bewaren"))
-  ], { klein: true });
+  ], { klein: true, bewaren: true });
   toonVoorbeeld();
 }
 
@@ -4369,9 +4363,59 @@ function sluitbaarVenster(inhoud, opties = {}) {
       setTimeout(klaar, 160);
     }
   };
-  achtergrond.terug = sluit; // terugknop van de gsm (zie terugknop hieronder); vensters met eigen sluiten zetten hun eigen
-  return { sluit, element: achtergrond };
+  // Niet-opgeslagen wijzigingen (opties.bewaren): bij de eerste aanraking onthoudt het venster hoe zijn velden en keuzes
+  // (aria-pressed/-checked) stonden; staat er daarna iets anders, dan vraagt klik ernaast / Esc / terugknop eerst of het weg mag.
+  // Of geef opties.gewijzigd mee (een functie). Opslaan- en Annuleren-knoppen gebruiken venster.sluit() en vragen niets.
+  const vensterStaat = () => [...achtergrond.querySelectorAll("input, select, textarea, [contenteditable=true], [aria-pressed], [aria-checked]")].map(e =>
+    e.hasAttribute("aria-pressed") ? e.getAttribute("aria-pressed") : e.hasAttribute("aria-checked") ? e.getAttribute("aria-checked")
+      : e.type === "checkbox" || e.type === "radio" ? String(e.checked) : e.isContentEditable ? e.innerHTML : e.value).join("\u0001");
+  let beginStaat = null;
+  if (opties.bewaren) {
+    const onthoud = () => { if (beginStaat == null) beginStaat = vensterStaat(); };
+    ["pointerdown", "keydown", "focusin"].forEach(t => achtergrond.addEventListener(t, onthoud, true));
+  }
+  const gewijzigd = () => opties.gewijzigd ? opties.gewijzigd() : (opties.bewaren && beginStaat != null && vensterStaat() !== beginStaat);
+  const probeer = () => { if (gewijzigd()) vraagWeggooien(sluit); else sluit(); };
+  // klikken naast het venster (op de donkere achtergrond) = sluiten; enkel als je daar ook begon te klikken
+  // (tekst selecteren en buiten het venster loslaten sluit niet) en niet op de scrollbalk van het venster
+  let drukNaast = false;
+  achtergrond.addEventListener("pointerdown", (e) => {
+    drukNaast = e.target === achtergrond && e.clientX < achtergrond.getBoundingClientRect().left + achtergrond.clientWidth;
+  });
+  achtergrond.addEventListener("click", (e) => {
+    const naast = drukNaast && e.target === achtergrond;
+    drukNaast = false;
+    if (naast && achtergrond.terug) achtergrond.terug();
+  });
+  // terugknop van de gsm, Esc en klik ernaast gebruiken allemaal .terug; vensters met eigen sluiten zetten hun eigen
+  achtergrond.terug = probeer;
+  return { sluit, element: achtergrond, gewijzigd };
 }
+
+// "Je wijzigingen zijn nog niet opgeslagen": Verder bewerken (standaard, ook Esc of klik ernaast) of Weggooien
+function vraagWeggooien(weggooien) {
+  if (document.querySelector(".venster.weggooien-vraag")) return;
+  const verder = h("button", { class: "knop", onclick: () => vraag.sluit() }, "Verder bewerken");
+  const vraag = sluitbaarVenster([
+    h("h3", {}, "Niet opgeslagen"),
+    h("p", {}, "Je wijzigingen in dit venster zijn nog niet opgeslagen."),
+    h("div", { class: "knoppen" }, verder,
+      h("button", { class: "knop secundair gevaar", onclick: () => { vraag.sluit(); weggooien(); } }, "Weggooien"))
+  ], { klein: true });
+  vraag.element.classList.add("weggooien-vraag");
+  vraag.element.setAttribute("role", "alertdialog");
+  setTimeout(() => verder.focus(), 0);
+}
+
+// Esc sluit het bovenste venster (zoals klik ernaast), tenzij een veld of menu de toets zelf al gebruikte
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || e.defaultPrevented) return;
+  const open = document.querySelectorAll(".venster");
+  const boven = open[open.length - 1];
+  if (!boven || !boven.terug) return;
+  e.preventDefault();
+  boven.terug();
+});
 
 function openDriveZoeker(gekozen) {
   const veld = h("input", { type: "text", placeholder: "Zoek een bestand in Drive (bv. werkblad breuken)…" });
@@ -4397,7 +4441,6 @@ function openDriveZoeker(gekozen) {
   veld.addEventListener("input", () => { clearTimeout(wacht); wacht = setTimeout(zoek, 300); });
   veld.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && resultaten[0]) { e.preventDefault(); kies(resultaten[0]); }
-    if (e.key === "Escape") { e.stopPropagation(); venster.sluit(); }
   });
   const venster = sluitbaarVenster([
     h("h3", {}, ic("paperclip"), "Drive-bestand koppelen"), veld, status, lijst,
@@ -4840,28 +4883,24 @@ function openBewerker(rij, herstel = null) {
   const knop = (tekst, titel, actie) => h("button", { type: "button", class: "knop klein secundair", title: titel, onclick: actie }, tekst);
 
   const opslaanKnop = h("button", { class: "knop" }, "Opslaan in Google Docs");
-  let wegGooienGevraagd = false;
   const annuleerKnop = h("button", { class: "knop secundair" }, "Annuleren");
+  // Annuleren, klik ernaast, Esc en de terugknop: eerst vragen als er iets gewijzigd is (vraagWeggooien)
   const probeerSluiten = () => {
-    if (B.gewijzigdeCellen(origineel, v).length && !wegGooienGevraagd) {
-      wegGooienGevraagd = true; annuleerKnop.textContent = "Wijzigingen weggooien?"; return;
-    }
-    bewaarNotitie(); venster.sluit(); document.removeEventListener("keydown", opEscape);
+    const sluitNu = () => { bewaarNotitie(); venster.sluit(); };
+    if (B.gewijzigdeCellen(origineel, v).length) vraagWeggooien(sluitNu); else sluitNu();
   };
-  const opEscape = (e) => { if (e.key === "Escape" && !document.querySelector(".venster.klein")) probeerSluiten(); };
-  document.addEventListener("keydown", opEscape);
   annuleerKnop.addEventListener("click", probeerSluiten);
 
   opslaanKnop.addEventListener("click", async () => {
     bewaarNotitie();
     const cellen = B.gewijzigdeCellen(origineel, v);
-    if (!cellen.length) { venster.sluit(); document.removeEventListener("keydown", opEscape); toon(); return; }
+    if (!cellen.length) { venster.sluit(); toon(); return; }
     opslaanKnop.disabled = true; opslaanKnop.textContent = "Bezig met opslaan…";
     try {
       await G.schrijfLes(rij.week.bestand, rij.plaats, rij.bron.tekst, v, cellen);
       vergeetWeek(rij.week.bestand.id);
       // eerst even "✓ Opgeslagen" tonen, dan pas zacht sluiten
-      document.removeEventListener("keydown", opEscape);
+     
       annuleerKnop.disabled = true;
       opslaanKnop.classList.add("gelukt"); opslaanKnop.textContent = "✓ Opgeslagen";
       await new Promise(r => setTimeout(r, geenBeweging() ? 300 : 650));
@@ -4871,7 +4910,7 @@ function openBewerker(rij, herstel = null) {
       opslaanKnop.disabled = false; opslaanKnop.textContent = "Opslaan in Google Docs";
       if (e instanceof G.ConflictFout) {
         zeg("fout", e.message + " Je wijzigingen zijn niet opgeslagen. Kopieer ze eventueel, en herlaad daarna. ",
-          h("button", { class: "knop klein", onclick: () => { vergeetWeek(rij.week.bestand.id); venster.sluit(); document.removeEventListener("keydown", opEscape); toon(); } }, "Herladen"));
+          h("button", { class: "knop klein", onclick: () => { vergeetWeek(rij.week.bestand.id); venster.sluit(); toon(); } }, "Herladen"));
       } else if (e instanceof G.AanmeldFout) {
         zeg("fout", "Je aanmelding is verlopen. Verbind opnieuw en klik daarna nog eens op Opslaan. Je wijzigingen blijven staan. ",
           h("button", { class: "knop klein", onclick: async () => { try { await G.meldAan(); zeg("ok", "Verbonden. Klik nu op Opslaan."); } catch (x) { zeg("fout", x.message); } } }, "Opnieuw verbinden"));
@@ -5153,7 +5192,7 @@ async function openMelden() {
       } }, ic("klembord"), "Kopiëren voor Claude"),
       h("button", { class: "knop secundair", onclick: () => { if (leeg()) return; bewaar(); venster.sluit(); toast("Bewaard", "Later kopiëren via Instellingen → Gemelde problemen"); } }, "Bewaren voor later"),
       h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Annuleren"))
-  ], { klein: true });
+  ], { klein: true, bewaren: true });
   venster.element.classList.add("melden-venster");
   setTimeout(() => veld.focus(), 0);
 }

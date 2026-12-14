@@ -1,7 +1,6 @@
 # Gebruik: python3 tools/werelden/werelden_maken.py tools/werelden/bron icons/werelden
 # Eén tekening per wereld (staand 3:4), gemaakt via Hugging Face (dec. 2026): Qwen-Image (Apache 2.0),
-# ruimte met FLUX.1-schnell (Apache 2.0). Snijdt in het midden bij tot de verhouding van de stempelkaart (100:116)
-# en bewaart als webp van 900 px breed. Het Gouden Rijk komt (nog) uit werelden_vellen.py (oud vel van Claude Imagine).
+# ruimte met FLUX.1-schnell (Apache 2.0), goud met Canva (AI-afbeelding). Snijdt in het midden bij tot de verhouding van de stempelkaart (100:116)
 import sys, pathlib
 from PIL import Image
 bron, uit = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])

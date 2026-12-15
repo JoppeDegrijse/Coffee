@@ -3964,7 +3964,7 @@ function stempelRaster() {
     };
     return h("div", { class: "sk-tegel" },
       h("button", { class: "sk-tegel-hoofd", onclick: () => { sk.netGegeven = null; sk.ronde = null; skGaNaar("kaart", l.id); }, title: "Grote kaart tonen" },
-        pionBol(kaart),
+        wereldPion(kaart, st),
         h("span", { class: "sk-tegel-tekst" }, h("strong", {}, l.naam),
           h("span", { class: "klein" }, st.positie + "/" + S.VAKJES, st.volle ? [" · ", ic("cadeau"), st.volle + (st.volle === 1 ? " volle kaart" : " volle kaarten")] : null))),
       miniKaart(st.positie),
@@ -3974,6 +3974,13 @@ function stempelRaster() {
           h("button", { class: "knop klein secundair", onclick: snel(1), "aria-label": l.naam + ": 1 stempel" }, "+1"),
           h("button", { class: "knop klein secundair", onclick: snel(2), "aria-label": l.naam + ": 2 stempels" }, "+2"))));
   }));
+}
+
+// Pion met een klein rond badgeje rechtsonder: de wereld waarin de leerling zit (niet in de Stempelwereld, rustig gehouden)
+function wereldPion(kaart, st) {
+  const i = S.wereldIndex(st.kaart), w = S.WERELDEN[i];
+  return h("span", { class: "sk-pion-wereld" }, pionBol(kaart),
+    i ? h("span", { class: "sk-wereld-badge", role: "img", "aria-label": "Wereld: " + w.kort, title: w.kort + " (wereld " + (i + 1) + " van " + S.WERELDEN.length + ")" }, w.emoji) : null);
 }
 
 function stempelDatum(s) {

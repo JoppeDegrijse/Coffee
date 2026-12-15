@@ -289,8 +289,9 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 - **Stempelkaart: werelden (dec. 2026, keuzes Joppe):** om de **2 volle kaarten** (was 3; Joppe dec. 2026: "per 2 kaarten", `KAARTEN_PER_WERELD`) reist de pion naar een nieuwe wereld:
   Stempelwereld (de gewone kaart) → Jungle → Woestijn → Onderwater → Paddenstoelenbos → IJswereld → Lava → Ruimte → Gouden Rijk
   (daarna blijft hij daar). `S.WERELDEN`, `S.wereldIndex(kaartNr)`, `S.volgendeWereld(stand)` in `js/stempels.js`; de wereld volgt uit
-  het kaartnummer (startwaarde telt mee), niets extra bewaard. **Enkel op de grote kaart van het kind zelf**, niet in het overzicht
-  (zwakkere kinderen niet ontmoedigen). **Altijd de lichte tekening, ook in Espresso.** Tekeningen: **allemaal via Canva**
+  het kaartnummer (startwaarde telt mee), niets extra bewaard. De wereldtekening staat **enkel op de grote kaart van het kind zelf**
+  (zwakkere kinderen niet ontmoedigen); in het overzicht enkel een klein badgeje met de wereld-emoji rechtsonder op de pion
+  (`wereldPion`, niet in de Stempelwereld; Joppe dec. 2026: "zichtbaar, maar niet te opvallend"). **Altijd de lichte tekening, ook in Espresso.** Tekeningen: **allemaal via Canva**
   (Joppe vond Claude Imagine en daarna Hugging Face/Qwen-Image minder mooi; Canva-stijl = rijk geïllustreerd, avontuurlijk, licht midden).
   Woestijn = **Egypte** (piramides, sfinx, obelisken, scarabeeën). De Canva-koppeling geeft enkel een klein voorbeeld: Joppe
   downloadt elke tekening via de Canva-link en laadt ze op in de chat. Bronnen in `tools/werelden/bron/`,

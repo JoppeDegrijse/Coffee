@@ -341,7 +341,7 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   "Stempelkaart-werelden" (elke wereld bekijken + feest afspelen, niets bewaard).
   **Pionnen vrijspelen (dec. 2026, keuze Joppe: vanaf de Woestijn):** elke wereld vanaf de Woestijn heeft 4 eigen pionnen
   (`pionnen` in `S.WERELDEN`, `S.nieuwePionnen(i)`, `S.pionnenVoor(i)`). Pionkiezer: gewone pionnen + per wereld een rij; nog niet
-  gehaalde werelden = grijze silhouetten met slotje "Vrij in de Onderwaterwereld". Bij het bereiken van zo'n wereld (grote kaart na
+  gehaalde werelden blijven **geheim** (Joppe: kinderen mogen de namen niet zien): enkel de eerstvolgende wereld toont grijze schaduwen met slotje "Vrij in de volgende wereld" (zonder naam), alle latere werelden samen één blok "Nog N geheime pionnen in verdere werelden" met vraagtekens. (De reisroute noemt wel de eerstvolgende wereld.) Bij het bereiken van zo'n wereld (grote kaart na
   `wereldFeest`, ook via +1/+2 in het overzicht en in de proefkaart): venster **"Nieuwe pionnen vrijgespeeld!"** (`pionnenFeest`:
   slotje schudt en springt open, de 4 pionnen ploppen tevoorschijn voor draaiende stralen, confetti met de nieuwe pionnen) met
   **Later** / **Nieuwe pion kiezen** (opent de kiezer met "Nieuw!" bij die rij). Minder beweging: alles stil. Niets extra bewaard. Niet gekozen (nog): verzamelalbum met medailles.

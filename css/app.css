@@ -1032,7 +1032,10 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 .sk-pionset.dicht .sk-pionset-kop { color: var(--tekst-zacht); font-weight: 600; }
 .sk-nieuw-chip { padding: 2px 9px; border-radius: 99px; background: #e0a915; color: #262a33; font-size: .78rem; font-weight: 800; }
 .sk-pion-slot { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 12px; border: 2px dashed var(--lijn); }
-.sk-pion-slot-emoji { font-size: 1.6rem; filter: grayscale(1) brightness(.35); opacity: .35; }
+.sk-pion-slot-emoji { font-size: 1.6rem; filter: grayscale(1) brightness(0); opacity: .28; }
+:root[data-stijl="regenboog"][data-thema="donker"] .sk-pion-slot-emoji { filter: grayscale(1) brightness(0) invert(1); opacity: .35; }
+@media (prefers-color-scheme: dark) { :root[data-stijl="regenboog"]:not([data-thema="licht"]) .sk-pion-slot-emoji { filter: grayscale(1) brightness(0) invert(1); opacity: .35; } }
+.sk-pion-slot-vraag { font-family: var(--titel); font-size: 1.3rem; font-weight: 800; color: var(--tekst-zacht); opacity: .6; }
 .sk-pionset.nieuw .sk-keuze-pionnen button { border-color: #e0a915; }
 .sk-keuze-kleuren { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .sk-keuze-kleuren button { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--oppervlak); box-shadow: 0 0 0 1px var(--lijn); cursor: pointer; }

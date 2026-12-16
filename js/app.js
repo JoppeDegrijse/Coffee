@@ -4218,20 +4218,29 @@ function openPionKiezer(l, { nieuw = null } = {}) {
     pionnen.querySelectorAll("button[data-pion]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pion === pion ? "true" : "false"));
     kleuren.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kleur === kleur ? "true" : "false")); };
   const knop = (p) => h("button", { "data-pion": p, "aria-label": "Pion " + p, onclick: () => { pion = p; toonVoorbeeld(); } }, p);
-  // Pionnen uit de werelden: gehaald = te kiezen, nog niet = grijs met een slotje ("Vrij in de Woestijn")
-  const sets = S.WERELDEN.map((w, i) => ({ w, i, lijst: S.nieuwePionnen(i) })).filter(x => x.lijst.length).map(({ w, i, lijst }) => {
+  // Pionnen uit de werelden: gehaald = te kiezen; eerstvolgende wereld = grijze schaduwen met slotje (zonder naam);
+  // alle latere werelden samen in één geheim blok met vraagtekens (namen en pionnen blijven geheim voor de kinderen)
+  const metPionnen = S.WERELDEN.map((w, i) => ({ w, i, lijst: S.nieuwePionnen(i) })).filter(x => x.lijst.length);
+  const slotKop = (tekst) => h("h3", { class: "sk-pionset-kop" }, ic("slot"), tekst);
+  const sets = metPionnen.filter(x => x.i <= wi + 1).map(({ w, i, lijst }) => {
     const open = i <= wi;
     return h("section", { class: "sk-pionset" + (open ? "" : " dicht") + (i === nieuw ? " nieuw" : "") },
-      h("h3", { class: "sk-pionset-kop" }, open ? w.emoji + " " + w.kort : [ic("slot"), "Vrij in " + w.naam],
-        i === nieuw ? h("span", { class: "sk-nieuw-chip" }, "Nieuw!") : null),
+      open ? h("h3", { class: "sk-pionset-kop" }, w.emoji + " " + w.kort, i === nieuw ? h("span", { class: "sk-nieuw-chip" }, "Nieuw!") : null)
+        : slotKop("Vrij in de volgende wereld"),
       h("div", { class: "sk-keuze-pionnen" }, lijst.map(p => open ? knop(p)
-        : h("span", { class: "sk-pion-slot", role: "img", "aria-label": "Nog op slot: vrij in " + w.naam }, h("span", { class: "sk-pion-slot-emoji" }, p)))));
+        : h("span", { class: "sk-pion-slot", role: "img", "aria-label": "Nog op slot: vrij in de volgende wereld" },
+            h("span", { class: "sk-pion-slot-emoji" }, p)))));
   });
+  const geheim = metPionnen.filter(x => x.i > wi + 1).reduce((n, x) => n + x.lijst.length, 0);
+  if (geheim) sets.push(h("section", { class: "sk-pionset dicht geheim" },
+    slotKop("Nog " + geheim + " geheime pionnen in verdere werelden"),
+    h("div", { class: "sk-keuze-pionnen", role: "img", "aria-label": "Nog " + geheim + " geheime pionnen" },
+      [0, 1, 2, 3].map(() => h("span", { class: "sk-pion-slot", "aria-hidden": "true" }, h("span", { class: "sk-pion-slot-vraag" }, "?"))))));
   const pionnen = h("div", {}, h("div", { class: "sk-keuze-pionnen" }, S.PIONNEN.map(knop)), sets);
   const kleuren = h("div", { class: "sk-keuze-kleuren" }, S.PION_KLEUREN.map(k => h("button", { "data-kleur": k, style: "background:" + k, "aria-label": "Kleur " + k, onclick: () => { kleur = k; toonVoorbeeld(); } })));
   const venster = sluitbaarVenster([
     h("h2", { class: "sk-titel" }, voorbeeld, "Pion van " + l.naam),
-    h("p", { class: "klein" }, "Laat de leerling zelf een figuurtje en een kleur kiezen. Vanaf de Woestijn komen er in elke nieuwe wereld pionnen bij."),
+    h("p", { class: "klein" }, "Laat de leerling zelf een figuurtje en een kleur kiezen. In nieuwe werelden komen er pionnen bij."),
     pionnen, kleuren,
     h("div", { class: "knoppen" }, h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Annuleren"),
       h("button", { class: "knop", onclick: () => { D.wijzig(g2 => S.zetKaart(g2, l.id, { pion, kleur })); venster.sluit(); toon(); } }, "Bewaren"))

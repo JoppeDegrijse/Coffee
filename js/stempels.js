@@ -135,14 +135,18 @@ export const KAARTEN_PER_WERELD = 2;
 export const WERELDEN = [
   { id: "klassiek", stempel: "★", naam: "de Stempelwereld", kort: "Stempelwereld", emoji: "⭐", deeltjes: ["⭐", "✨", "🍬"] },
   { id: "jungle", stempel: "🍃", naam: "de Jungle", kort: "Jungle", emoji: "🌴", deeltjes: ["🌴", "🦜", "🍌", "🐒"], effect: "blaadjes" },
-  { id: "woestijn", stempel: "🌵", naam: "de Woestijn", kort: "Woestijn", emoji: "🏜️", deeltjes: ["🌵", "🐪", "☀️", "🦂"], effect: "zand" },
-  { id: "onderwater", stempel: "🐟", naam: "de Onderwaterwereld", kort: "Onderwaterwereld", emoji: "🐠", deeltjes: ["🐠", "🐙", "🐚", "🫧"], effect: "bubbels" },
-  { id: "paddenstoelen", stempel: "🍄", naam: "het Paddenstoelenbos", kort: "Paddenstoelenbos", emoji: "🍄", deeltjes: ["🍄", "✨", "🧚", "🌿"], effect: "vuurvliegjes" },
-  { id: "ijs", stempel: "❄️", naam: "de IJswereld", kort: "IJswereld", emoji: "❄️", deeltjes: ["❄️", "🐧", "⛄", "💎"], effect: "sneeuw" },
-  { id: "lava", stempel: "🔥", naam: "de Lavawereld", kort: "Lavawereld", emoji: "🌋", deeltjes: ["🌋", "🔥", "🐉", "🥚"], effect: "vonken" },
-  { id: "ruimte", stempel: "🪐", naam: "de Ruimte", kort: "Ruimte", emoji: "🚀", deeltjes: ["🚀", "🪐", "🌟", "👽"], effect: "sterren" },
-  { id: "goud", stempel: "💎", naam: "het Gouden Rijk", kort: "Gouden Rijk", emoji: "👑", deeltjes: ["👑", "💎", "🌈", "🏰"], effect: "glitter" },
+  { id: "woestijn", stempel: "🌵", naam: "de Woestijn", kort: "Woestijn", emoji: "🏜️", deeltjes: ["🌵", "🐪", "☀️", "🦂"], effect: "zand", pionnen: ["🐪", "🦂", "🦎", "🧞"] },
+  { id: "onderwater", stempel: "🐟", naam: "de Onderwaterwereld", kort: "Onderwaterwereld", emoji: "🐠", deeltjes: ["🐠", "🐙", "🐚", "🫧"], effect: "bubbels", pionnen: ["🦈", "🐠", "🦀", "🐡"] },
+  { id: "paddenstoelen", stempel: "🍄", naam: "het Paddenstoelenbos", kort: "Paddenstoelenbos", emoji: "🍄", deeltjes: ["🍄", "✨", "🧚", "🌿"], effect: "vuurvliegjes", pionnen: ["🧚", "🍄", "🐌", "🦔"] },
+  { id: "ijs", stempel: "❄️", naam: "de IJswereld", kort: "IJswereld", emoji: "❄️", deeltjes: ["❄️", "🐧", "⛄", "💎"], effect: "sneeuw", pionnen: ["⛄", "🦭", "🦌", "🧊"] },
+  { id: "lava", stempel: "🔥", naam: "de Lavawereld", kort: "Lavawereld", emoji: "🌋", deeltjes: ["🌋", "🔥", "🐉", "🥚"], effect: "vonken", pionnen: ["🐉", "🦕", "🌋", "☄️"] },
+  { id: "ruimte", stempel: "🪐", naam: "de Ruimte", kort: "Ruimte", emoji: "🚀", deeltjes: ["🚀", "🪐", "🌟", "👽"], effect: "sterren", pionnen: ["👽", "🛸", "🌙", "🌠"] },
+  { id: "goud", stempel: "💎", naam: "het Gouden Rijk", kort: "Gouden Rijk", emoji: "👑", deeltjes: ["👑", "💎", "🌈", "🏰"], effect: "glitter", pionnen: ["👑", "💎", "🏆", "🧙"] },
 ];
+// Pionnen vrijspelen (dec. 2026, vanaf de Woestijn): elke wereld met "pionnen" geeft er nieuwe bij.
+export const nieuwePionnen = (index) => (WERELDEN[index] && WERELDEN[index].pionnen) || [];
+// Alle pionnen waaruit een leerling in wereld 'index' mag kiezen: de gewone + die van alle gehaalde werelden
+export const pionnenVoor = (index) => [...PIONNEN, ...WERELDEN.slice(0, index + 1).flatMap(w => w.pionnen || [])];
 // Index van de wereld voor een kaartnummer (kaart 1–3 = 0, 4–6 = 1 …); na de laatste wereld blijf je daar
 export const wereldIndex = (kaartNr) => Math.min(WERELDEN.length - 1, Math.floor((Math.max(1, kaartNr) - 1) / KAARTEN_PER_WERELD));
 export const wereldVan = (kaartNr) => WERELDEN[wereldIndex(kaartNr)];

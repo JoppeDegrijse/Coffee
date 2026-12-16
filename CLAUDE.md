@@ -312,7 +312,13 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   gehaald = vinkje, huidige = groter met ring in de wereldkleur, volgende = vervaagd met slotje, latere = "?" (nog geheim);
   eronder "Nog 1 volle kaart tot de Woestijn". Het bord is daarvoor iets lager (`100vh - 270px`), **accessoire op de pion** per wereld (eigen svg's in `ACCESSOIRES`:
   safarihoed, strohoed, duikbril, paddenstoelhoed, muts, helm, ruimtehelm, kroon) en een **proefkaart** in Instellingen → Uitproberen →
-  "Stempelkaart-werelden" (elke wereld bekijken + feest afspelen, niets bewaard). Niet gekozen (nog): verzamelalbum met medailles.
+  "Stempelkaart-werelden" (elke wereld bekijken + feest afspelen, niets bewaard).
+  **Pionnen vrijspelen (dec. 2026, keuze Joppe: vanaf de Woestijn):** elke wereld vanaf de Woestijn heeft 4 eigen pionnen
+  (`pionnen` in `S.WERELDEN`, `S.nieuwePionnen(i)`, `S.pionnenVoor(i)`). Pionkiezer: gewone pionnen + per wereld een rij; nog niet
+  gehaalde werelden = grijze silhouetten met slotje "Vrij in de Onderwaterwereld". Bij het bereiken van zo'n wereld (grote kaart na
+  `wereldFeest`, ook via +1/+2 in het overzicht en in de proefkaart): venster **"Nieuwe pionnen vrijgespeeld!"** (`pionnenFeest`:
+  slotje schudt en springt open, de 4 pionnen ploppen tevoorschijn voor draaiende stralen, confetti met de nieuwe pionnen) met
+  **Later** / **Nieuwe pion kiezen** (opent de kiezer met "Nieuw!" bij die rij). Minder beweging: alles stil. Niets extra bewaard. Niet gekozen (nog): verzamelalbum met medailles.
 - **Bewerkvenster (lesuur):** het **verloop** is een opmaakvak (`opmaakVak` in `js/app.js`): je ziet vet, cursief,
   onderlijnd en opsommingen meteen; knoppen B, I, U en Opsomming (+ Ctrl+B/I/U), geen Drive-knop (@ werkt wel).
   De knoppen werken niet op Inl/Kern/Slot. Plakken neemt enkel de tekst over en zet opsommingstekens uit Word

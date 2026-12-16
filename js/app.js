@@ -4336,7 +4336,7 @@ function toonDoelen(doel) {
 
   const knopjes = (opties, waarde, zet, label) => h("div", { class: "filter", role: "group", "aria-label": label },
     opties.map(([k, t]) => h("button", { class: "filterknop" + (waarde() === k ? " actief" : ""), "aria-pressed": waarde() === k ? "true" : "false",
-      onclick: (e) => { zet(k); e.currentTarget.parentNode.querySelectorAll(".filterknop").forEach(b => { const a = b === e.currentTarget; b.classList.toggle("actief", a); b.setAttribute("aria-pressed", a ? "true" : "false"); }); tekenBoom(); } }, t)));
+      onclick: (e) => { const vorige = e.currentTarget.parentNode.querySelector(".filterknop.actief"), van = vorige && vorige.getBoundingClientRect(); zet(k); e.currentTarget.parentNode.querySelectorAll(".filterknop").forEach(b => { const a = b === e.currentTarget; b.classList.toggle("actief", a); b.setAttribute("aria-pressed", a ? "true" : "false"); }); glijMarkering(van, e.currentTarget); tekenBoom(); } }, t)));
   const filters = h("div", { class: "doelen-filters" },
     knopjes([["alle", "Alle"], ...ll.leerlijnen.map(l => [l.id, l.naam])], () => du.leerlijn, (k) => { du.leerlijn = k; }, "Leerlijn"),
     knopjes([["", "Alle bouwen"], ...L.BOUWEN.map(b => [b, b])], bouwKeuze, (k) => { staat.inst.bouw = k; bewaarInstellingen(); }, "Bouw"),
@@ -5864,9 +5864,30 @@ function plekActieveTab() {
   return el ? el.getBoundingClientRect() : null;
 }
 function glijTab(van) {
-  if (!van || geenBeweging()) return;
-  const el = [...document.querySelectorAll(".balk nav .tab.actief, .onderbalk .onder-tab.actief")].find(e => e.offsetWidth);
-  if (!el) return;
+  glijMarkering(van, [...document.querySelectorAll(".balk nav .tab.actief, .onderbalk .onder-tab.actief")].find(e => e.offsetWidth));
+}
+// Keuzeknoppen (Klasgroep / Taalgroep / Wiskundegroep, Taal / Rekenen, Alle vakken / Taal …): de donkere markering schuift
+// naar de nieuwe keuze, zoals in het menu (dec. 2026, vraag Joppe). Werkt ook als het scherm opnieuw opgebouwd wordt.
+function plekKeuzes() {
+  const uit = new Map(), teller = new Map();
+  for (const g of document.querySelectorAll("main .filter[role=group]:not(.schuif-filter)")) {
+    const naam = g.getAttribute("aria-label") || "", n = (teller.get(naam) || 0) + 1; teller.set(naam, n);
+    const actief = g.querySelectorAll(":scope > .filterknop.actief");
+    if (actief.length === 1 && actief[0].offsetWidth) uit.set(naam + "#" + n, actief[0].getBoundingClientRect());
+  }
+  return uit;
+}
+function glijKeuzes(van) {
+  if (!van || !van.size) return;
+  const teller = new Map();
+  for (const g of document.querySelectorAll("main .filter[role=group]:not(.schuif-filter)")) {
+    const naam = g.getAttribute("aria-label") || "", n = (teller.get(naam) || 0) + 1; teller.set(naam, n);
+    const actief = g.querySelectorAll(":scope > .filterknop.actief");
+    if (actief.length === 1) glijMarkering(van.get(naam + "#" + n), actief[0]);
+  }
+}
+function glijMarkering(van, el) {
+  if (!van || !el || geenBeweging()) return;
   const r = el.getBoundingClientRect();
   const dx = van.left - r.left, dy = van.top - r.top;
   if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
@@ -5981,6 +6002,7 @@ async function toon() {
   sluitMeer();
   E.zetZGrenzen(staat.inst.zGrenzen);
   const vanTab = nieuwScherm ? plekActieveTab() : null;
+  const vanKeuzes = nieuwScherm ? null : plekKeuzes();
   // De zijbalk blijft hetzelfde element (enkel bijgewerkt): opnieuw opbouwen deed de lade onder de muis even dicht- en weer opengaan.
   const oudeBalk = app.querySelector(":scope > .balk"), nieuweBalk = kopbalk();
   if (oudeBalk && zelfdeVorm(oudeBalk, nieuweBalk)) {
@@ -6003,6 +6025,7 @@ async function toon() {
     else if (staat.weergave === "doelen") toonDoelen(inhoud);
     else if (staat.weergave === "gwp") await toonGwp(inhoud);
     else await toonNu(inhoud);
+    if (mijnBeurt === bezigMetTonen) glijKeuzes(vanKeuzes);
     if (nieuwScherm && mijnBeurt === bezigMetTonen) { window.scrollTo(0, 0); inhoud.querySelectorAll(".nu-rechts").forEach(el => { el.scrollTop = 0; }); }
   } catch (e) {
     if (mijnBeurt !== bezigMetTonen) return;

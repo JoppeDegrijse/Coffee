@@ -1272,8 +1272,8 @@ function toonInstellingen(doel) {
 
   const clientVeld = h("input", { type: "text", value: inst.clientId || "", placeholder: "…apps.googleusercontent.com" });
   const padVeld = h("input", { type: "text", value: (inst.map && inst.map.pad) || "", placeholder: "bv. Schoolnaam / SCHOOLJAAR 26 - 27 / AGENDA / MIJN MAP", "aria-label": "Pad van je agendamap" });
-  const zwemVeld = h("input", { type: "date", value: inst.zwemweek || "" });
-  const testVeld = h("input", { type: "datetime-local", value: staat.testtijd ? lokaal(staat.testtijd) : "" });
+  const zwemVeld = h("input", { type: "date", value: inst.zwemweek || "", "aria-label": "Een dag in een zwemweek" });
+  const testVeld = h("input", { type: "datetime-local", value: staat.testtijd ? lokaal(staat.testtijd) : "", "aria-label": "Testtijd" });
 
   doel.replaceChildren(
     h("h2", {}, "Instellingen"),
@@ -2641,7 +2641,7 @@ function toonEvaluatie(doel) {
         })) : h("p", { class: "klein" }, alle.length ? "Geen toetsen voor dit vak." : "Nog geen toetsen. Maak je eerste toets aan met ＋ Nieuwe toets."),
         h("h3", { class: "sectie" }, "Klasoverzicht"),
         h("div", { class: "leerlingknoppen" }, Object.entries(E.VAKKEN).map(([k, v]) =>
-          h("button", { class: "knop secundair", onclick: () => gaNaar("klas", k) }, "▦ " + v.naam))),
+          h("button", { class: "knop secundair", onclick: () => gaNaar("klas", k) }, ic("lijst"), v.naam))),
         h("h3", { class: "sectie" }, "Per leerling"),
         h("div", { class: "leerlingknoppen" }, E.leerlingen(D.data()).map(l =>
           h("button", { class: "knop secundair", onclick: () => gaNaar("leerling", l.id) }, l.naam)))
@@ -3615,7 +3615,7 @@ function toonStempels(doel) {
         h("button", { class: "knop secundair", onclick: openWieDoetMee }, ic("leerlingen"), "Wie doet mee?"),
         h("button", { class: "knop secundair", onclick: () => openGrabbelen(), title: "Wie haalde deze week een volle kaart?" }, ic("cadeau"), "Wie mag grabbelen?"),
         h("button", { class: "knop", title: "Overloopt alle kaarten, telkens in een andere volgorde",
-          onclick: () => { const ll = S.schud(skLeerlingen()); if (ll.length) { sk.netGegeven = null; sk.ronde = ll.map(l => l.id); skGaNaar("kaart", ll[0].id); } } }, "▶ Ronde na de les"))),
+          onclick: () => { const ll = S.schud(skLeerlingen()); if (ll.length) { sk.netGegeven = null; sk.ronde = ll.map(l => l.id); skGaNaar("kaart", ll[0].id); } } }, ic("afspelen"), "Ronde na de les"))),
     skGroepKnoppen(),
     h("p", { class: "klein sk-uitleg" }, "Tik op een leerling om de grote kaart te tonen (ook op het digibord), of geef meteen +1 of +2. Elk 5e vakje = een snoepje, een volle kaart = grabbelen in de verrassingsdoos."),
     levendVak(() => startwaardenMelding()),
@@ -3736,7 +3736,7 @@ function stempelGeschiedenis(leerlingId, max = 12) {
     h("header", {}, h("h3", {}, "Geschiedenis"),
       h("button", { class: "knop klein secundair bewerk", disabled: sk.bezig || null,
         onclick: () => { D.wijzig(g2 => S.verwijder(g2, laatste.id)); toast("Ongedaan gemaakt", (leerlingId ? "" : namen.get(laatste.leerlingId) + ": ") + "−" + laatste.aantal); if (sk.scherm === "kaart") toon(); } },
-        "↶ Laatste ongedaan maken")),
+        ic("ongedaan"), "Laatste ongedaan maken")),
     h("ul", { class: "sk-lijst" }, alle.slice(0, max).map(s => h("li", {},
       h("span", { class: "sk-aantal" }, "+" + s.aantal),
       h("span", { class: "sk-wat" }, leerlingId ? null : h("strong", {}, namen.get(s.leerlingId) + " "), s.les ? h("span", {}, s.les) : null),

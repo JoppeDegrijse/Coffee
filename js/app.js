@@ -47,7 +47,13 @@ function pasThemaToe() {
 function volgendThema() {
   const i = Math.max(0, THEMA_VOLGORDE.indexOf(staat.inst.thema || "auto"));
   staat.inst.thema = THEMA_VOLGORDE[(i + 1) % THEMA_VOLGORDE.length];
-  bewaarInstellingen(); pasThemaToe(); toon();
+  bewaarInstellingen(); themaWissel();
+}
+// Ander thema: zachte overgang van het hele scherm (View Transitions; zonder ondersteuning of bij "minder beweging" meteen)
+function themaWissel() {
+  const doe = () => { pasThemaToe(); toon(); };
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(doe);
+  else doe();
 }
 
 // ---------- Toestand ----------
@@ -1328,7 +1334,7 @@ function toonInstellingen(doel) {
       h("div", { class: "knoppen" }, THEMA_VOLGORDE.map(t => {
         const gekozen = (THEMA_INFO[inst.thema] ? inst.thema : "auto") === t;
         return h("button", { class: "knop" + (gekozen ? "" : " secundair"), "aria-pressed": gekozen ? "true" : "false",
-          onclick: () => { inst.thema = t; bewaarInstellingen(); pasThemaToe(); toon(); } },
+          onclick: () => { inst.thema = t; bewaarInstellingen(); themaWissel(); } },
           ic(THEMA_INFO[t][0]), THEMA_INFO[t][2]);
       }))
     ),

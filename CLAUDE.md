@@ -171,6 +171,11 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   maar flets (`filter: saturate(.35)`, neutrale tegel `--oppervlak-2`, tekst `--tekst-zacht`). Het uur op gekleurde lestegels gebruikt
   `--zacht-op-tint` (token in elk thema; in Espresso lichter). In het weekoverzicht op pc staat "Vandaag" op de rand van de dagkolom (dagtitel blijft op één regel,
   alle dagen beginnen even hoog). Geen teksttekens als icoon in knoppen (▦ ↶ ▶ vervangen door `ic(...)`). Regels onderaan `css/regenboog.css`.
+- **Nazicht dec. 2026, tweede ronde (Joppe: "pas aan wat je zelf zou veranderen"):** **Gemist** in het to-do-scherm = zacht rozerode
+  tegel (`--rood-zacht`) i.p.v. een rood boordje links. **Balken "nieuwe versie" / "verbinden met Google"** op de gsm = brede kaart
+  (links/rechts 12 px) met icoon, vette titel en korte uitleg ("Nieuwe versie van Coffee!" / "Tik hier om ze te laden"), via `balkTekst(pc, titel, uitleg)`
+  in `js/app.js` (`.tekst-pc` op pc ongewijzigd: "Klik om de nieuwe versie van Coffee! te laden"); kladversie-balk ook zonder boordje.
+  Huiswerktabel is zo breed als haar kolommen. Kleine knopjes (`button.minichip`) op gsm 32 px hoog. "Niet vergeten vandaag" is een h3.
 - **Nooit kleur alleen:** altijd kleur + icoon/letter + getal (ook in het donkere thema).
 - Respecteer "minder beweging" (prefers-reduced-motion).
 - **Kleine animaties (dec. 2026, keuze Joppe):** kort (± 0,2 s) en zacht (`schuifIn`, `ZACHT`, `geenBeweging()` in `js/app.js`;

@@ -395,10 +395,13 @@
 /* Voorbije lessen: niet meer doorzichtig (tekst werd onleesbaar, contrast ± 2:1), maar flets van kleur met zachte tekst */
 :root[data-stijl="regenboog"] .rij.voorbij,
 :root[data-stijl="regenboog"] .tijdlijn-item.voorbij > .rij { opacity: 1; filter: saturate(.35); }
-:root[data-stijl="regenboog"] .rij.voorbij :is(.titel, .tijd),
-:root[data-stijl="regenboog"] .tijdlijn-item.voorbij > .rij :is(.titel, .tijd) { color: var(--zacht-op-tint); font-weight: 500; }
-/* Espresso: uur en zachte tekst op een gekleurde lestegel iets lichter (contrast ≥ 4,5:1) */
+/* Espresso: uur op een gekleurde lestegel iets lichter (contrast ≥ 4,5:1) */
 :root[data-stijl="regenboog"] .rij[class*="tint-"] .tijd { color: var(--zacht-op-tint); }
+/* voorbij: altijd zachter dan wat nog komt; een voorbije les krijgt een neutrale tegel zodat de zachte tekst leesbaar blijft */
+:root[data-stijl="regenboog"] .rij.voorbij :is(.titel, .tijd),
+:root[data-stijl="regenboog"] .tijdlijn-item.voorbij > .rij :is(.titel, .tijd) { color: color-mix(in srgb, var(--tekst-zacht) 75%, var(--tekst)); font-weight: 500; }
+:root[data-stijl="regenboog"] .rij.voorbij[class*="tint-"],
+:root[data-stijl="regenboog"] .tijdlijn-item.voorbij > .rij[class*="tint-"] { background: var(--oppervlak-2); border-color: var(--lijn); }
 :root[data-stijl="regenboog"] .sk-startmelding p { color: var(--zacht-op-tint); }
 /* Stempelgeschiedenis: "+2" in een leesbare kleur */
 :root[data-stijl="regenboog"] .sk-aantal { color: var(--link); }
@@ -420,3 +423,5 @@
   .nu-kop > .knoppen { gap: 8px; }
   .nu-kop > .knoppen > .knop { margin: 0; padding-inline: 10px; font-size: .88rem; }
 }
+:root[data-stijl="regenboog"] .rij.voorbij:not([class*="tint-"]) :is(.titel, .tijd),
+:root[data-stijl="regenboog"] .tijdlijn-item.voorbij > .rij:not([class*="tint-"]) :is(.titel, .tijd) { color: var(--tekst-zacht); }

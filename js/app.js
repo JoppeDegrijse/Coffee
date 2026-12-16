@@ -5458,7 +5458,8 @@ function openBewerker(rij, herstel = null) {
     if (zelfdeFoto(voor, na)) return;
     lesStappen.terug.push({ label, voor, na }); lesStappen.vooruit = [];
     if (lesStappen.terug.length > 30) lesStappen.terug.shift();
-    toast(hoofdletter(label), "Ctrl+Z maakt het ongedaan", 0, { tekst: "Ongedaan maken", icoon: "ongedaan", doe: lesTerug });
+    // geen melding bij overnemen of invullen (keuze Joppe); enkel bij iets verwijderen, met "Ongedaan maken"
+    if (/verwijderd$/.test(label)) toast(hoofdletter(label), null, 0, { tekst: "Ongedaan maken", icoon: "ongedaan", doe: lesTerug });
   };
   const lesTerug = () => {
     const s = lesStappen.terug[lesStappen.terug.length - 1];

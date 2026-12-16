@@ -300,7 +300,7 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   Werkt voor alles in het gegevensbestand, niet voor wat in het Google Doc geschreven werd.
   **In het bewerkvenster (dec. 2026, probleemmelding):** knoppen die velden in één keer vervangen (Doelen/Verloop/Materiaal/Onderwerp/Alles
   overnemen, ↪ volgende les, IDEM-inhoud overnemen, een extra regel wissen) gaan via `metStap(label, doe)` in `openBewerker`: een eigen
-  stapellijst (`lesStappen`) met een foto van het venster ervoor en erna + melding met "Ongedaan maken". Ctrl+Z/Ctrl+Y in dat venster
+  stapellijst (`lesStappen`) met een foto van het venster ervoor en erna. Geen melding bij overnemen/invullen (keuze Joppe), enkel bij een extra regel wissen. Ctrl+Z/Ctrl+Y in dat venster
   (ook in een tekstvak) draait zo'n stap terug zolang de velden nog gelijk zijn aan "erna"; anders gewoon de browser (typwerk).
   Buiten een tekstvak maakt Ctrl+Z in het bewerkvenster nooit iets in het gegevensbestand ongedaan. Nieuwe knop die velden invult: via `metStap`.
   Enkele bevestigingsvragen (extra huistaak, stempel, thema verwijderen) zijn vervangen door de melding met "Ongedaan maken". Geef bij nieuwe

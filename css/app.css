@@ -1647,6 +1647,11 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
 .push-sectie { margin-top: 14px; padding-top: 12px; border-top: 1px dashed currentColor; border-top-color: color-mix(in srgb, currentColor 25%, transparent); }
 .push-sectie h4 { margin: 0 0 4px; }
 .push-sectie input.breed { width: min(100%, 26rem); }
+.meldsoorten { border: 0; padding: 0; margin: 14px 0 0; }
+.meldsoorten legend { font-weight: 700; padding: 0; margin-bottom: 4px; }
+.meldsoort { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; margin: 8px 0; cursor: pointer; }
+.meldsoort input { margin-top: 3px; flex: none; width: 18px; height: 18px; }
+.meldsoort > span { display: flex; flex-direction: column; gap: 2px; }
 .push-toestellen { list-style: none; padding: 0; margin: 6px 0 10px; display: grid; gap: 4px; }
 .push-toestellen li { display: flex; align-items: center; gap: 6px; }
 .push-toestellen .uit-blok { margin-left: auto; }

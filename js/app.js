@@ -1481,12 +1481,13 @@ function systeemMeldingKaart(zeg) {
     kaart.replaceChildren(h("h3", {}, "Meldingen op dit toestel"),
       h("p", { class: "klein" }, "Een melding van je computer of gsm zelf wanneer een herinnering valt (op het tijdstip, bij het begin van de les, of om 7 uur " +
         "voor een herinnering voor de hele dag) en één keer per dag als de deadline van een to-do nadert. Je krijgt ze als je niet naar Coffee! kijkt: " +
-        "een ander venster, geminimaliseerd, of je gsm op slot. Coffee! moet daarvoor wel open staan (op de achtergrond mag). " +
-        "Er gaat niets naar een server: je toestel toont de melding zelf."),
+        "een ander venster, geminimaliseerd, of je gsm op slot. Coffee! moet daarvoor open staan (op de achtergrond mag), " +
+        "tenzij je hieronder je eigen pushdienst koppelt."),
       ...(aan ? [h("p", { class: "klein" }, "✓ Meldingen staan aan op dit toestel."),
           h("div", { class: "knoppen" },
             h("button", { class: "knop", onclick: async () => { zeg("ok", (await SM.toon("Testmelding van Coffee!", "Zo ziet een herinnering eruit.", { tag: "coffee-test", weergave: "nu" })) ? "Testmelding verstuurd." : "De melding kon niet getoond worden."); } }, ic("bel"), "Testmelding"),
             h("button", { class: "knop secundair", onclick: () => { inst.systeemMeldingen = false; bewaarInstellingen(); teken(); zeg("ok", "Meldingen staan uit op dit toestel."); } }, "Uitzetten")),
+          meldSoortenKeuze(),
           PU.kan() ? pushSectie(zeg) : null]
       : recht === "niet" ? [h("p", { class: "klein" }, SM.isIos() && !isGeinstalleerd()
           ? "Op iPhone of iPad: zet Coffee! eerst op je beginscherm (zie “Coffee! als app”), open het via dat icoon en zet de meldingen daar aan."
@@ -1497,6 +1498,16 @@ function systeemMeldingKaart(zeg) {
   };
   teken();
   return kaart;
+}
+// Schakelaars per soort melding (gelden voor al je toestellen)
+function meldSoortenKeuze() {
+  return h("fieldset", { class: "meldsoorten" }, h("legend", {}, "Welke meldingen?"),
+    h("p", { class: "klein" }, "Herinneringen en deadlines krijg je altijd. Deze kan je apart aan- of uitzetten (geldt voor al je toestellen):"),
+    ...MELDSOORTEN.map(m => {
+      const vink = h("input", { type: "checkbox", checked: meldSoortAan(m.k) || null });
+      vink.addEventListener("change", () => { zetMeldSoort(m.k, vink.checked); toast("✓ Opgeslagen"); });
+      return h("label", { class: "meldsoort" }, vink, h("span", {}, h("strong", {}, m.naam), h("span", { class: "klein" }, m.uitleg)));
+    }));
 }
 // ---------- Meldingen als Coffee! gesloten is (pushdienst) ----------
 // Je eigen pushdienst (Cloudflare Worker, tools/pushdienst/) verstuurt op het juiste moment een versleuteld seintje.
@@ -1592,6 +1603,97 @@ async function meldDitToestelAan(dienst) {
 
 // De meldingen van de komende 14 dagen: [{ id, wanneer (ms), titel, tekst, tag, weergave }]
 const PUSH_DAGEN = 14, PUSH_OCHTEND = 7 * 60;
+// ---------- Extra meldingen (dec. 2026, keuze Joppe: elk apart aan/uit) ----------
+// ochtend = 7.15 u. op een schooldag: wat vandaag speciaal is (poetsvrouw, zwemmen, huiswerkdag, toets, speciale dag)
+// avond   = 19.30 u. de avond vóór een schooldag: lessen van morgen die nog leeg zijn + to-do's van vandaag die nog open staan
+// todo    = bij de start van een ingepland moment: welke to-do's je dan wilde doen
+// Gedeeld via het gegevensbestand (instellingen → { id: "meldsoorten", ochtend, avond, todo }), want de planning voor de
+// pushdienst wordt gemaakt door het toestel dat open staat, voor al je toestellen samen. Nooit namen van leerlingen in een melding.
+const MELDSOORTEN = [
+  { k: "ochtend", naam: "Ochtendmelding", uitleg: "Op schooldagen om 7.15 u.: wat vandaag speciaal is (poetsvrouw, zwemmen, huiswerkdag, toets of dictee, speciale dag)." },
+  { k: "avond", naam: "Avondmelding", uitleg: "De avond vóór een schooldag om 19.30 u.: lessen van morgen die nog leeg zijn en to-do's van vandaag die nog niet afgevinkt zijn." },
+  { k: "todo", naam: "Tijd voor je to-do", uitleg: "Bij het begin van een moment waarin je een to-do ingepland hebt." }
+];
+const OCHTEND_MIN = 7 * 60 + 15, AVOND_MIN = 19 * 60 + 30, STIL_VANAF = 21 * 60 + 30, STIL_TOT = 7 * 60;
+function meldSoorten() { return (D.data().instellingen || []).find(i => i.id === "meldsoorten" && !i.verwijderd) || {}; }
+const meldSoortAan = (k) => meldSoorten()[k] !== false;
+function zetMeldSoort(k, aan) {
+  D.wijzig(g => {
+    g.instellingen = g.instellingen || [];
+    let x = g.instellingen.find(i => i.id === "meldsoorten");
+    if (!x) { x = { id: "meldsoorten" }; g.instellingen.push(x); }
+    x[k] = !!aan; x.gewijzigd = Date.now(); delete x.verwijderd;
+  }, { label: "meldingen aangepast" });
+}
+// Een schooldag: maandag–vrijdag, met een weekdocument, geen vakantieweek en geen vrije dag. Geeft de dag (zonder vervallen uren) of null.
+async function schooldag(d) {
+  if (weekdagVan(d) > 4) return null;
+  const week = W.weekVoorDatum(staat.weken, d);
+  if (!week || week.vakantie || isVakantieweek(d) || isVrijeDag(bijzondereDag(d))) return null;
+  try { return echteDag((await dagenVan(week)).find(x => x.weekdag === weekdagVan(d)), d) || null; } catch (e) { return null; }
+}
+const legeLes = (r) => r.soort === "les" && !r.idem && !weergaveRij(r).onderwerp;
+async function extraMeldingen(aantal = PUSH_DAGEN) {
+  const uit = [], start = W.middernacht(nu());
+  const op = (d, min) => { const x = new Date(d); x.setHours(0, min, 0, 0); return x.getTime(); };
+  const open = todos().filter(t => !t.klaar && !t.verwijderd);
+  for (let i = 0; i < aantal; i++) {
+    const d = W.plusDagen(start, i), iso = W.isoDatum(d);
+    const dag = await schooldag(d);
+    if (dag && meldSoortAan("ochtend")) {
+      const delen = [], rijen = dag.rijen || [];
+      const b = bijzondereDag(d);
+      if (b && b.soort === "speciaal") delen.push(b.titel + (deelTekst(b) ? " (" + deelTekst(b) + ")" : ""));
+      for (const r of rijen) if (isPoetsuur(r, d)) delen.push("Poetsvrouw om " + W.tijdTekst(r.start) + ": alles op voorhand opruimen");
+      for (const r of rijen) if (r.halfP && isZwemweek(d) === true) delen.push("Zwemmen om " + W.tijdTekst(r.start));
+      if (weekdagVan(d) === 0) delen.push("Huiswerkdag taal");
+      if (weekdagVan(d) === 3) delen.push("Huiswerkdag rekenen");
+      for (const r of rijen) if (isToetsLes(r)) delen.push((/dictee/i.test(toetsTekst(r)) ? "Dictee" : "Toets") + " " + vakVoluit(r.vak) + " om " + W.tijdTekst(r.start));
+      if (delen.length) uit.push({ id: "ochtend-" + iso + "-" + delen.join("|"), wanneer: op(d, OCHTEND_MIN), tag: "coffee-ochtend-" + iso, weergave: "nu",
+        titel: delen.length === 1 ? "Vandaag: " + delen[0] : "Vandaag op school", tekst: delen.length === 1 ? "Fijne dag!" : delen.join(" · ") });
+    }
+    if (meldSoortAan("avond") && await schooldag(W.plusDagen(d, 1))) {
+      const morgen = await schooldag(W.plusDagen(d, 1));
+      const leeg = (morgen.rijen || []).filter(legeLes).length;
+      const nogOpen = open.filter(t => t.gepland && t.gepland.datum === iso && t.gepland.start < AVOND_MIN).length;
+      const delen = [];
+      if (leeg) delen.push(leeg === 1 ? "Morgen is 1 les nog leeg" : "Morgen zijn " + leeg + " lessen nog leeg");
+      if (nogOpen) delen.push(nogOpen === 1 ? "1 to-do van vandaag is nog niet afgevinkt" : nogOpen + " to-do's van vandaag zijn nog niet afgevinkt");
+      if (delen.length) uit.push({ id: "avond-" + iso + "-" + leeg + "-" + nogOpen, wanneer: op(d, AVOND_MIN), tag: "coffee-avond-" + iso,
+        weergave: leeg ? "week" : "todo", titel: delen[0], tekst: delen[1] || (leeg ? "Bekijk ze in Week" : "Bekijk ze bij je to-do's") });
+    }
+    if (meldSoortAan("todo")) {
+      const perSlot = new Map();
+      for (const t of open.filter(t => t.gepland && t.gepland.datum === iso)) {
+        const k = t.gepland.start;
+        if (!perSlot.has(k)) perSlot.set(k, []);
+        perSlot.get(k).push(t);
+      }
+      for (const [min, lijst] of perSlot) {
+        if (min < STIL_TOT || min >= STIL_VANAF) continue;
+        const g = lijst[0].gepland, rest = T.opVolgorde((a, b) => a.aangemaakt - b.aangemaakt);
+        const gesorteerd = lijst.slice().sort(rest);
+        uit.push({ id: "todo-" + iso + "-" + min + "-" + gesorteerd.map(t => t.id).join(","), wanneer: op(d, min), tag: "coffee-todo-" + iso + "-" + min, weergave: "todo",
+          titel: gesorteerd.length === 1 ? "Tijd voor: " + gesorteerd[0].tekst : "Tijd voor " + gesorteerd.length + " to-do's",
+          tekst: (g.titel ? g.titel + ", " : "") + W.tijdTekst(min) + (gesorteerd.length > 1 ? ": " + gesorteerd.map(t => t.tekst).join(" · ") : "") });
+      }
+    }
+  }
+  return uit;
+}
+// Terwijl Coffee! open staat: de extra meldingen van vandaag op hun moment (tot 15 min. te laat)
+async function controleerExtraMeldingen() {
+  if (staat.testtijd || !staat.gebruiker || !staat.weken) return;
+  const t = nu().getTime(), iso = W.isoDatum(nu());
+  const gehad = gemeld();
+  const nieuw = (await extraMeldingen(1)).filter(x => x.wanneer <= t && t - x.wanneer < 15 * 60000 && !gehad[x.tag]);
+  if (!nieuw.length) return;
+  for (const x of nieuw) gehad[x.tag] = iso;
+  bewaarGemeld(gehad, iso);
+  for (const x of nieuw) meld(x.titel, x.tekst, { tag: x.tag, weergave: x.weergave,
+    actie: staat.weergave === x.weergave ? null : { tekst: "Bekijken", doe: () => { staat.weergave = x.weergave; toon(); } } });
+}
+
 async function bouwPushPlan() {
   const n = nu(), vanaf = n.getTime() + 30000, uit = [];
   const op = (iso, min) => { const d = W.vanIso(iso); d.setHours(0, min, 0, 0); return d.getTime(); };
@@ -1628,6 +1730,7 @@ async function bouwPushPlan() {
       titel: lijst.length === 1 ? "Deadline nadert: " + lijst[0].tekst : lijst.length + " to-do's met een deadline die nadert",
       tekst: laat ? (laat === 1 ? "1 ervan is vandaag of al te laat" : laat + " ervan zijn vandaag of al te laat") : "Binnen " + deadlineDagen() + " dagen" });
   }
+  uit.push(...await extraMeldingen());
   return uit.filter(x => x.wanneer > vanaf).sort((a, b) => a.wanneer - b.wanneer);
 }
 
@@ -2346,7 +2449,7 @@ async function controleerHerinneringen() {
   if (heleDag.length) meld(heleDag.length === 1 ? "Vandaag niet vergeten: " + heleDag[0].tekst : "Vandaag niet vergeten",
     heleDag.length === 1 ? "Herinnering voor vandaag" : heleDag.map(x => x.tekst).join(" · "), { tag: "coffee-heledag-" + iso, weergave: "nu" });
 }
-setInterval(() => { controleerHerinneringen(); meldDeadlines(); }, 30000);
+setInterval(() => { controleerHerinneringen(); meldDeadlines(); controleerExtraMeldingen(); }, 30000);
 
 // Eén keer per dag (bij het openen, of zodra een nieuwe dag begint terwijl Coffee! open staat): to-do's met een deadline die nadert
 const DEADLINE_GEMELD = "coffee_deadline_gemeld";

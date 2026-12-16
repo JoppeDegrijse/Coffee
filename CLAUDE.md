@@ -272,6 +272,12 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   de komende 14 dagen (`bouwPushPlan`: eigen herinneringen, rode regels, hele dag om 7 u., deadlines om 7 u.) per toestel versleuteld
   door (`stuurPushPlan`, na elke wijziging, enkel als er iets veranderde). Push komt binnen in `sw.js` (`push`). Is dit toestel aangemeld,
   dan geen extra systeemmelding vanuit de open app (`pushBedientDitToestel`). Afmelden meldt het toestel ook af voor push.
+- **Extra meldingen (dec. 2026, keuze Joppe: 1–3 uit een voorstel van 5, elk aan/uit):** `extraMeldingen()` in `js/app.js`, zowel in het
+  pushplan als terwijl Coffee! open staat (`controleerExtraMeldingen`). **Ochtend** 7.15 u. op schooldagen (`schooldag()`): speciale dag,
+  poetsvrouw, zwemmen, huiswerkdag (taal ma, rekenen do), toets/dictee. **Avond** 19.30 u. vóór een schooldag: lege lessen van morgen
+  (`legeLes`) + to-do's van vandaag die nog open staan (gepland vóór 19.30). **To-do** bij de start van een ingepland moment (niet tussen
+  21.30 en 7 u.). Schakelaars in de kaart Meldingen, gedeeld in het gegevensbestand: `instellingen` → `{ id: "meldsoorten", ochtend, avond, todo }`
+  (ontbreekt = aan). Niet gekozen: vrijdagmelding "volgende week bestaat nog niet", melding "punten nog invullen". Nooit leerlingnamen.
 - **Toetsen uit de agenda (dec. 2026):** een les van taal/wiskunde/WO met "toets" of "dictee" (onderwerp of inhoud) krijgt
   de knop "Toets aanmaken in Evaluatie" (of "Toets in Evaluatie →"); bovenaan Evaluatie de kaart "Toetsen in je agenda"
   (voorbije 3 en komende 2 weken) met Aanmaken / Negeren (`instellingen` → `{ id: "toetsvoorstellen", genegeerd }`).

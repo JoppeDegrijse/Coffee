@@ -1754,3 +1754,15 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
 }
 @keyframes bladIn { from { transform: translateY(40px); opacity: .4; } }
 @keyframes bladUit { to { transform: translateY(40px); opacity: 0; } }
+
+/* Gsm, Nu (dec. 2026, keuze Joppe "lopende les eerst"): bovenaan de lopende les en het dagoverzicht,
+   daarna herinneringen, afdruklijst, deadlines en to-do's. Tablet en pc blijven ongewijzigd. */
+@media (max-width: 700px) {
+  .nu-links > .hoofd, .nu-links > .landing { order: 1; }
+  .nu-links > :not(.herinneringen):not(.afdruklijst):not(.hoofd):not(.levend-herinneringen):not(.afspraken):not(.levend-deadlines):not(.landing):not(.dag-bijzonder):not(.nu-kop) { order: 2; }
+  .nu-rechts > .nu-tijdlijn { order: 3; }
+  .nu-links > .herinneringen, .nu-links > .levend-herinneringen, .nu-links > .afspraken { order: 4; }
+  .nu-links > .afdruklijst { order: 5; }
+  .nu-links > .levend-deadlines { order: 6; }
+  .nu-rechts > .nu-todo { order: 7; }
+}

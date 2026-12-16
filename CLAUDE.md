@@ -208,6 +208,8 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   Daarna rekt `schaalWeek` (js/app.js) elke les evenveel uit (`--les-extra`, max. 80 px; niet de tegels van speciale/vrije
   dagen, en gemeten aan de inhoud, niet aan het kader) zodat de langste dag tot
   onderaan het scherm reikt (ook bij venstergrootte wijzigen); pauzes blijven dun.
+- **Nu op de gsm (dec. 2026, keuze Joppe "lopende les eerst"):** bovenaan de lopende les (+ vorige les/daarna) en het dagoverzicht,
+  daaronder herinneringen, afdruklijst, deadlines en to-do's (CSS `order` onderaan `css/app.css`, enkel ≤ 700 px; tablet/pc ongewijzigd).
 - **Terugknop (gsm):** sluit eerst een open venster of het Meer-menu (bewerkvenster: zoals Annuleren, dus eerst
   de vraag "Niet opgeslagen"), anders terug naar Nu; in Nu sluit de app. Werkt met één extra stap in de
   browsergeschiedenis (`terugBijwerken` in `js/app.js`); een nieuw venster moet via `sluitbaarVenster` (of zelf `.terug` zetten).

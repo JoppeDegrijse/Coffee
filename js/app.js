@@ -2177,17 +2177,21 @@ function toast(hoofd, sub, niveau = 0, actie = null) {
 // ---------- Ongedaan maken (Ctrl+Z) en opnieuw doen (Ctrl+Y of Ctrl+Shift+Z) ----------
 // Werkt voor alles wat in je gegevensbestand staat (to-do's, herinneringen, punten, huiswerk, stempels, thema's …),
 // niet voor wat Coffee! in je Google Doc schreef (dat herstel je in Google Docs zelf: Bewerken → Ongedaan maken).
-function maakOngedaan() {
+// Met Ctrl+Z/Ctrl+Y (viaToets): enkel een klein meldingetje met wat er teruggedraaid werd (keuze Joppe).
+// Met de knop ↶ (bv. op de gsm, zonder toetsenbord): ook een knop "Opnieuw doen".
+function maakOngedaan(viaToets = false) {
   const label = D.ongedaan();
   if (!label) { toast("Niets meer om ongedaan te maken"); return; }
   if (staat.weergave === "instellingen" || staat.weergave === "week" || staat.weergave === "nu") toon();
-  toast("Ongedaan gemaakt", "Teruggedraaid: " + label, 0, D.kanOpnieuw() ? { tekst: "Opnieuw doen", icoon: "herhalen", doe: doeOpnieuw } : null);
+  if (viaToets === true) toast("Ongedaan: " + label);
+  else toast("Ongedaan gemaakt", "Teruggedraaid: " + label, 0, D.kanOpnieuw() ? { tekst: "Opnieuw doen", icoon: "herhalen", doe: doeOpnieuw } : null);
 }
-function doeOpnieuw() {
+function doeOpnieuw(viaToets = false) {
   const label = D.opnieuw();
   if (!label) { toast("Niets om opnieuw te doen"); return; }
   if (staat.weergave === "instellingen" || staat.weergave === "week" || staat.weergave === "nu") toon();
-  toast("Opnieuw gedaan", hoofdletter(label), 0, { tekst: "Ongedaan maken", icoon: "ongedaan", doe: maakOngedaan });
+  if (viaToets === true) toast("Opnieuw: " + label);
+  else toast("Opnieuw gedaan", hoofdletter(label), 0, { tekst: "Ongedaan maken", icoon: "ongedaan", doe: maakOngedaan });
 }
 // In een tekstvak doet Ctrl+Z wat het altijd doet (je typwerk terugdraaien); elders maakt het je laatste wijziging ongedaan.
 const isTypVak = (el) => !!el && (el.isContentEditable || el.tagName === "TEXTAREA" ||
@@ -2198,7 +2202,7 @@ document.addEventListener("keydown", (e) => {
   if (k !== "z" && k !== "y") return;
   if (isTypVak(e.target) || !staat.gebruiker) return;
   e.preventDefault();
-  if (k === "y" || (k === "z" && e.shiftKey)) doeOpnieuw(); else maakOngedaan();
+  if (k === "y" || (k === "z" && e.shiftKey)) doeOpnieuw(true); else maakOngedaan(true);
 });
 // Na iets verwijderen: meteen een knop om het terug te halen (handig op de gsm, zonder toetsenbord)
 D.opGeschiedenis((soort, s) => {
@@ -5465,14 +5469,14 @@ function openBewerker(rij, herstel = null) {
     const s = lesStappen.terug[lesStappen.terug.length - 1];
     if (!s || !zelfdeFoto(foto(), s.na)) return false;
     lesStappen.terug.pop(); lesStappen.vooruit.push(s); zetFoto(s.voor);
-    toast("Ongedaan gemaakt", "Teruggedraaid: " + s.label, 0, { tekst: "Opnieuw doen", icoon: "herhalen", doe: lesOpnieuw });
+    toast("Ongedaan: " + s.label);   // klein meldingetje (keuze Joppe); Ctrl+Y doet opnieuw
     return true;
   };
   const lesOpnieuw = () => {
     const s = lesStappen.vooruit[lesStappen.vooruit.length - 1];
     if (!s || !zelfdeFoto(foto(), s.voor)) return false;
     lesStappen.vooruit.pop(); lesStappen.terug.push(s); zetFoto(s.na);
-    toast("Opnieuw gedaan", hoofdletter(s.label), 0, { tekst: "Ongedaan maken", icoon: "ongedaan", doe: lesTerug });
+    toast("Opnieuw: " + s.label);
     return true;
   };
   // Knoppen om (delen van) een andere les over te nemen in deze les

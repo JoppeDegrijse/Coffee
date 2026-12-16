@@ -190,6 +190,13 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   nieuwe herinnering en net ingeplande to-do lichten even op (`lichtOp(id)` vóór `D.wijzig`, klasse `licht-op`; inplannen scrolt
   ernaartoe als hij buiten beeld valt). Huiswerkvakje: popje. Les opslaan: knop wordt groen "✓ Opgeslagen", daarna sluit het
   venster (geen draaiend bolletje, keuze Joppe).
+- **Animaties, nazicht dec. 2026 (vraag Joppe, regels van Emil Kowalski):** token `--ease-uit` (cubic-bezier(.23, 1, .32, 1)).
+  Klikgevoel (scale .95–.99, 120 ms) op minichips, filterknoppen, zoekknop, ⋯-dagmenu, lesvakjes, toetsrijen, zoekresultaten;
+  hover op filterknoppen. Uitklappen (`details`: Klaar, Doelen, lessen) glijdt open/dicht via `::details-content` + `interpolate-size`
+  (enkel nieuwe browsers). Ander thema = View Transition (0,25 s, `themaWissel()`). Gewone meldingen (toast) komen zacht binnen
+  zonder veren (0,28 s); enkel de feestmelding (`.toast.groot`) veert nog. Afvinken schuift weg met ease-out.
+  **Minder beweging:** niets verschuift meer, maar kleur/doorzichtigheid vloeien nog over (globale regel bovenaan `css/app.css`
+  laat enkel `transition-property` opacity/kleur toe); toast en vensters vervagen kort (`enkelVervagen`), `lichtOpStil` werkt nu echt.
 - **Vensters sluiten (dec. 2026, keuzes Joppe):** klik naast een venster (op de donkere achtergrond), **Esc** en de terugknop van de
   gsm doen hetzelfde: `.terug` van het bovenste venster (`sluitbaarVenster`; één Esc-luisteraar voor alle vensters, een veld of menu
   dat Esc zelf gebruikt doet `preventDefault`/`stopPropagation`). Enkel als de klik ook op de achtergrond begon (tekst selecteren en

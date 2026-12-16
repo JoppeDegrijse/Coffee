@@ -252,8 +252,13 @@ h3.open { color: var(--tekst-zacht); font-style: italic; font-weight: 500 !impor
 .materiaal { background: var(--oppervlak-2); border-radius: var(--r); padding: 12px 14px; align-self: start; }
 .materiaal h4 { margin: 0 0 6px; font-size: .95rem; }
 .materiaal ul { list-style: none; margin: 0; padding: 0; }
-.materiaal li { padding: 2px 0; word-break: break-word; }
-.materiaal li::before { content: "• "; color: var(--tekst-zacht); }
+/* Elke regel: bolletje vooraan, daarnaast de inhoud. Knopjes (links) lopen netjes door naast elkaar en springen samen in,
+   zodat een lang knopje nooit alleen op een nieuwe regel onder een leeg bolletje belandt. */
+.materiaal li { display: grid; grid-template-columns: .7em minmax(0, 1fr); column-gap: 6px; align-items: start; padding: 3px 0; word-break: break-word; }
+.materiaal li::before { content: "•"; color: var(--tekst-zacht); line-height: 1.75rem; text-align: center; }
+.materiaal .mat-inhoud { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; min-height: 1.75rem; }
+.materiaal .mat-inhoud .linkchip, .materiaal .knoppen .linkchip { margin: 0; }
+.materiaal .knoppen { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 
 .linkchip {
   display: inline-flex; align-items: center; gap: 5px; vertical-align: baseline; max-width: 100%;
@@ -1794,6 +1799,15 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
 .tabelvak.hw-vak { width: fit-content; max-width: 100%; }
 .hw-tabel { min-width: 0; }
 .hw-tabel td, .hw-tabel thead th:not(.n) { min-width: 96px; }
+/* Meer ademruimte (dec. 2026, Joppe: "te samengedrukt"): ruimere kolommen en rijen, wel nog altijd niet over het hele scherm */
+@media (min-width: 701px) {
+  .hw-tabel td, .hw-tabel thead th:not(.n) { min-width: 128px; padding-left: 14px; padding-right: 14px; }
+  .hw-tabel tbody td, .hw-tabel tbody th.n { padding-top: 6px; padding-bottom: 6px; }
+  .hw-tabel thead th { padding-top: 16px; padding-bottom: 12px; }
+  .hw-tabel th.n { padding-left: 22px; padding-right: 36px; }
+  .hw-tabel .hw-som { padding-left: 24px !important; padding-right: 24px; }
+  .hw-tabel tfoot td, .hw-tabel tfoot th { padding-top: 12px; padding-bottom: 12px; }
+}
 /* Gsm (dec. 2026, nazicht): kleine knopjes (Inplannen, ✕ …) iets hoger, makkelijker met de duim */
 @media (max-width: 700px) {
   button.minichip { min-height: 32px; padding: 3px 11px; }

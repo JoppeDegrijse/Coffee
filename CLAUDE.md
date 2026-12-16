@@ -175,7 +175,9 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   tegel (`--rood-zacht`) i.p.v. een rood boordje links. **Balken "nieuwe versie" / "verbinden met Google"** op de gsm = brede kaart
   (links/rechts 12 px) met icoon, vette titel en korte uitleg ("Nieuwe versie van Coffee!" / "Tik hier om ze te laden"), via `balkTekst(pc, titel, uitleg)`
   in `js/app.js` (`.tekst-pc` op pc ongewijzigd: "Klik om de nieuwe versie van Coffee! te laden"); kladversie-balk ook zonder boordje.
-  Huiswerktabel is zo breed als haar kolommen. Kleine knopjes (`button.minichip`) op gsm 32 px hoog. "Niet vergeten vandaag" is een h3.
+  Huiswerktabel is zo breed als haar kolommen, op pc/tablet met ruimere kolommen (min. 128 px) en rijen (Joppe: "te samengedrukt").
+  **Materiaal in Nu/leesvenster:** elke regel = bolletje in een eigen kolom + inhoud die netjes doorloopt (`.mat-inhoud`, flex-wrap),
+  zodat een lang link-knopje nooit alleen onder een leeg bolletje belandt. Kleine knopjes (`button.minichip`) op gsm 32 px hoog. "Niet vergeten vandaag" is een h3.
 - **Nooit kleur alleen:** altijd kleur + icoon/letter + getal (ook in het donkere thema).
 - Respecteer "minder beweging" (prefers-reduced-motion).
 - **Kleine animaties (dec. 2026, keuze Joppe):** kort (± 0,2 s) en zacht (`schuifIn`, `ZACHT`, `geenBeweging()` in `js/app.js`;
@@ -205,7 +207,9 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   (Klasgroep/Taalgroep/Wiskundegroep, Taal/Rekenen in Huiswerk, vakken in Evaluatie, filters in Doelen) schuift de donkere markering
   naar de nieuwe keuze: `plekKeuzes()` vóór en `glijKeuzes()` na het opbouwen in `toon()`, `glijMarkering(van, el)` (zelfde CSS als
   de tabbladen: `tab-glijdt`, daarbij `transition: none`, anders vervaagde de achtergrond op de nieuwe plek en flikkerde het op de gsm).
-  `toon()` houdt bij hetzelfde scherm de scrollhoogte vast (`scrollVoor`): opnieuw opbouwen sprong anders naar boven. Een nieuwe keuzegroep krijgt dit vanzelf als hij `class: "filter", role: "group"` en een `aria-label` heeft.
+  `toon()` houdt bij hetzelfde scherm de scrollhoogte vast (`scrollVoor`): opnieuw opbouwen sprong anders naar boven. Ook de apart
+  scrollende rechterkolom van Nu op pc (`BINNEN_SCROLL`, `.nu-rechts`) en de paginahoogte tijdens het opbouwen (`min-height` op `#app`)
+  blijven staan; anders sprong Nu bij het verversen om de 30 s naar boven (probleemmelding dec. 2026). Een nieuwe keuzegroep krijgt dit vanzelf als hij `class: "filter", role: "group"` en een `aria-label` heeft.
   Berichten aan Joppe: "minder beweging" niet meer apart vermelden (wel blijven respecteren).
 - **Vensters sluiten (dec. 2026, keuzes Joppe):** klik naast een venster (op de donkere achtergrond), **Esc** en de terugknop van de
   gsm doen hetzelfde: `.terug` van het bovenste venster (`sluitbaarVenster`; één Esc-luisteraar voor alle vensters, een veld of menu
@@ -292,7 +296,12 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
 - **Ongedaan maken (dec. 2026):** `D.wijzig` onthoudt per wijziging de vorige versie van de gewijzigde items (`js/gegevens.js`,
   max. 50 stappen, snel na elkaar hetzelfde item = één stap). **Ctrl+Z** (buiten tekstvakken) maakt ongedaan, **Ctrl+Y** of
   Ctrl+Shift+Z doet opnieuw; knop ↶ in de kopbalk (ook op gsm); na iets verwijderen een melding met "Ongedaan maken".
-  Werkt voor alles in het gegevensbestand, niet voor wat in het Google Doc geschreven werd. Enkele bevestigingsvragen
+  Werkt voor alles in het gegevensbestand, niet voor wat in het Google Doc geschreven werd.
+  **In het bewerkvenster (dec. 2026, probleemmelding):** knoppen die velden in één keer vervangen (Doelen/Verloop/Materiaal/Onderwerp/Alles
+  overnemen, ↪ volgende les, IDEM-inhoud overnemen, een extra regel wissen) gaan via `metStap(label, doe)` in `openBewerker`: een eigen
+  stapellijst (`lesStappen`) met een foto van het venster ervoor en erna + melding met "Ongedaan maken". Ctrl+Z/Ctrl+Y in dat venster
+  (ook in een tekstvak) draait zo'n stap terug zolang de velden nog gelijk zijn aan "erna"; anders gewoon de browser (typwerk).
+  Buiten een tekstvak maakt Ctrl+Z in het bewerkvenster nooit iets in het gegevensbestand ongedaan. Nieuwe knop die velden invult: via `metStap`. Enkele bevestigingsvragen
   (extra huistaak, stempel, thema verwijderen) zijn vervangen door die melding. Geef bij nieuwe wijzigingen eventueel
   `{ label: "… verwijderd" }` mee aan `D.wijzig` (eindigt het label op "verwijderd", dan verschijnt de melding vanzelf).
 - **Evaluatie:** niveaus ★ Sterk ≥ 80 %, ✓ Goed 65–79 %, ⚠ Aandacht 50–64 %, ! Zorg < 50 % (instelbaar).

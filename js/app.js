@@ -490,7 +490,7 @@ function materiaalWeergave(rij) {
   if (!items.length && !losseLinks.length) return null;
   return h("div", { class: "materiaal" },
     h("h4", {}, ic("rugzak"), "Materiaal"),
-    items.length ? h("ul", {}, items.map(m => h("li", {}, ...metLinks(m)))) : null,
+    items.length ? h("ul", {}, items.map(m => h("li", {}, h("span", { class: "mat-inhoud" }, ...metLinks(m))))) : null,
     losseLinks.length ? h("div", { class: "knoppen" },
       losseLinks.map(l => linkKnop(l, linkLabel(l)))) : null
   );
@@ -5306,7 +5306,7 @@ function openBewerker(rij, herstel = null) {
       return h("div", { class: "extra-rij " + e.klasse, title: e.naam + " (" + e.uitleg + ")" },
         h("span", { class: "extra-teken", "aria-hidden": "true" }, e.teken), veld,
         h("button", { type: "button", class: "knop klein secundair extra-weg", "aria-label": e.naam + " verwijderen", title: "Verwijderen",
-          onclick: () => { extraItems.splice(extraItems.indexOf(it), 1); schrijfExtra(); toonExtra(); } }, ic("kruis")));
+          onclick: () => metStap((it.soort === "herinnering" ? "herinnering" : "therapie/afwezigheid") + " verwijderd", () => { extraItems.splice(extraItems.indexOf(it), 1); schrijfExtra(); toonExtra(); }) }, ic("kruis")));
     }));
   };
   const extraMenu = h("div", { class: "extra-menu", hidden: true },
@@ -5387,15 +5387,15 @@ function openBewerker(rij, herstel = null) {
   if (rij.idem && rij.idemVan) {
     const wanneer = datumTekst(rij.idemVan.datum, { weekday: "short", day: "numeric", month: "short" });
     idemBalk = h("div", { class: "melding info" }, "Deze les staat op IDEM (zoals " + wanneer + "). ",
-      h("button", { type: "button", class: "knop klein", onclick: () => {
+      h("button", { type: "button", class: "knop klein", onclick: () => metStap("inhoud van " + wanneer + " overgenomen", () => {
         const bv = B.rijNaarVelden(rij.idemVan.rij);
         v.onderwerp = bv.onderwerp; v.doelen = bv.doelen; v.verloop = bv.verloop;
         v.hadDoelen = true; v.hadVerloop = true;
         if (rij.materiaalIdem) v.materiaal = bv.materiaal;
         onderwerpVeld.value = v.onderwerp; doelenVeld.value = v.doelen; verloopVeld.value = v.verloop; materiaalVeld.value = v.materiaal;
-        [doelenVeld, verloopVeld, materiaalVeld].forEach(x => x.groei());
-        idemBalk.remove();
-      } }, "↺ Inhoud van " + wanneer + " overnemen"));
+        [doelenVeld, verloopVeld, materiaalVeld].forEach(x => x.groei && x.groei());
+        idemBalk.hidden = true;
+      }) }, "↺ Inhoud van " + wanneer + " overnemen"));
   }
 
   // ----- Rechterkolom (lade): vorige les van hetzelfde vak | zoeken -----
@@ -5432,23 +5432,65 @@ function openBewerker(rij, herstel = null) {
     h("div", { class: "paneel-inhoud" }, vorigePaneel, zoekPaneel));
 
   const zetVeld = (naam, waarde, veld) => { v[naam] = waarde; veld.value = waarde; if (veld.groei) veld.groei(); };
+  // Ongedaan maken in het bewerkvenster: knoppen als "Doelen overnemen", IDEM of een extra regel wissen vervangen
+  // de inhoud in één keer (daar kan de browser zelf niet op terug). Coffee! onthoudt daarom per knopdruk hoe het
+  // venster ervoor en erna stond. Ctrl+Z (ook in een tekstvak) draait zo'n stap terug zolang je er nadien niets meer
+  // aan veranderde; anders doet Ctrl+Z gewoon wat het altijd doet (je typwerk terugdraaien). Ctrl+Y doet opnieuw.
+  const lesStappen = { terug: [], vooruit: [] };
+  const VELDNAMEN = ["vak", "onderwerp", "doelen", "verloop", "materiaal", "herinnering", "therapie"];
+  const foto = () => ({ velden: Object.fromEntries(VELDNAMEN.map(n => [n, v[n] || ""])), hadDoelen: v.hadDoelen, hadVerloop: v.hadVerloop,
+    extra: extraItems.map(i => ({ ...i })), idem: !!(idemBalk && !idemBalk.hidden) });
+  const zelfdeFoto = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const zetFoto = (f) => {
+    const vakAnders = f.velden.vak !== v.vak;
+    Object.assign(v, f.velden); v.hadDoelen = f.hadDoelen; v.hadVerloop = f.hadVerloop;
+    vakVeld.value = v.vak; onderwerpVeld.value = v.onderwerp;
+    for (const [veld, n] of [[doelenVeld, "doelen"], [verloopVeld, "verloop"], [materiaalVeld, "materiaal"]]) { veld.value = v[n]; if (veld.groei) veld.groei(); }
+    extraItems.splice(0, extraItems.length, ...f.extra.map(i => ({ ...i }))); toonExtra();
+    if (idemBalk) idemBalk.hidden = !f.idem;
+    if (vakAnders) { toonVorige(0); toonVorigeNotitie(); }
+  };
+  // Voer een knopactie uit en onthoud ze als één stap
+  const metStap = (label, doe) => {
+    const voor = foto();
+    doe();
+    const na = foto();
+    if (zelfdeFoto(voor, na)) return;
+    lesStappen.terug.push({ label, voor, na }); lesStappen.vooruit = [];
+    if (lesStappen.terug.length > 30) lesStappen.terug.shift();
+    toast(hoofdletter(label), "Ctrl+Z maakt het ongedaan", 0, { tekst: "Ongedaan maken", icoon: "ongedaan", doe: lesTerug });
+  };
+  const lesTerug = () => {
+    const s = lesStappen.terug[lesStappen.terug.length - 1];
+    if (!s || !zelfdeFoto(foto(), s.na)) return false;
+    lesStappen.terug.pop(); lesStappen.vooruit.push(s); zetFoto(s.voor);
+    toast("Ongedaan gemaakt", "Teruggedraaid: " + s.label, 0, { tekst: "Opnieuw doen", icoon: "herhalen", doe: lesOpnieuw });
+    return true;
+  };
+  const lesOpnieuw = () => {
+    const s = lesStappen.vooruit[lesStappen.vooruit.length - 1];
+    if (!s || !zelfdeFoto(foto(), s.voor)) return false;
+    lesStappen.vooruit.pop(); lesStappen.terug.push(s); zetFoto(s.na);
+    toast("Opnieuw gedaan", hoofdletter(s.label), 0, { tekst: "Ongedaan maken", icoon: "ongedaan", doe: lesTerug });
+    return true;
+  };
   // Knoppen om (delen van) een andere les over te nemen in deze les
   const overneemKnoppen = (bv, extra = {}) => {
-    const alles = () => {
+    const alles = () => metStap("alles overgenomen", () => {
       if (!v.vak.trim() && bv.vak) { v.vak = bv.vak; vakVeld.value = bv.vak; toonVorige(0); toonVorigeNotitie(); }
       if (bv.onderwerp) zetVeld("onderwerp", bv.onderwerp, onderwerpVeld);
       if (bv.doelen) { v.hadDoelen = true; zetVeld("doelen", bv.doelen, doelenVeld); }
       if (bv.verloop) { v.hadVerloop = true; zetVeld("verloop", bv.verloop, verloopVeld); }
       if (bv.materiaal) zetVeld("materiaal", bv.materiaal, materiaalVeld);
-      toast("Overgenomen", "Pas aan wat nodig is en klik op Opslaan");
-    };
+    });
+    const neem = (label, doe) => () => metStap(label, doe);
     return h("div", { class: "overnemen" },
-      extra.volgende ? h("button", { type: "button", class: "knop klein", title: "Als lesonderwerp invullen", onclick: () => zetVeld("onderwerp", extra.volgende, onderwerpVeld) }, "↪ " + extra.volgende) : null,
+      extra.volgende ? h("button", { type: "button", class: "knop klein", title: "Als lesonderwerp invullen", onclick: neem("lesonderwerp ingevuld", () => zetVeld("onderwerp", extra.volgende, onderwerpVeld)) }, "↪ " + extra.volgende) : null,
       extra.alles ? h("button", { type: "button", class: "knop klein", onclick: alles }, "Alles overnemen") : null,
-      extra.alles && bv.onderwerp ? h("button", { type: "button", class: "knop klein secundair", onclick: () => zetVeld("onderwerp", bv.onderwerp, onderwerpVeld) }, "Onderwerp overnemen") : null,
-      bv.doelen ? h("button", { type: "button", class: "knop klein secundair", onclick: () => { v.hadDoelen = true; zetVeld("doelen", bv.doelen, doelenVeld); } }, "Doelen overnemen") : null,
-      bv.verloop ? h("button", { type: "button", class: "knop klein secundair", onclick: () => { v.hadVerloop = true; zetVeld("verloop", bv.verloop, verloopVeld); } }, "Verloop overnemen") : null,
-      bv.materiaal ? h("button", { type: "button", class: "knop klein secundair", onclick: () => zetVeld("materiaal", bv.materiaal, materiaalVeld) }, "Materiaal overnemen") : null);
+      extra.alles && bv.onderwerp ? h("button", { type: "button", class: "knop klein secundair", onclick: neem("onderwerp overgenomen", () => zetVeld("onderwerp", bv.onderwerp, onderwerpVeld)) }, "Onderwerp overnemen") : null,
+      bv.doelen ? h("button", { type: "button", class: "knop klein secundair", onclick: neem("doelen overgenomen", () => { v.hadDoelen = true; zetVeld("doelen", bv.doelen, doelenVeld); }) }, "Doelen overnemen") : null,
+      bv.verloop ? h("button", { type: "button", class: "knop klein secundair", onclick: neem("verloop overgenomen", () => { v.hadVerloop = true; zetVeld("verloop", bv.verloop, verloopVeld); }) }, "Verloop overnemen") : null,
+      bv.materiaal ? h("button", { type: "button", class: "knop klein secundair", onclick: neem("materiaal overgenomen", () => zetVeld("materiaal", bv.materiaal, materiaalVeld)) }, "Materiaal overnemen") : null);
   };
 
   // ----- Zoeken in alle lessen (ook de extra mappen) om over te nemen -----
@@ -5556,6 +5598,15 @@ function openBewerker(rij, herstel = null) {
     bewerker
   ]);
   venster.element.terug = probeerSluiten; // terugknop: zelfde als Annuleren (vraagt eerst of je wijzigingen mag weggooien)
+  // Ctrl+Z / Ctrl+Y in dit venster: eerst de stappen van de knoppen hierboven (lesTerug/lesOpnieuw), anders je typwerk.
+  // Buiten een tekstvak maakt Ctrl+Z hier nooit iets in de rest van Coffee! ongedaan (dat zou je achter het venster niet zien).
+  venster.element.addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k !== "z" && k !== "y") return;
+    const gelukt = (k === "y" || e.shiftKey) ? lesOpnieuw() : lesTerug();
+    if (gelukt || !isTypVak(e.target)) { e.preventDefault(); e.stopPropagation(); }
+  });
 
   // Kladversie op dit toestel bijhouden zolang het venster open staat (zie KLADVERSIE)
   let laatsteKlad = "";
@@ -6139,6 +6190,11 @@ async function toon() {
   const vanKeuzes = nieuwScherm ? null : plekKeuzes();
   // hetzelfde scherm opnieuw opgebouwd (bv. andere groep gekozen): op dezelfde scrollhoogte blijven (sprong anders naar boven)
   const scrollVoor = nieuwScherm ? null : window.scrollY;
+  // Ook de rechterkolom van Nu (pc) scrolt apart: onthouden, anders sprong die bij elk verversen (elke 30 s) terug naar boven.
+  // En zolang het scherm opnieuw opgebouwd wordt, blijft de pagina even hoog (anders schoot de browser even naar boven).
+  const BINNEN_SCROLL = ".nu-rechts";
+  const binnenVoor = nieuwScherm ? [] : [...app.querySelectorAll(BINNEN_SCROLL)].map(el => el.scrollTop);
+  app.style.minHeight = nieuwScherm ? "" : app.offsetHeight + "px";
   // De zijbalk blijft hetzelfde element (enkel bijgewerkt): opnieuw opbouwen deed de lade onder de muis even dicht- en weer opengaan.
   const oudeBalk = app.querySelector(":scope > .balk"), nieuweBalk = kopbalk();
   if (oudeBalk && zelfdeVorm(oudeBalk, nieuweBalk)) {
@@ -6151,8 +6207,8 @@ async function toon() {
   if (oudeBalk) { oudeBalk.offsetWidth; oudeBalk.classList.remove("geen-overgang"); }
   terugBijwerken();
   try {
-    if (staat.weergave === "instellingen") return toonInstellingen(inhoud);
-    if (!staat.inst.map) { staat.weergave = "instellingen"; return toon(); }
+    if (staat.weergave === "instellingen") { app.style.minHeight = ""; return toonInstellingen(inhoud); }
+    if (!staat.inst.map) { app.style.minHeight = ""; staat.weergave = "instellingen"; return toon(); }
     if (staat.weergave === "week") await toonWeek(inhoud);
     else if (staat.weergave === "todo") await toonTodo(inhoud);
     else if (staat.weergave === "evaluatie") toonEvaluatie(inhoud);
@@ -6161,11 +6217,16 @@ async function toon() {
     else if (staat.weergave === "doelen") toonDoelen(inhoud);
     else if (staat.weergave === "gwp") await toonGwp(inhoud);
     else await toonNu(inhoud);
+    if (mijnBeurt === bezigMetTonen && !nieuwScherm) {
+      app.style.minHeight = "";
+      inhoud.querySelectorAll(BINNEN_SCROLL).forEach((el, i) => { if (binnenVoor[i]) el.scrollTop = binnenVoor[i]; });
+    }
     if (mijnBeurt === bezigMetTonen && scrollVoor != null && Math.abs(window.scrollY - scrollVoor) > 1) window.scrollTo(0, scrollVoor);
     if (mijnBeurt === bezigMetTonen) glijKeuzes(vanKeuzes);
     if (nieuwScherm && mijnBeurt === bezigMetTonen) { window.scrollTo(0, 0); inhoud.querySelectorAll(".nu-rechts").forEach(el => { el.scrollTop = 0; }); }
   } catch (e) {
     if (mijnBeurt !== bezigMetTonen) return;
+    app.style.minHeight = "";
     toonFout(inhoud, e);
   }
 }

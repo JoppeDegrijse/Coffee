@@ -44,7 +44,7 @@
   --goed-bg: #e9f3ec;  --goed-tekst: #355c42;  --goed-lijn: #cfe3d5;  --goed-vul: #9ccbaa;
   --aandacht-bg: #f5e7bd; --aandacht-tekst: #5f4708; --aandacht-lijn: #e6d38a; --aandacht-vul: #d7b54a;
   --zorg-bg: #f3d6dd;  --zorg-tekst: #7f2338;  --zorg-lijn: #e8b4c2;  --zorg-vul: #c9607a;
-  --geen-bg: #eceef1;  --geen-tekst: #5d6372;
+  --geen-bg: #eceef1;  --geen-tekst: #5d6372; --zacht-op-tint: #5d6372;
   /* deadline nadert (dec. 2026): eigen zachte abrikoos, los van het geel van "Aandacht" in de evaluatie */
   --deadline-bg: #fde6d3; --deadline-tekst: #7a3510; --deadline-lijn: #f3c29b; --deadline-acc: #e0782f; --deadline-op-acc: #ffffff;
 }
@@ -68,7 +68,7 @@
   --goed-bg: #252d26;  --goed-tekst: #bfd8c4;  --goed-lijn: #38473b;  --goed-vul: #54875f;
   --aandacht-bg: #3d3522; --aandacht-tekst: #ecd391; --aandacht-lijn: #685b34; --aandacht-vul: #c9a443;
   --zorg-bg: #42292c;  --zorg-tekst: #f4b5bd;  --zorg-lijn: #6b3e45;  --zorg-vul: #c76878;
-  --geen-bg: #33322f;  --geen-tekst: #aba79e;
+  --geen-bg: #33322f;  --geen-tekst: #aba79e; --zacht-op-tint: #cbc8bf;
   --hw-rood: #e0665c; --hw-groen: #5fae6a; --hw-oranje: #e9973a; --hw-inkt: #1f1e1d;
   /* deadline: heldere abrikoos zoals de pastelaccenten (gevulde chip met donkere letters) */
   --deadline-bg: #ffb37f; --deadline-tekst: #2b1a0d; --deadline-lijn: #ffb37f; --deadline-acc: #ffb37f; --deadline-op-acc: #2b1a0d;
@@ -92,7 +92,7 @@
     --goed-bg: #252d26;  --goed-tekst: #bfd8c4;  --goed-lijn: #38473b;  --goed-vul: #54875f;
     --aandacht-bg: #3d3522; --aandacht-tekst: #ecd391; --aandacht-lijn: #685b34; --aandacht-vul: #c9a443;
     --zorg-bg: #42292c;  --zorg-tekst: #f4b5bd;  --zorg-lijn: #6b3e45;  --zorg-vul: #c76878;
-    --geen-bg: #33322f;  --geen-tekst: #aba79e;
+    --geen-bg: #33322f;  --geen-tekst: #aba79e; --zacht-op-tint: #cbc8bf;
     --hw-rood: #e0665c; --hw-groen: #5fae6a; --hw-oranje: #e9973a; --hw-inkt: #1f1e1d;
     --deadline-bg: #ffb37f; --deadline-tekst: #2b1a0d; --deadline-lijn: #ffb37f; --deadline-acc: #ffb37f; --deadline-op-acc: #2b1a0d;
   }
@@ -390,3 +390,33 @@
 @keyframes tabKleur { from { color: var(--tekst-zacht); } }
 /* de zijbalk wordt bijgewerkt (niet opnieuw opgebouwd): op dat moment geen vervagende achtergronden */
 .balk.geen-overgang .tab { transition: none !important; }
+
+/* ---------- Nazicht leesbaarheid en details (dec. 2026, review desktop + gsm) ---------- */
+/* Voorbije lessen: niet meer doorzichtig (tekst werd onleesbaar, contrast ± 2:1), maar flets van kleur met zachte tekst */
+:root[data-stijl="regenboog"] .rij.voorbij,
+:root[data-stijl="regenboog"] .tijdlijn-item.voorbij > .rij { opacity: 1; filter: saturate(.35); }
+:root[data-stijl="regenboog"] .rij.voorbij :is(.titel, .tijd),
+:root[data-stijl="regenboog"] .tijdlijn-item.voorbij > .rij :is(.titel, .tijd) { color: var(--zacht-op-tint); font-weight: 500; }
+/* Espresso: uur en zachte tekst op een gekleurde lestegel iets lichter (contrast ≥ 4,5:1) */
+:root[data-stijl="regenboog"] .rij[class*="tint-"] .tijd { color: var(--zacht-op-tint); }
+:root[data-stijl="regenboog"] .sk-startmelding p { color: var(--zacht-op-tint); }
+/* Stempelgeschiedenis: "+2" in een leesbare kleur */
+:root[data-stijl="regenboog"] .sk-aantal { color: var(--link); }
+/* Weekoverzicht op pc: "Vandaag" staat op de rand van de dagkolom, zodat de dagtitel op één regel blijft
+   en de lessen van alle dagen even hoog beginnen */
+@media (min-width: 1100px) {
+  :root[data-stijl="regenboog"] main.weergave-week .weekdag.vandaag { position: relative; }
+  :root[data-stijl="regenboog"] main.weergave-week .weekdag.vandaag .vandaag-label {
+    position: absolute; top: -10px; left: 14px; margin: 0; padding: 1px 9px; font-size: .74rem; line-height: 1.4; }
+}
+/* Vinkjes in het GWP even groot als elders */
+.gwp-optie input[type=checkbox] { width: 18px; height: 18px; }
+/* "Toevoegen" even hoog als het invulveld ernaast */
+.snel-rij .knop.klein { align-self: stretch; margin: 0; }
+@media (max-width: 700px) {
+  /* gsm: grotere vinkjes bij to-do's (makkelijker aantikken) */
+  .todo input[type=checkbox] { width: 24px; height: 24px; }
+  /* gsm: knoppen bovenaan een scherm compacter, zodat ze naast elkaar passen in plaats van elk op een eigen rij */
+  .nu-kop > .knoppen { gap: 8px; }
+  .nu-kop > .knoppen > .knop { margin: 0; padding-inline: 10px; font-size: .88rem; }
+}

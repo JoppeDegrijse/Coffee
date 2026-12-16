@@ -167,6 +167,10 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   mee met de tekst). 48 iconen, gemaakt met Claude Imagine; vellen + omzetscript in `tools/iconen/`. Emoji blijven enkel
   voor de klas (pionnen, stempels op het bord, confetti, feestmeldingen) en als tekens in het bewerkvenster
   (❗ rood en 🟢 groen: zo weet Coffee! wat rood/groen wordt in het Doc – niet vervangen). ✓ ★ ⚠ ✕ blijven tekst.
+- **Leesbaarheid (nazicht dec. 2026, WCAG AA nagemeten met axe):** voorbije lessen zijn niet meer doorzichtig (contrast was ± 2:1)
+  maar flets (`filter: saturate(.35)`) met zachte tekst `--zacht-op-tint` (token in elk thema; Espresso lichter, ook voor het uur
+  op gekleurde lestegels). In het weekoverzicht op pc staat "Vandaag" op de rand van de dagkolom (dagtitel blijft op één regel,
+  alle dagen beginnen even hoog). Geen teksttekens als icoon in knoppen (▦ ↶ ▶ vervangen door `ic(...)`). Regels onderaan `css/regenboog.css`.
 - **Nooit kleur alleen:** altijd kleur + icoon/letter + getal (ook in het donkere thema).
 - Respecteer "minder beweging" (prefers-reduced-motion).
 - **Kleine animaties (dec. 2026, keuze Joppe):** kort (± 0,2 s) en zacht (`schuifIn`, `ZACHT`, `geenBeweging()` in `js/app.js`;

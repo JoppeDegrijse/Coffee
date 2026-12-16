@@ -151,7 +151,7 @@
 
 /* herinneringen: grijze tegel, de ! doet het werk */
 :root[data-stijl="regenboog"] .herinneringen { background: var(--oppervlak); border: 0; }
-:root[data-stijl="regenboog"] .herinneringen h4 { color: var(--tekst); font-family: var(--titel); font-weight: 800; font-size: 1.1rem; }
+:root[data-stijl="regenboog"] .herinneringen :is(h3, h4) { color: var(--tekst); font-family: var(--titel); font-weight: 800; font-size: 1.1rem; }
 
 /* het huidige lesuur: een witte tegel met een smalle band in de kleur van het vak */
 :root[data-stijl="regenboog"] .kaart.groot { --vaknu: var(--lijn);
@@ -241,7 +241,9 @@
 :root[data-stijl="regenboog"] .staaf > span { background: var(--tekst-zacht); }
 :root[data-stijl="regenboog"] mark { background: var(--t2-band); }
 :root[data-stijl="regenboog"] .teller-rood { background: var(--rood); color: var(--achtergrond); }
-:root[data-stijl="regenboog"] .gemist-lijst { border-left: 0; box-shadow: inset 4px 0 0 var(--rood); border-top-left-radius: 0; border-bottom-left-radius: 0; }
+/* Gemist (dec. 2026, keuze Joppe): geen rood boordje meer, maar een zacht rozerode tegel (zoals bewaking); de kop "Gemist" + teller en de chip "Gemist: …" zeggen het in woorden */
+:root[data-stijl="regenboog"] .gemist-lijst { border-left: 0; box-shadow: none; background: var(--rood-zacht); }
+:root[data-stijl="regenboog"] .gemist-lijst .minichip.rood { background: var(--achtergrond); }
 :root[data-stijl="regenboog"] .slotgroep { background: var(--oppervlak); border: 0; }
 :root[data-stijl="regenboog"] .slotgroep.perm { background: var(--achtergrond); box-shadow: inset 0 0 0 1.5px var(--perm-lijn); }
 
@@ -425,3 +427,6 @@
 }
 :root[data-stijl="regenboog"] .rij.voorbij:not([class*="tint-"]) :is(.titel, .tijd),
 :root[data-stijl="regenboog"] .tijdlijn-item.voorbij > .rij:not([class*="tint-"]) :is(.titel, .tijd) { color: var(--tekst-zacht); }
+/* Kladversie-balk ("Je was een les aan het bewerken"): geen gekleurd boordje links meer, zoals de andere tegels */
+:root[data-stijl="regenboog"] .kladbalk { border-left: 1px solid var(--lijn); border-radius: 14px; }
+@media (max-width: 700px) { :root[data-stijl="regenboog"] .kladbalk { left: 12px; right: 12px; transform: none; width: auto; max-width: none; } }

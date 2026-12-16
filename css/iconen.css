@@ -11,7 +11,7 @@
 .thema-knop .ic, .tab > .ic { width: 1.15rem; height: 1.15rem; vertical-align: -.22em; }
 .merk-icoon .ic { width: 1.25em; height: 1.25em; vertical-align: -.18em; margin-inline-end: .3em; }
 .chip .stip, .opslagstatus .stip { margin-inline-end: 4px; vertical-align: 1px; }
-.herinneringen h4 .stip { vertical-align: 2px; }
+.herinneringen :is(h3, h4) .stip { vertical-align: 2px; }
 .notitie-invoer .ic { width: 1.25em; height: 1.25em; margin-inline-end: 0; color: var(--tekst-zacht); }
 
 .ic-afspelen { --ic: url(../icons/i/afspelen.svg); }

@@ -266,7 +266,7 @@ h3.open { color: var(--tekst-zacht); font-style: italic; font-weight: 500 !impor
 .label-boven { font-family: var(--titel); font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--tekst-zacht); font-weight: 700; margin: 22px 0 8px; }
 .nu-links > .hoofd > .label-boven:first-child { margin-top: 4px; }
 .herinneringen { background: color-mix(in srgb, var(--rood-zacht) 55%, var(--oppervlak)); border-color: var(--rood-lijn); border-left: 5px solid var(--rood); }
-.herinneringen h4 { margin: 0 0 4px; color: var(--rood); font-size: 1rem; }
+.herinneringen :is(h3, h4) { margin: 0 0 4px; color: var(--rood); font-size: 1rem; }
 .herinneringen ul { margin: 0; padding-left: 18px; }
 .herinneringen .tijd { margin-right: 4px; }
 .wanneer { color: var(--tekst-zacht); margin-right: 8px; white-space: nowrap; }
@@ -1766,3 +1766,29 @@ button.rij.compact.afspraak-rij { border: 1px dashed var(--lijn); background: tr
   .nu-links > .levend-deadlines { order: 6; }
   .nu-rechts > .nu-todo { order: 7; }
 }
+
+/* Huiswerk (dec. 2026, nazicht): de tabel is zo breed als zijn kolommen, niet uitgerekt over het hele scherm */
+.tabelvak.hw-vak { width: fit-content; max-width: 100%; }
+.hw-tabel { min-width: 0; }
+.hw-tabel td, .hw-tabel thead th:not(.n) { min-width: 96px; }
+/* Gsm (dec. 2026, nazicht): kleine knopjes (Inplannen, ✕ …) iets hoger, makkelijker met de duim */
+@media (max-width: 700px) {
+  button.minichip { min-height: 32px; padding: 3px 11px; }
+}
+/* Gsm (dec. 2026, Joppe: "niet mooi op mobiel"): de balken "nieuwe versie" en "verbinden met Google" zijn een brede kaart
+   met icoon, titel en korte uitleg, in plaats van een smalle pil met tekst over vier regels */
+@media (max-width: 700px) {
+  .updatebalk, .verbindbalk { left: 12px; right: 12px; transform: none; width: auto; max-width: none; display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; border-radius: 16px; text-align: left; font-weight: 400; line-height: 1.3; }
+  :is(.updatebalk, .verbindbalk) > .ic { flex: none; width: 1.35em; height: 1.35em; }
+  :is(.updatebalk, .verbindbalk) .tekst-pc { display: none; }
+  :is(.updatebalk, .verbindbalk) .balk-tekst { display: flex; flex-direction: column; min-width: 0; }
+  .balk-tekst > strong { font-family: var(--titel); font-weight: 800; font-size: 1rem; }
+  .balk-tekst > span { font-size: .88rem; opacity: .82; }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  .updatebalk { animation: balkVanBoven .24s cubic-bezier(.2, .8, .2, 1); }
+  .verbindbalk { animation: balkVanOnder .24s cubic-bezier(.2, .8, .2, 1); }
+}
+@keyframes balkVanBoven { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes balkVanOnder { from { opacity: 0; transform: translateY(10px); } }

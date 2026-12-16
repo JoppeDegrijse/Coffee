@@ -2123,7 +2123,7 @@ function herinneringKaart(dag, datum) {
     const alle = uitAgenda.concat(eigen).sort((a, b) => (a.tijd == null ? -1 : a.tijd) - (b.tijd == null ? -1 : b.tijd));
     if (!alle.length) return null;
     return h("div", { class: "kaart herinneringen" },
-      h("h4", {}, h("span", { class: "stip rood", "aria-hidden": "true" }, "!"), " Niet vergeten vandaag"),
+      h("h3", {}, h("span", { class: "stip rood", "aria-hidden": "true" }, "!"), " Niet vergeten vandaag"),
       h("ul", {}, alle.map(x => h("li", {}, h("span", { class: "tijd" }, x.wanneer), " ",
         x.eigen ? h("button", { type: "button", class: "link-knop", title: "Aanpassen", onclick: () => openHerinneringVenster(x.eigen) }, x.t) : x.t))));
   }, "levend-herinneringen");
@@ -5835,13 +5835,17 @@ const vernieuwBijKlik = () => {
 document.addEventListener("click", vernieuwBijKlik, true);
 document.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") vernieuwBijKlik(); }, true);
 
+// Tekst van de balken bovenaan/onderaan: op pc één regel, op de gsm een titel met een korte uitleg eronder
+const balkTekst = (pc, titel, uitleg) => [h("span", { class: "tekst-pc" }, pc),
+  h("span", { class: "tekst-gsm balk-tekst" }, h("strong", {}, titel), h("span", {}, uitleg))];
 function verbergVerbindBalk() { const b = document.querySelector(".verbindbalk"); if (b) b.remove(); }
 function toonVerbindBalk() {
   if (!staat.gebruiker || G.isAangemeld() || document.querySelector(".verbindbalk")) return;
   document.body.appendChild(h("button", { class: "verbindbalk", onclick: async (e) => {
     e.stopPropagation();
     try { await G.meldAan(); verbergVerbindBalk(); if (staat.slaapt) wakker(); else toon(); } catch (x) { /* blijft staan */ }
-  } }, ic("koffie"), staat.slaapt ? "Je ziet de bewaarde agenda. Klik ergens om te verbinden met Google." : "Klik om verder te werken (je Google-verbinding is verlopen)"));
+  } }, ic("koffie"), staat.slaapt ? balkTekst("Je ziet de bewaarde agenda. Klik ergens om te verbinden met Google.", "Bewaarde agenda", "Tik om te verbinden met Google")
+    : balkTekst("Klik om verder te werken (je Google-verbinding is verlopen)", "Verbinding met Google verlopen", "Tik om verder te werken")));
 }
 setInterval(toonVerbindBalk, 60000);
 
@@ -5863,7 +5867,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
         document.body.appendChild(h("button", { class: "updatebalk", onclick: () => {
           if (openBewerking && openBewerking.heeftWijzigingen()) { toast("Eerst je les opslaan", "Sla je les op (of annuleer) en klik dan opnieuw op de balk"); return; }
           ikVroegHet = true; sw.postMessage("nu-bijwerken");
-        } }, ic("koffie"), "Klik om de nieuwe versie van Coffee! te laden"));
+        } }, ic("koffie"), balkTekst("Klik om de nieuwe versie van Coffee! te laden", "Nieuwe versie van Coffee!", "Tik hier om ze te laden")));
       };
       if (reg.waiting) meldNieuw(reg.waiting);
       reg.addEventListener("updatefound", () => {
@@ -5878,7 +5882,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
         // bijgewerkt vanuit een ander venster: hier niets onderbreken, enkel melden
         document.querySelectorAll(".updatebalk").forEach(b => b.remove());
         document.body.appendChild(h("button", { class: "updatebalk", onclick: () => { herladen = true; location.reload(); } },
-          ic("koffie"), "Coffee! werd bijgewerkt in een ander venster. Klik om ook hier de nieuwe versie te laden"));
+          ic("koffie"), balkTekst("Coffee! werd bijgewerkt in een ander venster. Klik om ook hier de nieuwe versie te laden", "Coffee! werd bijgewerkt", "Tik om ook hier de nieuwe versie te laden")));
       });
       setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
       document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });

@@ -1442,6 +1442,7 @@ function openWereldProef(index) {
     await wereldFeest(bord, null, index);
     zetPion(bord, 1, true); bord.vakjes[0].classList.add("gevuld", "nieuw");
     bezig = false; feest.disabled = false;
+    if (S.nieuwePionnen(index).length) pionnenFeest(null, index);
   } }, "Feest van de nieuwe wereld afspelen");
   const venster = sluitbaarVenster([titel,
     h("div", { class: "sk-proefbord" }, bord.el),
@@ -3574,11 +3575,13 @@ async function wereldFeest(bord, l, index) {
   poort.remove();
   b.classList.add("weg"); await wacht(300); b.remove();
 }
+// Geeft de nieuwe wereld terug als de pion er net in aankwam (anders null)
 async function animeer(bord, l, stappen) {
+  let bereikt = null;
   for (const s of stappen) {
     if (s.vakje === 1 && s.totaal > 1) {           // vorige kaart was vol: nieuwe kaart
       const w = S.wereldIndex(s.kaart);
-      if (w !== bord.wereld) await wereldFeest(bord, l, w);   // en meteen een nieuwe wereld
+      if (w !== bord.wereld) { await wereldFeest(bord, l, w); bereikt = w; }   // en meteen een nieuwe wereld
       else {
         const b = toonBanner(bord, "✨ Nieuwe kaart!", "Kaart " + s.kaart, false);
         await wacht(900); vulTot(bord, 0); zetPion(bord, 0, false); await wacht(500); b.remove();
@@ -3591,6 +3594,7 @@ async function animeer(bord, l, stappen) {
     await wacht(zonderBeweging() ? 60 : 260);
     if (s.beloning) await vierOpBord(bord, l, s);
   }
+  return bereikt;
 }
 
 // ----- Schermen -----
@@ -3691,6 +3695,8 @@ function stempelRaster() {
     const snel = (n) => async (e) => {
       const knop = e.currentTarget;
       const stappen = await geefStempels(l, n);
+      const naar = stappen.length ? S.wereldIndex(stappen[stappen.length - 1].kaart) : null;
+      if (naar != null && naar !== S.wereldIndex(st.kaart) && S.nieuwePionnen(naar).length) { pionnenFeest(l, naar); return; }
       const r = knop.getBoundingClientRect();
       const beloning = stappen.find(s => s.beloning === "doos") || stappen.find(s => s.beloning);
       if (beloning) {
@@ -3793,8 +3799,10 @@ function toonStempelkaart(doel, l) {
     if (sk.bezig) return;
     sk.bezig = true;
     acties.querySelectorAll("button").forEach(b => { b.disabled = true; });
-    try { await animeer(bord, l, await geefStempels(l, n)); }
+    let bereikt = null;
+    try { bereikt = await animeer(bord, l, await geefStempels(l, n)); }
     finally { sk.bezig = false; sk.netGegeven = l.id; toon(); }
+    if (bereikt != null && S.nieuwePionnen(bereikt).length) pionnenFeest(l, bereikt);
   };
   const netGegeven = sk.netGegeven === l.id;
   const acties = h("div", { class: "sk-acties" },
@@ -3829,22 +3837,66 @@ function toonStempelkaart(doel, l) {
         stempelGeschiedenis(l.id, 8))));
 }
 
-function openPionKiezer(l) {
-  let { pion, kleur } = S.kaartVan(D.data(), l.id);
+function openPionKiezer(l, { nieuw = null } = {}) {
+  const g = D.data();
+  let { pion, kleur } = S.kaartVan(g, l.id);
+  const wi = S.wereldIndex(S.stand(S.totaal(g, l.id)).kaart);
   const voorbeeld = h("span", { class: "sk-pionbol groot" });
   const toonVoorbeeld = () => { voorbeeld.textContent = pion; voorbeeld.style.setProperty("--kleur", kleur);
-    pionnen.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.pion === pion ? "true" : "false"));
+    pionnen.querySelectorAll("button[data-pion]").forEach(b => b.setAttribute("aria-pressed", b.dataset.pion === pion ? "true" : "false"));
     kleuren.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kleur === kleur ? "true" : "false")); };
-  const pionnen = h("div", { class: "sk-keuze-pionnen" }, S.PIONNEN.map(p => h("button", { "data-pion": p, "aria-label": "Pion " + p, onclick: () => { pion = p; toonVoorbeeld(); } }, p)));
+  const knop = (p) => h("button", { "data-pion": p, "aria-label": "Pion " + p, onclick: () => { pion = p; toonVoorbeeld(); } }, p);
+  // Pionnen uit de werelden: gehaald = te kiezen, nog niet = grijs met een slotje ("Vrij in de Woestijn")
+  const sets = S.WERELDEN.map((w, i) => ({ w, i, lijst: S.nieuwePionnen(i) })).filter(x => x.lijst.length).map(({ w, i, lijst }) => {
+    const open = i <= wi;
+    return h("section", { class: "sk-pionset" + (open ? "" : " dicht") + (i === nieuw ? " nieuw" : "") },
+      h("h3", { class: "sk-pionset-kop" }, open ? w.emoji + " " + w.kort : [ic("slot"), "Vrij in " + w.naam],
+        i === nieuw ? h("span", { class: "sk-nieuw-chip" }, "Nieuw!") : null),
+      h("div", { class: "sk-keuze-pionnen" }, lijst.map(p => open ? knop(p)
+        : h("span", { class: "sk-pion-slot", role: "img", "aria-label": "Nog op slot: vrij in " + w.naam }, h("span", { class: "sk-pion-slot-emoji" }, p)))));
+  });
+  const pionnen = h("div", {}, h("div", { class: "sk-keuze-pionnen" }, S.PIONNEN.map(knop)), sets);
   const kleuren = h("div", { class: "sk-keuze-kleuren" }, S.PION_KLEUREN.map(k => h("button", { "data-kleur": k, style: "background:" + k, "aria-label": "Kleur " + k, onclick: () => { kleur = k; toonVoorbeeld(); } })));
   const venster = sluitbaarVenster([
     h("h2", { class: "sk-titel" }, voorbeeld, "Pion van " + l.naam),
-    h("p", { class: "klein" }, "Laat de leerling zelf een figuurtje en een kleur kiezen."),
+    h("p", { class: "klein" }, "Laat de leerling zelf een figuurtje en een kleur kiezen. Vanaf de Woestijn komen er in elke nieuwe wereld pionnen bij."),
     pionnen, kleuren,
     h("div", { class: "knoppen" }, h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Annuleren"),
-      h("button", { class: "knop", onclick: () => { D.wijzig(g => S.zetKaart(g, l.id, { pion, kleur })); venster.sluit(); toon(); } }, "Bewaren"))
+      h("button", { class: "knop", onclick: () => { D.wijzig(g2 => S.zetKaart(g2, l.id, { pion, kleur })); venster.sluit(); toon(); } }, "Bewaren"))
   ], { klein: true, bewaren: true });
   toonVoorbeeld();
+  if (nieuw != null) requestAnimationFrame(() => {
+    const el = venster.element.querySelector(".sk-pionset.nieuw");
+    if (el) el.scrollIntoView({ block: "center", behavior: geenBeweging() ? "auto" : "smooth" });
+  });
+}
+
+// Feest wanneer een leerling een wereld met nieuwe pionnen bereikt: slotje springt open, de pionnen ploppen tevoorschijn.
+// l = null in de proefkaart (dan enkel kijken, niets kiezen).
+function pionnenFeest(l, index) {
+  const w = S.WERELDEN[index], nieuw = S.nieuwePionnen(index), stijl = WERELD_STIJL[w.id] || {};
+  const rustig = zonderBeweging();
+  const slot = h("span", { class: "sk-pf-slot", "aria-hidden": "true" }, "🔒");
+  const venster = sluitbaarVenster([
+    h("div", { class: "sk-pionfeest" + (rustig ? " rustig" : ""), style: "--w-ring:" + (stijl.ring || "#e0a915") },
+      h("p", { class: "sk-pf-label" }, w.emoji + " " + w.kort),
+      h("h2", {}, "Nieuwe pionnen vrijgespeeld!"),
+      h("div", { class: "sk-pf-rij" }, slot,
+        nieuw.map((p, i) => h("span", { class: "sk-pf-pion", style: "--i:" + i, "aria-label": "Pion " + p, role: "img" }, p))),
+      h("p", {}, (l ? l.naam + " mag nu ook " : "Wie hier aankomt, mag ook ") + (nieuw.length === 1 ? "deze pion" : "deze " + nieuw.length + " pionnen") + " kiezen."),
+      h("div", { class: "knoppen" },
+        l ? h("button", { class: "knop secundair", onclick: () => venster.sluit() }, "Later") : null,
+        l ? h("button", { class: "knop", onclick: () => { venster.sluit(); openPionKiezer(l, { nieuw: index }); } }, "Nieuwe pion kiezen")
+          : h("button", { class: "knop", onclick: () => venster.sluit() }, "Mooi!")))
+  ], { klein: true });
+  if (rustig) { slot.textContent = "🔓"; return; }
+  setTimeout(() => { slot.textContent = "🔓"; slot.classList.add("open"); }, 650);
+  setTimeout(() => {
+    const r = venster.element.querySelector(".sk-pf-rij");
+    if (!r || !r.isConnected) return;
+    const k = r.getBoundingClientRect();
+    strooi(k.left + k.width / 2, k.top + k.height / 2, 1, nieuw, stijl.stralen || SK_KLEUREN);
+  }, 1100);
 }
 
 // Op vrijdag: wie haalde deze week (maandag–zondag) een volle kaart en mag dus grabbelen? Met ‹ › naar een andere week.

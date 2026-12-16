@@ -1019,6 +1019,13 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 .sk-keuze-pionnen { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 10px 0; }
 .sk-keuze-pionnen button { font-size: 1.6rem; aspect-ratio: 1; border-radius: 12px; border: 2px solid var(--lijn); background: var(--oppervlak); cursor: pointer; }
 .sk-keuze-pionnen button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-zacht); }
+/* Pionnen uit de werelden (vanaf de Woestijn): open sets kiezen, dichte sets grijs met slotje */
+.sk-pionset-kop { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 1rem; font-weight: 700; }
+.sk-pionset.dicht .sk-pionset-kop { color: var(--tekst-zacht); font-weight: 600; }
+.sk-nieuw-chip { padding: 2px 9px; border-radius: 99px; background: #e0a915; color: #262a33; font-size: .78rem; font-weight: 800; }
+.sk-pion-slot { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 12px; border: 2px dashed var(--lijn); }
+.sk-pion-slot-emoji { font-size: 1.6rem; filter: grayscale(1) brightness(.35); opacity: .35; }
+.sk-pionset.nieuw .sk-keuze-pionnen button { border-color: #e0a915; }
 .sk-keuze-kleuren { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .sk-keuze-kleuren button { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--oppervlak); box-shadow: 0 0 0 1px var(--lijn); cursor: pointer; }
 .sk-keuze-kleuren button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--tekst); }
@@ -1199,6 +1206,33 @@ button.rij.compact.landing-rij .levend { margin-left: auto; align-self: center; 
 .sk-poort.open .sk-poort-slot { transform: translate(-50%, -50%) scale(0); transition-delay: 0s; }
 .sk-banner.wereld { border-color: var(--w-ring, #7f9db8); background: #fff; }
 .sk-banner.wereld strong { font-size: 8.5cqw; }
+
+/* Feest: nieuwe pionnen vrijgespeeld (slotje springt open, pionnen ploppen tevoorschijn met draaiende stralen erachter) */
+.sk-pionfeest { text-align: center; }
+.sk-pionfeest .knoppen { justify-content: center; }
+.sk-pionfeest h2 { margin: 4px 0 0; font-size: 1.6rem; font-weight: 800; }
+.sk-pf-label { display: inline-block; margin: 0; padding: 4px 14px; border-radius: 99px; background: var(--w-ring); color: #fff; font-weight: 800; }
+.sk-pf-rij { position: relative; display: flex; justify-content: center; gap: 14px; margin: 26px 0 22px; min-height: 72px; isolation: isolate; }
+.sk-pf-rij::before { content: ""; position: absolute; left: 50%; top: 50%; width: 320px; height: 320px; margin: -160px 0 0 -160px; z-index: -1; border-radius: 50%;
+  pointer-events: none; background: repeating-conic-gradient(color-mix(in srgb, var(--w-ring) 38%, transparent) 0 9deg, transparent 9deg 18deg);
+  -webkit-mask: radial-gradient(closest-side, #000 30%, transparent 100%); mask: radial-gradient(closest-side, #000 30%, transparent 100%);
+  animation: skPfStralen 14s linear infinite, skPfIn .6s ease-out .9s both; }
+.sk-pf-slot { position: absolute; left: 50%; top: 50%; translate: -50% -50%; font-size: 3.2rem; line-height: 1; z-index: 2; pointer-events: none;
+  animation: skPfSchud .5s ease-in-out .1s 1; }
+.sk-pf-slot.open { animation: skPfSlotWeg .55s cubic-bezier(.5, 0, .75, 0) forwards; }
+.sk-pf-pion { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; font-size: 2.3rem; background: #fff;
+  box-shadow: 0 0 0 3px var(--w-ring), 0 8px 18px rgba(0, 0, 0, .18);
+  animation: skPfPop .55s cubic-bezier(.34, 1.56, .64, 1) both, skPfWiebel 2.6s ease-in-out infinite;
+  animation-delay: calc(1s + var(--i) * .16s), calc(1.8s + var(--i) * .3s); }
+@keyframes skPfStralen { to { rotate: 360deg; } }
+@keyframes skPfIn { from { opacity: 0; scale: .4; } }
+@keyframes skPfSchud { 0%, 100% { rotate: 0deg; } 25% { rotate: -14deg; } 75% { rotate: 14deg; } }
+@keyframes skPfSlotWeg { 0% { scale: 1; opacity: 1; } 30% { scale: 1.25; } 100% { scale: 0; opacity: 0; } }
+@keyframes skPfPop { from { transform: scale(0) rotate(-35deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes skPfWiebel { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+.sk-pionfeest.rustig .sk-pf-slot { display: none; }
+@media (prefers-reduced-motion: reduce) { .sk-pf-rij::before, .sk-pf-pion, .sk-pf-slot { animation: none; } }
+@media (max-width: 420px) { .sk-pf-rij { gap: 10px; } .sk-pf-pion { width: 56px; height: 56px; font-size: 1.9rem; } }
 
 /* Reisroute onder de kaart (alle werelden, de volgende vervaagd met slotje) */
 .sk-route { width: 100%; max-width: min(100%, calc((100vh - 270px) * 100 / 116)); margin-top: 12px; }

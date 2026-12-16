@@ -1552,7 +1552,7 @@ function pushSectie(zeg) {
     }
     const toestellen = pushToestellen();
     const hier = ditPushToestel && toestellen.find(t => t.endpoint === ditPushToestel.endpoint);
-    vak.replaceChildren(kop,
+    vak.replaceChildren(...[kop,
       h("p", { class: "klein" }, hier ? "✓ Dit toestel krijgt meldingen, ook als Coffee! gesloten is." :
         "Meld dit toestel aan om meldingen te krijgen als Coffee! gesloten is. Doe dat op elk toestel waarop je meldingen wil (gsm en pc)."),
       toestellen.length ? h("ul", { class: "push-toestellen" }, toestellen.map(t => h("li", {},
@@ -1582,10 +1582,28 @@ function pushSectie(zeg) {
         h("button", { class: "knop secundair", onclick: () => {
           D.wijzig(g => { const x = g.instellingen.find(i => i.id === "pushdienst"); if (x) { x.verwijderd = true; x.gewijzigd = Date.now(); } }, { label: "pushdienst ontkoppeld" });
           teken();
-        } }, "Pushdienst ontkoppelen")));
+        } }, "Pushdienst ontkoppelen"))].filter(Boolean));
   };
   vak.replaceChildren(h("h4", {}, "Ook als Coffee! gesloten is"), h("p", { class: "klein" }, "Laden…"));
-  PU.huidigToestel().then(t => { ditPushToestel = t; }).catch(() => {}).finally(teken);
+  // Hoe staat het bij de pushdienst zelf? Een melding die al minuten klaarstaat = de pushdienst kijkt niet elke minuut (Cron Trigger ontbreekt)
+  const dienstStaat = async () => {
+    const dienst = pushDienst();
+    if (!dienst) return;
+    let regel;
+    try {
+      const st = await PU.status(dienst.url, dienst.geheim);
+      const achter = st.volgende != null && Date.now() - st.volgende > 3 * 60000;
+      regel = achter
+        ? h("p", { class: "melding fout" }, "Je pushdienst verstuurt niets op tijd. Zet in Cloudflare bij je worker de Cron Trigger aan: " +
+            "Settings → Trigger Events → Add → Cron Triggers, vul * * * * * in (vijf sterretjes met een spatie ertussen) en bewaar.")
+        : h("p", { class: "klein" }, "Bij je pushdienst: " + (st.gepland === 1 ? "1 melding" : st.gepland + " meldingen") + " klaar" +
+            (st.volgende ? ", de eerste op " + new Date(st.volgende).toLocaleString("nl-BE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "") + ".");
+    } catch (e) { regel = h("p", { class: "melding fout" }, "Je pushdienst antwoordt niet: " + (e.message || e)); }
+    vak.querySelector(".dienst-staat")?.remove();
+    regel.classList.add("dienst-staat");
+    vak.querySelector(".knoppen")?.before(regel);
+  };
+  PU.huidigToestel().then(t => { ditPushToestel = t; }).catch(() => {}).finally(async () => { await teken(); await stuurPushPlan().catch(() => {}); dienstStaat(); });
   return vak;
 }
 async function meldDitToestelAan(dienst) {
@@ -1737,7 +1755,11 @@ async function bouwPushPlan() {
 // De planning versleutelen (per toestel) en naar je pushdienst sturen. Enkel als er iets veranderde (of na 6 uur).
 const PUSH_VORIGE = "coffee_push_plan";
 let pushBezig = null, pushTimer = null;
-function planPushSturen(ms = 8000) { clearTimeout(pushTimer); pushTimer = setTimeout(() => stuurPushPlan(), ms); }
+function planPushSturen(ms = 3000) { clearTimeout(pushTimer); pushTimer = setTimeout(() => { pushTimer = null; stuurPushPlan(); }, ms); }
+// Coffee! gaat naar de achtergrond of dicht (gsm op slot, andere app) terwijl er nog een wijziging moet vertrekken: meteen doorsturen
+function pushNuAlsNodig() { if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; stuurPushPlan(); } }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") pushNuAlsNodig(); });
+window.addEventListener("pagehide", pushNuAlsNodig);
 async function stuurPushPlan(altijd = false) {
   if (pushBezig) return pushBezig;
   pushBezig = (async () => {

@@ -271,7 +271,7 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   en per toestel `{ id: "pushtoestel-…", soort: "pushtoestel", endpoint, p256dh, auth, naam }`. Elk open toestel stuurt de planning van
   de komende 14 dagen (`bouwPushPlan`: eigen herinneringen, rode regels, hele dag om 7 u., deadlines om 7 u.) per toestel versleuteld
   door (`stuurPushPlan`, na elke wijziging, enkel als er iets veranderde). Push komt binnen in `sw.js` (`push`). Is dit toestel aangemeld,
-  dan geen extra systeemmelding vanuit de open app (`pushBedientDitToestel`). Afmelden meldt het toestel ook af voor push.
+  dan geen extra systeemmelding vanuit de open app (`pushBedientDitToestel`). Een wijziging vertrekt na 3 s, of meteen als Coffee! naar de achtergrond gaat (`pushNuAlsNodig`). De kaart toont de stand bij de pushdienst (`/status`); staat de eerste melding al > 3 min klaar, dan de waarschuwing dat de Cron Trigger ontbreekt. Afmelden meldt het toestel ook af voor push.
 - **Extra meldingen (dec. 2026, keuze Joppe: 1–3 uit een voorstel van 5, elk aan/uit):** `extraMeldingen()` in `js/app.js`, zowel in het
   pushplan als terwijl Coffee! open staat (`controleerExtraMeldingen`). **Ochtend** 7.15 u. op schooldagen (`schooldag()`): speciale dag,
   poetsvrouw, zwemmen, huiswerkdag (taal ma, rekenen do), toets/dictee. **Avond** 19.30 u. vóór een schooldag: lege lessen van morgen

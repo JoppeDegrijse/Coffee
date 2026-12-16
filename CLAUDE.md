@@ -177,7 +177,8 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   in `js/app.js` (`.tekst-pc` op pc ongewijzigd: "Klik om de nieuwe versie van Coffee! te laden"); kladversie-balk ook zonder boordje.
   Huiswerktabel is zo breed als haar kolommen, op pc/tablet met ruimere kolommen (min. 128 px) en rijen (Joppe: "te samengedrukt").
   **Materiaal in Nu/leesvenster:** elke regel = bolletje in een eigen kolom + inhoud die netjes doorloopt (`.mat-inhoud`, flex-wrap),
-  zodat een lang link-knopje nooit alleen onder een leeg bolletje belandt. Kleine knopjes (`button.minichip`) op gsm 32 px hoog. "Niet vergeten vandaag" is een h3.
+  zodat een lang link-knopje nooit alleen onder een leeg bolletje belandt.
+  Kleine knopjes (`button.minichip`) op gsm 32 px hoog. "Niet vergeten vandaag" is een h3.
 - **Nooit kleur alleen:** altijd kleur + icoon/letter + getal (ook in het donkere thema).
 - Respecteer "minder beweging" (prefers-reduced-motion).
 - **Kleine animaties (dec. 2026, keuze Joppe):** kort (± 0,2 s) en zacht (`schuifIn`, `ZACHT`, `geenBeweging()` in `js/app.js`;
@@ -301,9 +302,9 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   overnemen, ↪ volgende les, IDEM-inhoud overnemen, een extra regel wissen) gaan via `metStap(label, doe)` in `openBewerker`: een eigen
   stapellijst (`lesStappen`) met een foto van het venster ervoor en erna + melding met "Ongedaan maken". Ctrl+Z/Ctrl+Y in dat venster
   (ook in een tekstvak) draait zo'n stap terug zolang de velden nog gelijk zijn aan "erna"; anders gewoon de browser (typwerk).
-  Buiten een tekstvak maakt Ctrl+Z in het bewerkvenster nooit iets in het gegevensbestand ongedaan. Nieuwe knop die velden invult: via `metStap`. Enkele bevestigingsvragen
-  (extra huistaak, stempel, thema verwijderen) zijn vervangen door die melding. Geef bij nieuwe wijzigingen eventueel
-  `{ label: "… verwijderd" }` mee aan `D.wijzig` (eindigt het label op "verwijderd", dan verschijnt de melding vanzelf).
+  Buiten een tekstvak maakt Ctrl+Z in het bewerkvenster nooit iets in het gegevensbestand ongedaan. Nieuwe knop die velden invult: via `metStap`.
+  Enkele bevestigingsvragen (extra huistaak, stempel, thema verwijderen) zijn vervangen door de melding met "Ongedaan maken". Geef bij nieuwe
+  wijzigingen eventueel `{ label: "… verwijderd" }` mee aan `D.wijzig` (eindigt het label op "verwijderd", dan verschijnt de melding vanzelf).
 - **Evaluatie:** niveaus ★ Sterk ≥ 80 %, ✓ Goed 65–79 %, ⚠ Aandacht 50–64 %, ! Zorg < 50 % (instelbaar).
   a = afwezig, v = vrijgesteld. Woordleestoets: goed/fout per minuut, vergelijking met z-score
   (steekproef-SD, n − 1), grenzen standaard ±0,5 en −1 (instelbaar); telt niet mee in de procenten.

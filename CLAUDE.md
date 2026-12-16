@@ -266,7 +266,7 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   `js/systeemmelding.js`). Herinneringen (eigen op tijdstip/les, rode regels uit het Doc bij het begin van dat uur, om 7 u. één melding voor
   "hele dag") en één keer per dag de deadlines verschijnen als melding van het toestel zelf (via `showNotification` van de service worker),
   enkel als je niet naar Coffee! kijkt; anders de gewone melding onderaan. Zonder server: Coffee! moet open staan (achtergrond mag).
-  Klik op de melding → Coffee! naar voren, juist scherm (`notificationclick` in `sw.js`, `?scherm=`). Dubbels vermeden via localStorage.
+  Klein icoon in de statusbalk (Android) = wit kopje `icons/badge-96.png` (`badge`). Het adres joppedegrijse.github.io staat erbij zolang Coffee! niet als app geïnstalleerd is. Klik op de melding → Coffee! naar voren, juist scherm (`notificationclick` in `sw.js`, `?scherm=`). Dubbels vermeden via localStorage.
   **Ook als Coffee! gesloten is:** pushdienst (zie Privacy). In het gegevensbestand: `instellingen` → `{ id: "pushdienst", url, geheim }`
   en per toestel `{ id: "pushtoestel-…", soort: "pushtoestel", endpoint, p256dh, auth, naam }`. Elk open toestel stuurt de planning van
   de komende 14 dagen (`bouwPushPlan`: eigen herinneringen, rode regels, hele dag om 7 u., deadlines om 7 u.) per toestel versleuteld

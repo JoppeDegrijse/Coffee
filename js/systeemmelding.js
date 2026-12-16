@@ -17,7 +17,7 @@ export async function vraagToestemming() {
 // weergave: welk scherm Coffee! opent als je op de melding klikt (bv. "todo"); de service worker regelt dat.
 export async function toon(titel, tekst, { tag, weergave } = {}) {
   if (toestemming() !== "granted") return false;
-  const opties = { body: tekst || "", tag: tag || undefined, icon: "icons/icon-192.png", lang: "nl-BE", data: { weergave: weergave || null } };
+  const opties = { body: tekst || "", tag: tag || undefined, icon: "icons/icon-192.png", badge: "icons/badge-96.png", lang: "nl-BE", data: { weergave: weergave || null } };
   // Via de service worker: dat is de enige manier die ook op Android werkt (new Notification() mag daar niet).
   try {
     const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;

@@ -204,7 +204,8 @@ Statische webapp **zonder bouwstap** (geen npm, geen framework). Gewone JavaScri
   **Keuzeknoppen glijden (dec. 2026, vraag Joppe "zoals het menu"):** in elke `.filter[role=group]` met één actieve `.filterknop`
   (Klasgroep/Taalgroep/Wiskundegroep, Taal/Rekenen in Huiswerk, vakken in Evaluatie, filters in Doelen) schuift de donkere markering
   naar de nieuwe keuze: `plekKeuzes()` vóór en `glijKeuzes()` na het opbouwen in `toon()`, `glijMarkering(van, el)` (zelfde CSS als
-  de tabbladen: `tab-glijdt`). Een nieuwe keuzegroep krijgt dit vanzelf als hij `class: "filter", role: "group"` en een `aria-label` heeft.
+  de tabbladen: `tab-glijdt`, daarbij `transition: none`, anders vervaagde de achtergrond op de nieuwe plek en flikkerde het op de gsm).
+  `toon()` houdt bij hetzelfde scherm de scrollhoogte vast (`scrollVoor`): opnieuw opbouwen sprong anders naar boven. Een nieuwe keuzegroep krijgt dit vanzelf als hij `class: "filter", role: "group"` en een `aria-label` heeft.
   Berichten aan Joppe: "minder beweging" niet meer apart vermelden (wel blijven respecteren).
 - **Vensters sluiten (dec. 2026, keuzes Joppe):** klik naast een venster (op de donkere achtergrond), **Esc** en de terugknop van de
   gsm doen hetzelfde: `.terug` van het bovenste venster (`sluitbaarVenster`; één Esc-luisteraar voor alle vensters, een veld of menu

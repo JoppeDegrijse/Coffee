@@ -6003,6 +6003,8 @@ async function toon() {
   E.zetZGrenzen(staat.inst.zGrenzen);
   const vanTab = nieuwScherm ? plekActieveTab() : null;
   const vanKeuzes = nieuwScherm ? null : plekKeuzes();
+  // hetzelfde scherm opnieuw opgebouwd (bv. andere groep gekozen): op dezelfde scrollhoogte blijven (sprong anders naar boven)
+  const scrollVoor = nieuwScherm ? null : window.scrollY;
   // De zijbalk blijft hetzelfde element (enkel bijgewerkt): opnieuw opbouwen deed de lade onder de muis even dicht- en weer opengaan.
   const oudeBalk = app.querySelector(":scope > .balk"), nieuweBalk = kopbalk();
   if (oudeBalk && zelfdeVorm(oudeBalk, nieuweBalk)) {
@@ -6025,6 +6027,7 @@ async function toon() {
     else if (staat.weergave === "doelen") toonDoelen(inhoud);
     else if (staat.weergave === "gwp") await toonGwp(inhoud);
     else await toonNu(inhoud);
+    if (mijnBeurt === bezigMetTonen && scrollVoor != null && Math.abs(window.scrollY - scrollVoor) > 1) window.scrollTo(0, scrollVoor);
     if (mijnBeurt === bezigMetTonen) glijKeuzes(vanKeuzes);
     if (nieuwScherm && mijnBeurt === bezigMetTonen) { window.scrollTo(0, 0); inhoud.querySelectorAll(".nu-rechts").forEach(el => { el.scrollTop = 0; }); }
   } catch (e) {
